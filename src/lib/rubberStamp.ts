@@ -26,7 +26,8 @@ export async function fetchStampDesign(office:StampOffice='general'):Promise<Nav
   let saved:NavstarStampDesign={};
   try{const r=await fetch('/api/public-stamp',{cache:'no-store'});if(r.ok){const data=await r.json();saved=data.stamp||{};}}catch{}
   const key=({finance:'office_line_finance',academic:'office_line_academic',examinations:'office_line_examinations',admissions:'office_line_admissions',general:'office_line_general'} as const)[office];
-  const officeLine=(saved as any)[key]||saved.office_line||DEFAULT.office_line;
+  const officeDefaults:Record<StampOffice,string>={finance:'THE OFFICE OF FINANCE',academic:'THE OFFICE OF ACADEMIC AFFAIRS',examinations:'THE OFFICE OF EXAMINATIONS',admissions:'THE OFFICE OF ADMISSIONS',general:'THE OFFICE OF ADMINISTRATION'};
+  const officeLine=(saved as any)[key]||officeDefaults[office]||saved.office_line||DEFAULT.office_line;
   return {...DEFAULT,...saved,office_line:officeLine};
 }
 function stampDate(){return new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toUpperCase();}
