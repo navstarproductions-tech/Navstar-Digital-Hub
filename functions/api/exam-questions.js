@@ -236,7 +236,7 @@ async function handleQuestionPost({request,env}){
    if(!assignment)return error('Submit the module assignment before starting this exam.',403);
   }
 
-  if(assessment.require_admin_approval){const approval=await env.DB.prepare('SELECT status FROM exam_attempt_approvals WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();if(approval?.status!=='approved')return error(approval?.status==='rejected'?'Your examination access was declined. Contact the administrator.':'Your examination attempt is awaiting administrator approval.',403);}
+  if(assessment.require_admin_approval){const approval=await env.DB.prepare('SELECT status FROM exam_attempt_approvals WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();if(approval?.status!=='approved'){if(approval?.status==='rejected')return error('Your examination access was declined. Contact the administrator.',403);if(!approval){await env.DB.prepare("INSERT INTO exam_attempt_approvals(id,assessment_id,user_id,status,reviewed_by,reviewed_at,note) VALUES(?,?,?,'pending',NULL,NULL,?) ON CONFLICT(assessment_id,user_id) DO NOTHING").bind(uuid(),assessmentId,user.id,'Student requested entry to the examination.').run();}return json({waiting:true,approvalStatus:'pending',message:'Your request has been sent to the examination waiting room. Wait for an authorised tutor or administrator to allow entry.'});}}
   const [count,recordedResult,manualMark]=await Promise.all([
    env.DB.prepare('SELECT COUNT(*) AS n FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first(),
    env.DB.prepare('SELECT id FROM course_assessment_results WHERE assessment_id=? AND user_id=? AND raw_points_awarded IS NOT NULL').bind(assessmentId,user.id).first(),
