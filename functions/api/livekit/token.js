@@ -43,5 +43,5 @@ export async function onRequestPost({request,env}) {
  const serverUrl=String(env.LIVEKIT_URL).trim().replace(/^https:/i,'wss:').replace(/^http:/i,'ws:').replace(/\/$/,'');
  if(!/^wss:\/\//i.test(serverUrl))return error('LIVEKIT_URL must be a secure wss:// address.',503);
  const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName);
- return json({serverUrl,participantToken:token,meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.course_title,startsAt:meeting.starts_at,endsAt:meeting.ends_at},participant:{identity,name:participantName}});
+ return json({serverUrl,participantToken:token,canManageMinutes:Boolean(user&&(user.role==='admin'||user.role==='principal'||meeting.created_by===user.id)),meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.course_title,startsAt:meeting.starts_at,endsAt:meeting.ends_at},participant:{identity,name:participantName}});
 }
