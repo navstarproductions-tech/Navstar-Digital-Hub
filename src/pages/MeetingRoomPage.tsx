@@ -35,15 +35,20 @@ export function MeetingRoomPage(){
   grid.innerHTML='';audio.innerHTML='';
   const people=[room.localParticipant,...Array.from(room.remoteParticipants.values())];
   for(const person of people){
-   const card=document.createElement('div');card.className='relative min-h-48 overflow-hidden rounded-xl bg-slate-900';
-   const name=document.createElement('div');name.className='absolute bottom-2 left-2 z-10 rounded bg-black/60 px-2 py-1 text-xs font-semibold text-white';name.textContent=person.name||person.identity||'Participant';
+   const card=document.createElement('div');card.className='relative flex min-h-56 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-950 shadow-lg';
+   const placeholder=document.createElement('div');placeholder.className='flex flex-col items-center justify-center gap-3 text-center text-slate-300';
+   const avatar=document.createElement('div');avatar.className='flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-600 text-2xl font-black text-white shadow-xl';
+   const label=person.name||person.identity||'Participant';avatar.textContent=label.split(' ').map((x:string)=>x[0]).slice(0,2).join('').toUpperCase();placeholder.appendChild(avatar);
+   const placeholderName=document.createElement('span');placeholderName.className='text-sm font-semibold';placeholderName.textContent=label;placeholder.appendChild(placeholderName);card.appendChild(placeholder);
+   const name=document.createElement('div');name.className='absolute bottom-2 left-2 z-10 rounded-lg bg-black/65 px-3 py-1.5 text-xs font-semibold text-white';name.textContent=label;
    let hasVideo=false;
    for(const publication of person.trackPublications.values()){
     const track=publication.track;if(!track)continue;
-    if(track.kind==='video'){const element=track.attach();element.className='h-full min-h-48 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;}
+    if(track.kind==='video'){const element=track.attach();element.className='absolute inset-0 h-full min-h-56 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;}
     else if(track.kind==='audio'){const element=track.attach();element.autoplay=true;audio.appendChild(element);void element.play?.().catch(()=>{});}
    }
-   if(hasVideo){card.appendChild(name);grid.appendChild(card);}
+   if(hasVideo)placeholder.remove();
+   card.appendChild(name);grid.appendChild(card);
   }
   setParticipants(people.map((p:any)=>p.name||p.identity||'Participant'));
  };
