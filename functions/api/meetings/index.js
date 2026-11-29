@@ -24,10 +24,10 @@ export async function onRequestGet({request,env}) {
     FROM navstar_meetings m
     JOIN users owner ON owner.id=m.created_by
     LEFT JOIN navstar_meeting_invitations i ON i.meeting_id=m.id AND lower(i.email)=lower(?)
-    WHERE m.created_by=? OR i.id IS NOT NULL
+    WHERE (?=1 OR m.created_by=? OR i.id IS NOT NULL)
     ORDER BY CASE WHEN m.status IN ('cancelled','completed') THEN 1 ELSE 0 END,m.starts_at IS NULL,m.starts_at DESC,m.created_at DESC
     LIMIT 200
-  `).bind(user.id,user.email,user.id).all();
+  `).bind(user.id,user.id,adminRoles.includes(user.role)?1:0,user.email,adminRoles.includes(user.role)?1:0,user.id).all();
   let rolePermissions=[];
   if(adminRoles.includes(user.role)){
     const roles=await env.DB.prepare(`SELECT DISTINCT COALESCE(p.portal_role,u.role) AS role FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.status='active' AND COALESCE(p.portal_role,u.role) IS NOT NULL UNION SELECT role FROM navstar_meeting_role_permissions ORDER BY role`).all();
