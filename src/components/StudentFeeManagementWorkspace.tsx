@@ -5,9 +5,9 @@ import { downloadNavstarTablePdf, downloadReceiptHtmlPdf } from '@/lib/receipt-p
 import { formatEATDateTime } from '@/lib/datetime';
 
 type LearnerFee={enrollment_id:string;course_id:string;full_name:string;email:string;display_ref?:string;admission_number?:string;enrollment_status:string;course_title:string;total_due:number;total_paid:number;balance:number;account_status?:string};
-type Payment={id:string;enrollment_id?:string;course_id?:string;purpose:string;display_reference?:string;receipt_number?:string;mpesa_receipt?:string;amount:number;phone?:string;status:string;description?:string;payer_name?:string;created_at?:string;source?:string};
+type Payment={id:string;payment_note?:string;enrollment_id?:string;course_id?:string;purpose:string;display_reference?:string;receipt_number?:string;mpesa_receipt?:string;amount:number;phone?:string;status:string;description?:string;payer_name?:string;created_at?:string;source?:string};
 type FeeData={payments?:Payment[];enrollments?:LearnerFee[];error?:string};
-type Receipt={businessName:string;motto:string;businessAddress:string;businessPhones:string;businessEmail:string;receiptNumber:string;paymentReference:string;payerName:string;payerReference:string;description:string;phone:string;amount:number;currency:string;paymentMethod:string;mpesaReceipt?:string;transactionDate?:string;issuedAt:string;status:string};
+type Receipt={businessName:string;motto:string;businessAddress:string;businessPhones:string;businessEmail:string;receiptNumber:string;paymentReference:string;paymentPurpose?:string;payerName:string;payerReference:string;description:string;phone:string;amount:number;currency:string;paymentMethod:string;mpesaReceipt?:string;transactionDate?:string;issuedAt:string;status:string};
 const money=(v:number)=>Number(v||0).toLocaleString('en-KE',{maximumFractionDigits:2});
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
