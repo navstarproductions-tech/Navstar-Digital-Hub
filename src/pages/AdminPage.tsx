@@ -1375,7 +1375,7 @@ export function AdminPage() {
           <div className="px-4 py-4 sm:px-6 lg:px-7">
           {notice && <p role="status" className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
 
-          {selectedSubtab && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/20 bg-gradient-to-r from-[#102344] to-[#111c31] px-4 py-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-cyan-300">{sections.find(item=>item.id===expandedSection)?.label || 'Workspace'}</p><h2 className="mt-1 text-base font-extrabold text-white">{selectedSubtab}</h2></div><span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-semibold text-slate-300">Workspace view</span></div>}
+          {selectedSubtab && !(['marks-tests','fees'].includes(active) || (active==='finance' && ['Collect Fees','Receipts','Fee Statements','Fee Defaulters','Enrollment Fee Offers'].includes(selectedSubtab))) && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/20 bg-gradient-to-r from-[#102344] to-[#111c31] px-4 py-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-cyan-300">{sections.find(item=>item.id===expandedSection)?.label || 'Workspace'}</p><h2 className="mt-1 text-base font-extrabold text-white">{selectedSubtab}</h2></div><span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-semibold text-slate-300">Workspace view</span></div>}
 
           {active === 'overview' && <AdminDashboard
             metrics={metrics}
