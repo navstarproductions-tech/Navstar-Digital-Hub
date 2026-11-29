@@ -1,4 +1,4 @@
-import { requireRole } from '../../../_shared/auth.js';
+import { requireRole } from '../../_shared/auth.js';
 import { error,isSameOrigin,json,readJson,safeString,uuid } from '../../../_shared/http.js';
 
 export async function onRequestGet({request,env}){
