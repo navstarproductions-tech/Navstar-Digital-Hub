@@ -40,7 +40,7 @@ export async function onRequestGet({request,env}) {
     rolePermissions=(roles.results||[]).filter(x=>!adminRoles.includes(x.role)).map(x=>({role:x.role,canCreate:byRole.has(x.role)?Number(byRole.get(x.role).can_create)===1:true,canJoin:byRole.has(x.role)?Number(byRole.get(x.role).can_join)===1:true}));
   }
   const courseRows=await env.DB.prepare("SELECT id,title FROM courses WHERE status='active' ORDER BY title").all().catch(()=>({results:[]}));
-  const moduleRows=await env.DB.prepare('SELECT id,title,course_id FROM course_modules WHERE status!='archived' ORDER BY title').all().catch(()=>({results:[]}));
+  const moduleRows=await env.DB.prepare('SELECT id,title,course_id FROM course_modules WHERE status<>\'archived\' ORDER BY title').all().catch(()=>({results:[]}));
   return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions,courses:courseRows.results||[],modules:moduleRows.results||[]});
 }
 
@@ -53,7 +53,7 @@ export async function onRequestPost({request,env}) {
     if(await rateLimited(env.DB,request,'public-meeting-create',{maximum:4,minutes:60}))return error('Too many public meetings have been created from this connection. Please try again later.',429);
     const title=safeString(body.title,140),description=safeString(body.description,3000),hostName=safeString(body.hostName,80),hostEmail=safeString(body.hostEmail,180).toLowerCase(),hostRole=safeString(body.hostRole,60)||'Host';
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
-    if(title.length<3||hostName.length<2||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(hostEmail))return error('Enter your meeting title, full host name and a valid email address.');
+    if(title.length<3||hostName.length<2||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hostEmail))return error('Enter your meeting title, full host name and a valid email address.');
     if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
     if(endsAt&&!datePattern.test(endsAt))return error('Enter a valid meeting end date and time.');
     if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))return error('Meeting end time must be later than its start time.');
