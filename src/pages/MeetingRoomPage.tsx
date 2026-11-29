@@ -21,7 +21,7 @@ export function MeetingRoomPage(){
  const [micOn,setMicOn]=useState(true),[cameraOn,setCameraOn]=useState(true),[sharing,setSharing]=useState(false),[revision,setRevision]=useState(0);
  const [canManageMinutes,setCanManageMinutes]=useState(false),[transcribing,setTranscribing]=useState(false),[minutesBusy,setMinutesBusy]=useState(false),[minutes,setMinutes]=useState(''),[minutesNotice,setMinutesNotice]=useState('');
  const roomRef=useRef<any>(null),videoGridRef=useRef<HTMLDivElement>(null),audioRef=useRef<HTMLDivElement>(null);
- const audioContextRef=useRef<AudioContext|null>(null),audioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null),audioSourcesRef=useRef<Set<string>>(new Set()),recorderRef=useRef<MediaRecorder|null>(null),uploadsRef=useRef<Promise<void>[]>([]);
+ const audioContextRef=useRef<AudioContext|null>(null),audioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null),audioSourcesRef=useRef<Set<string>>(new Set()),recorderRef=useRef<MediaRecorder|null>(null),recorderTimerRef=useRef<number|null>(null),transcribingRef=useRef(false),uploadsRef=useRef<Promise<void>[]>([]);
  const addAudioSources=()=>{
   const room=roomRef.current,context=audioContextRef.current,destination=audioDestinationRef.current;if(!room||!context||!destination)return;
   const people=[room.localParticipant,...Array.from(room.remoteParticipants.values())];
@@ -48,7 +48,7 @@ export function MeetingRoomPage(){
   setParticipants(people.map((p:any)=>p.name||p.identity||'Participant'));
  };
  useEffect(()=>{if(connected){attachTracks();addAudioSources();}},[connected,revision]);
- useEffect(()=>()=>{recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
+ useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
  const join=async()=>{
   if(!id||password.length<8||displayName.trim().length<2){setError('Enter your name and the meeting password (at least 8 characters).');return;}
   setBusy(true);setError('');
@@ -78,14 +78,21 @@ export function MeetingRoomPage(){
    const Context=window.AudioContext;if(!Context||!window.MediaRecorder)throw new Error('This browser does not support live AI minutes capture. Use a current version of Chrome or Edge.');
    const context=new Context(),destination=context.createMediaStreamDestination();await context.resume();audioContextRef.current=context;audioDestinationRef.current=destination;audioSourcesRef.current.clear();addAudioSources();
    const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
-   const recorder=new MediaRecorder(destination.stream,{mimeType:mime});recorderRef.current=recorder;uploadsRef.current=[];
-   recorder.ondataavailable=event=>{if(event.data.size>0){const task=uploadAudio(event.data).catch(cause=>{setError(cause instanceof Error?cause.message:'Audio transcription failed.');});uploadsRef.current.push(task);}};
-   recorder.start(12000);setTranscribing(true);setMinutesNotice('AI minutes capture is active. Audio is sent in short temporary segments for transcription; Navstar does not save audio recordings.');
+   uploadsRef.current=[];transcribingRef.current=true;
+   const startSegment=()=>{
+    const recorder=new MediaRecorder(destination.stream,{mimeType:mime});recorderRef.current=recorder;
+    recorder.ondataavailable=event=>{if(event.data.size>0){const task=uploadAudio(event.data).catch(cause=>{setError(cause instanceof Error?cause.message:'Audio transcription failed.');});uploadsRef.current.push(task);}};
+    recorder.onstop=()=>{if(transcribingRef.current)startSegment();};
+    recorder.start();
+   };
+   startSegment();recorderTimerRef.current=window.setInterval(()=>{if(recorderRef.current?.state==='recording')recorderRef.current.stop();},12000);
+   setTranscribing(true);setMinutesNotice('AI minutes capture is active. Audio is sent in short temporary segments for transcription; Navstar does not save audio recordings.');
   }catch(cause){setError(cause instanceof Error?cause.message:'AI minutes capture could not start.');}
  };
  const stopAndGenerateMinutes=async()=>{
   setMinutesBusy(true);setError('');setMinutesNotice('Finishing transcription and generating minutes…');
   try{
+   transcribingRef.current=false;if(recorderTimerRef.current!==null){window.clearInterval(recorderTimerRef.current);recorderTimerRef.current=null;}
    const recorder=recorderRef.current;
    if(recorder&&recorder.state!=='inactive')await new Promise<void>(resolve=>{recorder.addEventListener('stop',()=>resolve(),{once:true});recorder.stop();});
    recorderRef.current=null;setTranscribing(false);await Promise.all(uploadsRef.current);
