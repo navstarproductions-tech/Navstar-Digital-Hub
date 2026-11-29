@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { INITIAL_COURSES } from '@/data/courses';
 import type { Course } from '@/types';
+import { GeographyPicker } from '@/components/GeographyPicker';
 
 const steps = [
   { title: 'Personal profile', description: 'Your legal identity and personal details.' },
@@ -34,6 +35,7 @@ export function EnrollmentPage() {
   const [registrationReference, setRegistrationReference] = useState('');
   const [installments, setInstallments] = useState<Array<{label:string;amount:number;dueDate:string}>>([]);
   const [preferredIntake, setPreferredIntake] = useState('');
+  const [geo, setGeo] = useState({county:'',subCounty:'',ward:'',division:'',location:'',subLocation:''});
 
   useEffect(() => {
     let live = true;
@@ -188,6 +190,7 @@ export function EnrollmentPage() {
                 <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label htmlFor="email">Email address *</Label><Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></div>
                   <div className="space-y-2"><Label htmlFor="phone">M-Pesa / mobile number *</Label><Input id="phone" name="phone" inputMode="tel" autoComplete="tel" required placeholder="07xx xxx xxx"/></div>
+                  <div className="sm:col-span-2 space-y-2"><Label>Residential location *</Label><p className="text-xs text-slate-500">Choose each administrative area from its dropdown. These details are required for your student record.</p><GeographyPicker county={geo.county} subCounty={geo.subCounty} ward={geo.ward} division={geo.division} location={geo.location} subLocation={geo.subLocation} onChange={setGeo}/><input type="hidden" name="county" value={geo.county}/><input type="hidden" name="subCounty" value={geo.subCounty}/><input type="hidden" name="ward" value={geo.ward}/><input type="hidden" name="division" value={geo.division}/><input type="hidden" name="location" value={geo.location}/><input type="hidden" name="subLocation" value={geo.subLocation}/></div>
                 </div>
                 <div data-wizard-step={2} className={step===2?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label htmlFor="identity-type">Identity document *</Label><select id="identity-type" name="identityType" required className={fieldClass}><option value="">Select document</option><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
