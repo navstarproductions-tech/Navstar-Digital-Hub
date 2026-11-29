@@ -151,7 +151,10 @@ export async function onRequestPost({request,env}){
  if(action==='issue-report-card'||action==='generate-student-report-card'){
   try {
   const selfService=action==='generate-student-report-card';
-  if(selfService){if(user.role!=='student')return error('Only a student may generate a personal report card.',403);}
+  const documentType=clean(b.documentType,40)||(selfService?'student-report-card':'admin-report-card');
+  const allowedDocumentTypes=['student-report-card','admin-report-card','student-transcript','admin-transcript'];
+  if(!allowedDocumentTypes.includes(documentType))return error('Choose one of the four supported academic documents.');
+  if(selfService){if(user.role!=='student')return error('Only a student may generate a personal academic document.',403);if(documentType.startsWith('admin-'))return error('Admin documents are restricted to authorised administrators.',403);}
   else {const access=await requireRole(request,env,admins);if(access.response)return access.response;}
   const studentId=selfService?user.id:clean(b.studentId,80),courseId=clean(b.courseId,80);
   if(!studentId||!await canCourse(env.DB,user,courseId))return error('Select a valid course and student.');
@@ -210,7 +213,7 @@ export async function onRequestPost({request,env}){
   const snapshot={student:{id:student.id,studentId:student.student_id,name:student.name,email:student.email,admissionNumber:student.admission_number,intake:period,profilePhotoUrl:safeAssetUrl(student.profile_photo_url),gender:student.gender,dateOfBirth:student.date_of_birth,nationalId:student.national_id},course,modules,results:gradedResults,summary:{mean:meanScore,fee,paid,balance,paymentPercentage:fee?paid/fee*100:0,completedModules:completedCount,totalModules:gradedResults.length,missingModules:missingCount},attendance:attendanceSummary,adminFlags,reportCardSettings,grading,systemComments,tutorComment:systemComments.tutor,principalComment:systemComments.principal,recommendation:systemComments.recommendation,issuedBy:user.name};
   const number='RC-'+intake+'/'+String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0')+String.fromCharCode(65+(crypto.getRandomValues(new Uint8Array(1))[0]%26));
   const issuedAt=new Date().toISOString();
-  const liveReport={id:'live-'+uuid(),report_card_no:number,public_token:null,user_id:studentId,course_id:courseId,period_label:period,status:'live',issued_at:issuedAt,student_name:student.name,course_title:course?.title||'',snapshot};
+  const liveReport={id:'live-'+uuid(),report_card_no:number,public_token:null,document_type:documentType,user_id:studentId,course_id:courseId,period_label:period,status:'live',issued_at:issuedAt,student_name:student.name,course_title:course?.title||'',snapshot};
   await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,selfService?'student_live_report_card_downloaded':'admin_live_report_card_downloaded','academic_report_card_live',studentId+':'+courseId).run().catch(()=>undefined);
   return json({success:true,live:true,created:false,report:liveReport,message:'Report card prepared from current live student, enrolment, fee, attendance and assessment records. No saved report-card snapshot was created.'});
   } catch(reportError) { const detail=String(reportError?.message||reportError||'Unknown database error').slice(0,280); console.error('Report-card generation failed',{action,userId:user.id,courseId:clean(b.courseId,80),detail}); return error('Report-card generation failed: '+detail,500); }
