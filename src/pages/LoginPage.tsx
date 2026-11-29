@@ -147,11 +147,11 @@ export function LoginPage() {
                   </div>
                 ) : (
                   <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-5 text-center">
-                    <div className="mb-5 h-36 w-36 overflow-hidden rounded-full border-4 border-amber-300 p-1 shadow-[0_0_42px_rgba(251,191,36,.24)]">
-                      <img src="https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/d1318d255_5076.jpg" alt="Verified administrator passport photograph" className="h-full w-full rounded-full object-cover"/>
+                    <div className="mb-5 flex h-36 w-36 items-center justify-center overflow-hidden rounded-full border-4 border-amber-300 bg-slate-900 p-1 shadow-[0_0_42px_rgba(251,191,36,.24)]">
+                      {staffPreview.profilePicture ? <img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/> : <span className="text-4xl font-black text-amber-200">{staffPreview.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}
                     </div>
                     <p className="text-2xl font-black text-white sm:text-3xl">{staffPreview.name}</p>
-                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">MAIN SUPER ADMIN</p>
+                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">{staffPreview.jobTitle || roleLabel+" account"}</p>
                   </div>
                 )}
               </aside>
