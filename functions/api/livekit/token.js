@@ -26,7 +26,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
  if(!isPublic&&!user)return error('Sign in through your Navstar portal to join this institutional meeting.',401);
  if(!isPublic&&user&&password.length>=8&&!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
- if(isPublic&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(participantEmail))return error('Enter a valid email address to identify yourself in this public meeting.');
+ if(isPublic&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(participantEmail))return error('Enter a valid email address to identify yourself in this public meeting.');
  if(isPublic&&!isHost&&body.joinCode&&String(body.joinCode).replace(/[^a-z0-9]/gi,'').toLowerCase()!==String(meeting.meeting_code||'').replace(/[^a-z0-9]/gi,'').toLowerCase())return error('The meeting access code is incorrect.',403);
  const requiredFields=isPublic?JSON.parse(meeting.required_fields_json||'[]'):[];
  const details=body.details&&typeof body.details==='object'?body.details:{};
