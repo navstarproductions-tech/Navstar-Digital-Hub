@@ -1,5 +1,6 @@
 import { getSession, hashPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
+import { rateLimited } from '../../_shared/rate-limit.js';
 
 const adminRoles = ['admin', 'principal'];
 const datePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -42,11 +43,28 @@ export async function onRequestGet({request,env}) {
 export async function onRequestPost({request,env}) {
   if (!isSameOrigin(request)) return error('Cross-origin request rejected.',403);
   if (!env.DB) return error('Meetings database is unavailable.',503);
+  let body; try { body=await readJson(request,12000); } catch { return error('Invalid meeting request.'); }
+  const action=safeString(body.action,30)||'create';
+  if(action==='public_create'){
+    if(await rateLimited(env.DB,request,'public-meeting-create',{maximum:4,minutes:60}))return error('Too many public meetings have been created from this connection. Please try again later.',429);
+    const title=safeString(body.title,140),description=safeString(body.description,3000),hostName=safeString(body.hostName,80),hostRole=safeString(body.hostRole,60)||'Host';
+    const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
+    if(title.length<3||hostName.length<2)return error('Enter a meeting title and your host name.');
+    if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
+    if(endsAt&&!datePattern.test(endsAt))return error('Enter a valid meeting end date and time.');
+    if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))return error('Meeting end time must be later than its start time.');
+    const password=safeString(body.joinPassword,100).length>=8?safeString(body.joinPassword,100):randomPassword();
+    const hostKey=randomPassword()+randomPassword().slice(0,8),passwordHash=await hashPassword(password),hostHash=await hashPassword(hostKey);
+    const id=uuid(),roomName='navstar-public-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,52);
+    await env.DB.prepare(`INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme)
+      VALUES(?,?,?,?,?,?,'link',?,?,?,1,?,?,?,?,?)`)
+      .bind(id,title,description,roomName,startsAt||null,endsAt||null,passwordHash.salt,passwordHash.hash,'navstar-public-meeting-host',hostName,hostRole,hostHash.salt,hostHash.hash,theme).run();
+    const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
+    return json({created:true,meeting:{id,title,description,host_name:hostName,host_role:hostRole,is_public:1,theme,status:'scheduled'},meetingUrl,joinPassword:password,hostKey,hostIdentity:'host-'+id},201);
+  }
   const user = await getSession(request,env);
   if (!user) return error('Sign in to manage meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
-  let body; try { body=await readJson(request,12000); } catch { return error('Invalid meeting request.'); }
-  const action=safeString(body.action,30)||'create';
   if (action==='create') {
     if (!await allowed(env.DB,user.role,'can_create')) return error('Your account is not currently allowed to create meetings.',403);
     const title=safeString(body.title,140),description=safeString(body.description,3000);
@@ -64,7 +82,7 @@ export async function onRequestPost({request,env}) {
       .bind(id,title,description,roomName,startsAt||null,endsAt||null,accessType,passwordHash.salt,passwordHash.hash,user.id).run();
     if(inviteEmails.length) await env.DB.batch(inviteEmails.map(email=>env.DB.prepare('INSERT OR IGNORE INTO navstar_meeting_invitations(id,meeting_id,email,invited_by) VALUES(?,?,?,?)').bind(uuid(),id,email,user.id)));
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'meeting_created','navstar_meeting',id).run().catch(()=>undefined);
-    const meetingUrl=new URL('/meetings/'+encodeURIComponent(id),request.url).toString();
+    const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
     return json({created:true,meeting:{id,title,description,room_name:roomName,starts_at:startsAt||null,ends_at:endsAt||null,status:'scheduled',access_type:accessType,organiser_name:user.name,is_organiser:1},meetingUrl,joinPassword:password,passwordGenerated:suppliedPassword.length<8,invitedCount:inviteEmails.length},201);
   }
   const meetingId=safeString(body.meetingId,80);
