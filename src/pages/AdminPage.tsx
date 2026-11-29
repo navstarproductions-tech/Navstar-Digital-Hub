@@ -1446,7 +1446,7 @@ export function AdminPage() {
           {active === 'sms-alerts' && <SMSAlertsWorkspace/>}
           {active === 'class-rating' && <ClassRatingWorkspace/>}
           {active === 'student-status' && <StudentStatusWorkspace students={portalUsers} courses={courses} applications={applications}/ >}
-          {active === 'fingerprint' && <PasskeyManagementWorkspace currentUser={user} users={portalUsers}/ >}
+          {active === 'fingerprint' && <PasskeyManagementWorkspace users={portalUsers}/ >}
 
           {active === 'applications' && selectedSubtab !== 'Staff Applications' && <AdminWorkspaceHub section="applications" subtab={selectedSubtab || 'All Applications'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
           {active === 'applications' && selectedSubtab === 'Staff Applications' && <StaffApplicationsWorkspace subtab={selectedSubtab || 'All Applications'}/>}
