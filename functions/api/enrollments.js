@@ -117,7 +117,7 @@ export async function onRequestPost(context) {
     id, displayRef, course.id, fullName, email, phone, dateOfBirth, identityType, identityNumber || null,
     safeString(body.gender, 40) || null, safeString(body.nationality, 80) || null, studyMode, educationLevel,
     safeString(intake.name, 80) || null, safeString(body.experience, 2000) || null, county, town,
-    division, subCounty, ward, location, subLocation, emergencyContactName, emergencyContactPhone,
+    null, subCounty, ward, location, subLocation, emergencyContactName, emergencyContactPhone,
     safeString(body.emergencyContactRelationship, 80) || null, safeString(body.supportNeeds, 2000) || null,
   ).run();
   const savedDetails = { ...body };
