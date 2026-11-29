@@ -71,7 +71,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  fill(36,657,540,23,'0.10 0.22 0.38');stroke(36,657,540,23,'0.83 0.65 0.22',.8);
  centered(title,306,665,12,true,'1 1 1');
  text((transcript?'Transcript No: ':'Report Card No: ')+ref,36,644,7.2,true);
- centered('Generated: '+generated,390,644,6.6,false,'0.25 0.31 0.39');
+ text('Generated: '+generated,576-(('Generated: '+generated).length*6.8*.48),644,6.8,false,'0.25 0.31 0.39');
  // Four-column particulars table with two label/value pairs and a dedicated passport-photo cell.
  const info=[['Student Name',name],['Reg. / Adm No',student.admissionNumber||student.admission_number||'—'],['Course / Programme',course.title||report.course_title||'—'],['Student ID',student.studentId||student.student_id||student.id||'—'],['Intake / Term',student.intake||report.period_label||'—'],['National ID',student.nationalId||student.national_id||student.id_number||'—'],['Gender',student.gender||'—'],['Date of Birth',student.dateOfBirth||student.date_of_birth||student.dob||'—']];
  const tx=36,tableTop=630,tableW=420,rowH=14,xpos=[36,102,246,312,456],photoX=488,photoW=88,photoH=56,photoY=574;
@@ -84,7 +84,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
    fill(labelX,yy,labelW,rowH,r%2?'0.91 0.94 0.97':'0.86 0.90 0.94');fill(valueX,yy,valueW,rowH,r%2?'1 1 1':'0.98 0.99 1');
    stroke(labelX,yy,labelW+valueW,rowH,'0.62 0.69 0.77',.45);line(valueX,yy,valueX,yy+rowH,'0.62 0.69 0.77',.45);
    fitText(info[idx][0],labelX+4,yy+5.5,labelW-8,6.1,true,'0.10 0.22 0.36');
-   fitText(info[idx][1],valueX+4,yy+5.5,valueW-8,6.5,false);
+   fitText(info[idx][1],valueX+4,yy+5.5,valueW-8,7.0,false);
   }
  }
  // Passport frame is kept clear of the particulars table and never stretches the image.
@@ -106,7 +106,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  for(let j=0;j<headers.length;j++)drawCell(starts[j],y-colH,widths[j],colH,headers[j],true,true,6.2);
  y-=colH;
  const rowSpace=240,bodyRowH=Math.max(7.2,Math.min(11.2,rowSpace/Math.max(1,results.length)));
- const rowFont=results.length>28?5.0:results.length>20?5.4:5.9;
+ const rowFont=results.length>28?5.4:results.length>20?5.8:6.3;
  const rowData=results.length?results:[{title:'No module records returned',grade:'—'}];
  rowData.forEach((r:any,i:number)=>{
   const yy=y-bodyRowH, pct=r.percentage!=null?n(r.percentage):r.max_points?n(r.total_points)/n(r.max_points)*100:null;
@@ -126,7 +126,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-10,7.2,true,'1 1 1');
  fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-10,7.2,true,'1 1 1');
  const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(1)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Fee Paid','KES '+n(summary.paid).toLocaleString('en-KE')],['Balance','KES '+n(summary.balance).toLocaleString('en-KE')],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
- summaryRows.forEach((r,i)=>{const yy=summaryTop-head-(i+1)*sRow;drawCell(summaryX,yy,112,sRow,r[0],false,true,6.1);drawCell(summaryX+112,yy,summaryW-112,sRow,r[1],false,false,6.1);});
+ summaryRows.forEach((r,i)=>{const yy=summaryTop-head-(i+1)*sRow;drawCell(summaryX,yy,112,sRow,r[0],false,true,6.6);drawCell(summaryX+112,yy,summaryW-112,sRow,r[1],false,false,6.6);});
  const gradeHeaderY=summaryTop-head-11;
  drawCell(gradeX,gradeHeaderY,43,11,'GRADE',true,true,5.5);drawCell(gradeX+43,gradeHeaderY,174,11,'CLASSIFICATION',true,true,5.5);drawCell(gradeX+217,gradeHeaderY,gradeW-217,11,'RANGE',true,true,5.5);
  const gRow=gradeRows.length>7?8.8:9.8;
@@ -135,19 +135,32 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  y=summaryBottom-10;
  if(incomplete){fill(36,y-12,540,13,'1 0.93 0.91');stroke(36,y-12,540,13,'0.78 0.16 0.12',.55);text('INCOMPLETE (I) — Outstanding assessment marks remain.',43,y-8,6.6,true,'0.68 0.08 0.08');y-=18;}
  // Comments stay on the left; the office stamp occupies its own reserved space on the right.
- const commentsTop=y-1,commentX=36,commentW=354,commentH=20;
- const comment=(label:string,value:string,top:number)=>{
-  const v=txt(value||'No comment recorded.'),font=5.35,lineWidth=commentW-14,maxChars=Math.max(45,Math.floor(lineWidth/(font*.49))),words=v.split(' '),wrapped:string[]=[];let current='';
-  for(const word of words){const next=current?current+' '+word:word;if(next.length>maxChars&&current){wrapped.push(current);current=word;}else current=next;}if(current)wrapped.push(current);
-  const visible=wrapped.slice(0,5);if(wrapped.length>5)visible[4]=visible[4].slice(0,Math.max(1,maxChars-2))+'…';
-  const headH=9,lineH=7.2,boxH=headH+7+visible.length*lineH+4,bottom=top-boxH;
+ const commentsTop=y-1,commentX=36,commentW=354;
+ const wrapWords=(value:string,maxChars:number)=>{const words=txt(value||'No comment recorded.').split(' '),wrapped:string[]=[];let current='';for(const word of words){const next=current?current+' '+word:word;if(next.length>maxChars&&current){wrapped.push(current);current=word;}else current=next;}if(current)wrapped.push(current);return wrapped;};
+ const tutorLines=wrapWords(snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',Math.floor((commentW-14)/(5.8*.49)));
+ const principalLines=wrapWords(snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',Math.floor((commentW-14)/(5.8*.49)));
+ const reqPassed=completionRequirements.passed===true;
+ const reqPending=completionRequirements.passed!==true&&completionRequirements.passed!==false;
+ const unmet=Array.isArray(completionRequirements.unmetRequirements)?completionRequirements.unmetRequirements:Array.isArray(completionRequirements.missing)?completionRequirements.missing:[];
+ const recommendationText=reqPassed
+  ?'All recorded academic and completion requirements have been met. Recommendation: proceed for graduation, subject to final institutional clearance and verification of the official student record.'
+  :reqPending
+   ?'Graduation recommendation is pending confirmation of the institution’s minimum completion requirements. Verify all required units, assessments, attendance and clearance before approval.'
+   :'Not yet recommended for graduation. Complete the outstanding minimum requirements'+(unmet.length?': '+unmet.map((v:any)=>txt(typeof v==='string'?v:(v.label||v.name||v.title||'Requirement'))).join('; '):' and any outstanding assessments or clearance items')+'. Reassess eligibility once completed.';
+ const recommendationLines=wrapWords(recommendationText,Math.floor((commentW-14)/(5.8*.49)));
+ const totalTextLines=tutorLines.length+principalLines.length+recommendationLines.length;
+ const textFont=Math.max(4.6,Math.min(6.0,6.0-(Math.max(0,totalTextLines-12)*.12)));
+ const lineH=textFont+2.0,headH=10;
+ const comment=(label:string,wrapped:string[],top:number)=>{
+  const boxH=headH+6+wrapped.length*lineH+4,bottom=top-boxH;
   fill(commentX,bottom,commentW,boxH,'0.98 0.99 1');stroke(commentX,bottom,commentW,boxH,'0.62 0.69 0.77',.5);
-  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-6.5,5.8,true,'1 1 1');
-  visible.forEach((part,i)=>text(part,commentX+6,top-headH-7-(i*lineH),font,false));
+  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-7,6.2,true,'1 1 1');
+  wrapped.forEach((part,i)=>text(part,commentX+6,top-headH-7-(i*lineH),textFont,false));
   return bottom;
  };
- const tutorBottom=comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
- comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',tutorBottom-4);
+ const tutorBottom=comment('TUTOR COMMENT',tutorLines,commentsTop);
+ const principalBottom=comment('PRINCIPAL COMMENT',principalLines,tutorBottom-4);
+ comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-4);
  }
  // Authenticity statement is part of the printed footer; the QR links to the public record check.
  centered('Digitally issued by Navstar Digital Hub. Verify this reference using the QR code and official online record.',306,36,5.6,false,'0.30 0.35 0.42');
