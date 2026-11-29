@@ -80,7 +80,7 @@ export function MeetingRoomPage(){
  const sendChat=async()=>{const text=chatDraft.trim();if(!text||!roomRef.current)return;try{await roomRef.current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({text,name:roomRef.current.localParticipant.name||displayName})),{reliable:true,topic:'navstar-chat'});setChatMessages(items=>[...items,{name:'You',text,at:new Date().toLocaleTimeString()}]);setChatDraft('');}catch{setError('Your message could not be sent.');}};
  const switchDevice=async(kind:'audioinput'|'videoinput',deviceId:string)=>{try{await roomRef.current?.localParticipant.switchActiveDevice(kind,deviceId);setMinutesNotice(kind==='audioinput'?'Microphone changed.':'Camera changed.');}catch{setError('The selected device could not be activated.');}};
  const uploadAudio=async(blob:Blob)=>{
-  const form=new FormData();form.append('meetingId',id);form.append('audio',blob,'meeting-segment.webm');
+  const form=new FormData();form.append('meetingId',id);if(hostKey)form.append('hostKey',hostKey);form.append('audio',blob,'meeting-segment.webm');
   const response=await fetch('/api/livekit/transcribe',{method:'POST',credentials:'same-origin',body:form});const result=await response.json();if(!response.ok)throw new Error(result.error||'A meeting audio segment could not be transcribed.');
  };
  const startMinutesCapture=async()=>{
@@ -107,7 +107,7 @@ export function MeetingRoomPage(){
    const recorder=recorderRef.current;
    if(recorder&&recorder.state!=='inactive')await new Promise<void>(resolve=>{recorder.addEventListener('stop',()=>resolve(),{once:true});recorder.stop();});
    recorderRef.current=null;setTranscribing(false);await Promise.all(uploadsRef.current);
-   const response=await fetch('/api/livekit/minutes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id})});
+   const response=await fetch('/api/livekit/minutes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,hostKey})});
    const result=await response.json();if(!response.ok)throw new Error(result.error||'AI minutes could not be generated.');
    setMinutes(result.minutes||'');setMinutesNotice('AI minutes generated. Review the content and correct any names or details that were unclear.');
    await audioContextRef.current?.close();audioContextRef.current=null;audioDestinationRef.current=null;audioSourcesRef.current.clear();
