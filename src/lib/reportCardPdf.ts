@@ -256,10 +256,13 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   if(i===0&&qr)stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
+  // Preserve the existing Letter-designed artwork proportionally, centred on an A4 portrait page.
+  const a4Scale=595.276/612,a4OffsetY=(841.89-792*a4Scale)/2;
+  stream='q '+a4Scale.toFixed(6)+' 0 0 '+a4Scale.toFixed(6)+' 0 '+a4OffsetY.toFixed(3)+' cm\n'+stream+'\nQ';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
  });
  objs[catalog-1]='<< /Type /Catalog /Pages '+pageTree+' 0 R >>';objs[pageTree-1]='<< /Type /Pages /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
- pageIds.forEach((id,i)=>objs[id-1]='<< /Type /Page /Parent '+pageTree+' 0 R /MediaBox [0 0 612 792] /Resources << /Font << /R '+fontR+' 0 R /B '+fontB+' 0 R >> '+(i===0&&(logo||qr||passport||signature)?' /XObject << '+(logo?'/Logo '+logoId+' 0 R ':'')+(qr?'/Qr '+qrId+' 0 R ':'')+(passport?'/Passport '+passportId+' 0 R ':'')+(signature?'/Signature '+signatureId+' 0 R':'')+' >>':'' )+(i===0&&logo?' /ExtGState << /GS1 '+gsId+' 0 R >>':'')+' >> /Contents '+contentIds[i]+' 0 R >>');
+ pageIds.forEach((id,i)=>objs[id-1]='<< /Type /Page /Parent '+pageTree+' 0 R /MediaBox [0 0 595.276 841.89] /Resources << /Font << /R '+fontR+' 0 R /B '+fontB+' 0 R >> '+(i===0&&(logo||qr||passport||signature)?' /XObject << '+(logo?'/Logo '+logoId+' 0 R ':'')+(qr?'/Qr '+qrId+' 0 R ':'')+(passport?'/Passport '+passportId+' 0 R ':'')+(signature?'/Signature '+signatureId+' 0 R':'')+' >>':'' )+(i===0&&logo?' /ExtGState << /GS1 '+gsId+' 0 R >>':'')+' >> /Contents '+contentIds[i]+' 0 R >>');
  let out='%PDF-1.4\n',offsets=[0],byteOffset=new TextEncoder().encode(out).length;
  objs.forEach((o,i)=>{offsets.push(byteOffset);const part=(i+1)+' 0 obj\n'+o+'\nendobj\n';out+=part;byteOffset+=new TextEncoder().encode(part).length;});
  const xref=byteOffset;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';offsets.slice(1).forEach(v=>out+=String(v).padStart(10,'0')+' 00000 n \n');out+='trailer\n<< /Size '+(objs.length+1)+' /Root '+catalog+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
