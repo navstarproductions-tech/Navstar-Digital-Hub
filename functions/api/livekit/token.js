@@ -7,10 +7,10 @@ function base64url(value) {
  let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
  return btoa(binary).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
-async function signToken(apiKey,apiSecret,roomName,identity,name) {
+async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
  const now=Math.floor(Date.now()/1000),header=base64url(JSON.stringify({alg:'HS256',typ:'JWT'}));
  // 24-hour access token. Navstar issues a fresh token on the next authenticated join/reconnect.
- const payload=base64url(JSON.stringify({iss:apiKey,sub:identity,name,nbf:now-5,iat:now,exp:now+86400,video:{roomJoin:true,room:roomName,canPublish:true,canSubscribe:true,canPublishData:true}}));
+ const payload=base64url(JSON.stringify({iss:apiKey,sub:identity,name,nbf:now-5,iat:now,exp:now+86400,video:{roomJoin:true,room:roomName,canPublish:true,canSubscribe:true,canPublishData:true,roomAdmin:isHost}}));
  const input=header+'.'+payload;
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(apiSecret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(input));
@@ -18,10 +18,14 @@ async function signToken(apiKey,apiSecret,roomName,identity,name) {
 }
 async function createParticipantToken(env,meeting,body,user) {
  const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
+ const isPublic=Number(meeting.is_public)===1;
+ const hostKey=safeString(body.hostKey,120);
+ const isHost=isPublic&&Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash);
  if(password.length<8)return error('Enter the meeting password to continue.');
  if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
- let identity='guest-'+uuid(),participantName=displayName;
- if(user){
+ let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
+ if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
+ if(user&&!isPublic){
   const permission=await env.DB.prepare('SELECT can_join FROM navstar_meeting_role_permissions WHERE role=?').bind(user.role).first().catch(()=>null);
   if(permission&&Number(permission.can_join)!==1)return error('Your account is not currently allowed to join meetings.',403);
   if(meeting.access_type==='invite'&&meeting.created_by!==user.id&&!['admin','principal'].includes(user.role)){
@@ -29,15 +33,15 @@ async function createParticipantToken(env,meeting,body,user) {
    if(!invitation)return error('This meeting is restricted to invited email accounts.',403);
   }
   identity=user.id;participantName=user.name||displayName;
- }else if(meeting.access_type==='invite')return error('Sign in with an invited Navstar account to join this meeting.',403);
+ }else if(!user&&meeting.access_type==='invite')return error('Sign in with an invited Navstar account to join this meeting.',403);
  const serverUrl=String(env.LIVEKIT_URL).trim().replace(/^https:/i,'wss:').replace(/^http:/i,'ws:').replace(/\/$/,'');
  if(!/^wss:\/\//i.test(serverUrl))return error('LIVEKIT_URL must be a secure wss:// address.',503);
- const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName);
- await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name)
-  VALUES(?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,last_joined_at=CURRENT_TIMESTAMP`)
-  .bind(uuid(),meeting.id,user?.id||null,identity,participantName).run();
+ const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName,isHost);
+ await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host)
+  VALUES(?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
+  .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0).run();
  if(meeting.status==='scheduled')await env.DB.prepare("UPDATE navstar_meetings SET status='live',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'").bind(meeting.id).run();
- return json({serverUrl,participantToken:token,canManageMinutes:Boolean(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role))),meeting:{id:meeting.id,title:meeting.title,courseTitle:'General Navstar meeting',startsAt:meeting.starts_at,endsAt:meeting.ends_at},participant:{identity,name:participantName}});
+ return json({serverUrl,participantToken:token,canManageMinutes:Boolean(isHost||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))),isHost,meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.is_public?'Public meeting':(meeting.host_name||'Navstar meeting'),startsAt:meeting.starts_at,endsAt:meeting.ends_at,theme:meeting.theme||'navstar-blue',isPublic:isPublic},participant:{identity,name:participantName,role:participantRole}});
 }
 export async function onRequestPost({request,env}) {
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
@@ -48,7 +52,7 @@ export async function onRequestPost({request,env}) {
  if(!meetingId)return error('Meeting ID is required.');
  if(await rateLimited(env.DB,request,'livekit-room-join',{maximum:12,minutes:10},meetingId))return error('Too many join attempts. Please wait before trying again.',429);
  const user=await getSession(request,env);
- const universal=await env.DB.prepare('SELECT id,title,description,starts_at,ends_at,status,room_name,access_type,join_password_salt,join_password_hash,created_by FROM navstar_meetings WHERE id=?').bind(meetingId).first().catch(()=>null);
+ const universal=await env.DB.prepare('SELECT id,title,description,starts_at,ends_at,status,room_name,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme FROM navstar_meetings WHERE id=?').bind(meetingId).first().catch(()=>null);
  if(universal){
   if(universal.status==='cancelled'||universal.status==='completed')return error('This meeting is closed.',410);
   if(user?.mustChangePassword)return error('Change your temporary password before joining meetings.',403);
