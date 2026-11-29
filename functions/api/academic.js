@@ -44,7 +44,7 @@ async function visibleCourseIds(db,user){
     return (r.results||[]).map(x=>x.id);
   }
   if(user.role==='student'){
-    const r=await db.prepare("SELECT DISTINCT course_id AS id FROM enrollments WHERE email=? COLLATE NOCASE AND status='accepted'").bind(user.email).all();
+    const r=await db.prepare("SELECT DISTINCT e.course_id AS id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) WHERE e.email=? COLLATE NOCASE AND e.status='accepted' AND u.status='active' AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated'))").bind(user.email).all();
     return (r.results||[]).map(x=>x.id);
   }
   return [];
