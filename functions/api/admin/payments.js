@@ -45,7 +45,7 @@ export async function onRequestGet({ request, env }) {
       FROM mpesa_balance_snapshots
       WHERE result_code = 0 AND received_at IS NOT NULL
       ORDER BY received_at DESC LIMIT 1`).first(),
-      env.DB.prepare(`SELECT t.id, t.transaction_id, t.business_shortcode, t.bill_reference, t.amount, t.msisdn, t.payer_name, t.transaction_time, t.received_at, e.id AS enrollment_id, e.display_ref AS enrollment_reference, e.full_name AS matched_student
+      env.DB.prepare(`SELECT t.id, t.transaction_id, t.business_shortcode, t.bill_reference, t.amount, t.msisdn, t.payer_name, t.transaction_time, t.received_at, e.id AS enrollment_id, e.course_id AS course_id, e.display_ref AS enrollment_reference, e.full_name AS matched_student
         FROM mpesa_c2b_transactions t LEFT JOIN enrollments e ON e.display_ref = t.bill_reference ORDER BY t.received_at DESC LIMIT 500`).all(),
       env.DB.prepare(`SELECT COUNT(*) AS transaction_count, COALESCE(SUM(amount),0) AS mpesa_received FROM mpesa_c2b_transactions`).first()
 ,      env.DB.prepare(`
