@@ -58,7 +58,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const logoSetting=snap.reportCardSettings?.logoUrl||snap.reportCardSettings?.logo_url||snap.settings?.logoUrl||snap.settings?.logo_url;
  const generated=new Date(report.issued_at||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Africa/Nairobi'});
  const start=(internal=false)=>{lines=[];if(internal)fill(0,0,612,792,'1 1 1');};
- const footer=()=>{fill(0,0,612,30,'0.10 0.22 0.38');centered('NAVSTAR DIGITAL HUB  |  OFFICIAL ACADEMIC RECORD',306,18,7,true,'1 1 1');centered('Reference: '+ref+'  |  Verify using the QR code or navstardigitalhub.co.ke',306,7,5.8,false,'1 1 1');};
+ const footer=()=>{const copyLabel=adminCopy?'ADMIN COPY — VALIDATED INTERNAL RECORD':(transcript?'STUDENT COPY — VALIDATED ACADEMIC RECORD':'STUDENT COPY — VALIDATED ACADEMIC RECORD');const issuedDate=new Date(report.issued_at||Date.now()).toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'});fill(0,0,612,34,'0.10 0.22 0.38');centered('This is an official academic document of Navstar Digital Hub. Any alteration renders it invalid.',306,26,6.1,true,'1 1 1');centered('P.O. BOX 546-50200 BUNGOMA (K)  |  Ref: '+ref+'  |  '+issuedDate,306,15,5.8,false,'1 1 1');centered(copyLabel,306,5,6.1,true,'0.96 0.82 0.48');};
  start();
  // Centred letterhead with safe margins around a wider logo and a square QR code.
  fill(0,690,612,102,'0.10 0.22 0.38');fill(0,688,612,2,'0.83 0.65 0.22');
@@ -159,8 +159,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const principalBottom=comment('PRINCIPAL COMMENT',principalLines,tutorBottom-5);
  comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-5);
  }
- // Authenticity statement is part of the printed footer; the QR links to the public record check.
- centered('Digitally issued by Navstar Digital Hub. Verify this reference using the QR code and official online record.',306,36,5.6,false,'0.30 0.35 0.42');
+ // The official validity, postal address, reference, issue date and copy classification are printed in the footer.
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
  const stampCommands:string[]=[];
  if(stamp.stampEnabled!==false){
