@@ -66,14 +66,16 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
   }
 
   const summary={};
+  const bindCourse=(where)=>Array(where.split('?').length-1).fill(courseId);
   for(const [table,where] of scopes.entries()){
-    const count=await db.prepare('SELECT COUNT(*) AS n FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...Array(where.split('?').length-1).fill(courseId)).first();
+    const count=await db.prepare('SELECT COUNT(*) AS n FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...bindCourse(where)).first();
     summary[table]=Number(count?.n||0);
   }
   const ordered=[...scopes.keys()].filter(table=>table!=='courses').sort((a,b)=>(depths.get(b)||0)-(depths.get(a)||0));
   const statements=[];
   for(const table of ordered){
-    const where=scopes.get(table);\n    statements.push(db.prepare('DELETE FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...Array((where.match(/\\?/g)||[]).length).fill(courseId)));
+    const where=scopes.get(table);
+    statements.push(db.prepare('DELETE FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...bindCourse(where)));
   }
   statements.push(db.prepare('DELETE FROM courses WHERE id=?').bind(courseId));
   statements.push(db.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
