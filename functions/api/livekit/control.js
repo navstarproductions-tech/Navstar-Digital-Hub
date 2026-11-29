@@ -34,13 +34,13 @@ export async function onRequestPost({request,env}){
  if(!await authorised(env,request,meeting,hostKey))return error('Only the host or an authorised meeting manager can use host controls.',403);
  if(meeting.status==='completed'||meeting.status==='cancelled')return error('This meeting is closed.',410);
  try{
-  if(action==='mute_all'){
+  if(action==='mute_all'||action==='video_off_all'){
    const listed=await lk(env,meeting.room_name,'ListParticipants',{room:meeting.room_name});
    let muted=0;
-   for(const person of listed.participants||[])for(const track of person.tracks||[])if(track.type==='AUDIO'||track.type===0){
+   for(const person of listed.participants||[])for(const track of person.tracks||[])if(action==='mute_all'?(track.type==='AUDIO'||track.type===0):(track.type==='VIDEO'||track.type===1)){
     await lk(env,meeting.room_name,'MutePublishedTrack',{room:meeting.room_name,identity:person.identity,track_sid:track.sid,muted:true});muted++;
    }
-   return json({updated:true,mutedTracks:muted});
+   return json({updated:true,mutedTracks:muted,action});
   }
   const identity=safeString(body.identity,100);
   if(!identity)return error('Participant identity is required.');
