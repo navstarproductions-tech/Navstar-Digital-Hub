@@ -1,5 +1,6 @@
 import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, safeString, uuid } from '../../_shared/http.js';
+import { permanentlyDeleteCourse } from '../../_shared/course-delete.js';
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return error('Course database is unavailable.', 503);
@@ -17,43 +18,15 @@ export async function onRequestDelete({ request, env }) {
   const access = await requireRole(request, env, ['admin']);
   if (access.response) return access.response;
   let body = {};
-  try { body = await request.json(); } catch { /* id is supplied in the URL */ }
+  try { body = await request.json(); } catch { /* id is supplied in the body */ }
   const id = safeString(body.id, 80);
   if (!id) return error('Course ID is required.');
-  const course = await env.DB.prepare("SELECT id,status FROM courses WHERE id=?").bind(id).first();
-  if (!course) return error('Course not found.', 404);
-  if (course.status === 'active') return error('Archive the course before permanently deleting it.', 409);
-  // Fee structures and modules are dependent course data, not reasons to block deletion.
-  // Preserve the course only when a learner is actually enrolled or has completed/graduated.
-  const learners = await env.DB.prepare(`
-    SELECT COUNT(*) AS count
-    FROM enrollments
-    WHERE course_id = ?
-      AND lower(trim(status)) IN ('accepted','active','enrolled','registered','completed','complete','graduated','graduate','candidate')
-  `).bind(id).first();
-  const learnerCount = Number(learners?.count || 0);
-  if (learnerCount > 0) {
-    return error('This course cannot be permanently deleted because ' + learnerCount + ' learner enrolment(s) are linked to it. Active, accepted, registered, completed and graduated learners are protected. Remove or transfer the learner enrolments through the academic process first.', 409);
+  try {
+    const outcome = await permanentlyDeleteCourse(env.DB, id, access.user.id);
+    return outcome.response || outcome.result;
+  } catch (cause) {
+    const reference = uuid();
+    console.error('Navstar archived course deletion failed', JSON.stringify({reference,courseId:id,message:String(cause?.message||cause),stack:String(cause?.stack||'').slice(0,1800)}));
+    return json({error:'The course and its linked records could not be deleted. Existing records were preserved.',reference,detail:String(cause?.message||'Database operation failed.').slice(0,300)},500);
   }
-  // Remove non-learner application records (submitted, under-review or rejected) only.
-  // Their fee snapshots are application-owned and are removed with those applications.
-  await env.DB.prepare(`
-    DELETE FROM enrollment_fee_items
-    WHERE enrollment_id IN (
-      SELECT id FROM enrollments
-      WHERE course_id = ?
-        AND lower(trim(status)) NOT IN ('accepted','active','enrolled','registered','completed','complete','graduated','graduate','candidate')
-    )
-  `).bind(id).run();
-  await env.DB.prepare(`
-    DELETE FROM enrollments
-    WHERE course_id = ?
-      AND lower(trim(status)) NOT IN ('accepted','active','enrolled','registered','completed','complete','graduated','graduate','candidate')
-  `).bind(id).run();
-  // Course-owned modules, fee items and dependent learning resources cascade with the course.
-  const deleted = await env.DB.prepare("DELETE FROM courses WHERE id = ? AND status != 'active'").bind(id).run();
-  if (!deleted.meta?.changes) return error('The archived course could not be deleted. Refresh the list and try again.', 409);
-  await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
-    .bind(uuid(), access.user.id, 'archived_course_permanently_deleted_with_dependents', 'course', id).run();
-  return json({ id, deleted: true });
 }
