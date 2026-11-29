@@ -55,7 +55,7 @@ export async function onRequestPut({ request, env }) {
   let values;
   try { values = clean(body.values); } catch (e) { return error(e instanceof Error ? e.message : 'Invalid settings values.'); }
   if(body.section==='grading'){
-    const cat=Number(values.catOutOf??30),practical=Number(values.practicalOutOf??20),final=Number(values.finalOutOf??50);
+    const cat=Number(values.catOutOf),practical=Number(values.practicalOutOf),final=Number(values.finalOutOf);
     if(![cat,practical,final].every(value=>Number.isFinite(value)&&value>0&&value<100)||cat+practical+final!==100)return error('CAT, Practical and Final maxima must each be positive and add up to exactly 100.');
     if(Number(values.publishedMaximum??100)!==100)return error('The overall module maximum is fixed at 100.');
     values={...values,catOutOf:cat,practicalOutOf:practical,finalOutOf:final,publishedMaximum:100};
