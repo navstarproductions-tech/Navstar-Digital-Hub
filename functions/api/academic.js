@@ -533,8 +533,9 @@ export async function onRequestPost({request,env}){
     const studentId=safeString(body.studentId,80),status=safeString(body.status,20);
     if(!['candidate','eligible','graduated','deferred'].includes(status))return error('Choose a valid graduation status.');
     if(!(await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(courseId).first()))return error('Course not found.',404);
-    const student=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' LIMIT 1").bind(studentId,courseId).first();
+    const student=await env.DB.prepare("SELECT u.id,u.status FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' LIMIT 1").bind(studentId,courseId).first();
     if(!student)return error('The selected student is not enrolled in this course.',409);
+    if((status==='eligible'||status==='graduated')&&String(student.status||'').toLowerCase()!=='active')return error('Only an Active student can be promoted through the merit list. Restore the student to Active through an authorised status change first.',409);
     if(status==='eligible'||status==='graduated'){
       const eligibility=await checkGraduationRequirements(env.DB,studentId,courseId);
       if(!eligibility.ok)return json({error:'This student has not met all active completion requirements.',failedRequirements:eligibility.failed,checks:eligibility.checks},409);
