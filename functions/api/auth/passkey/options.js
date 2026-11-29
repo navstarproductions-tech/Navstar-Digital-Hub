@@ -1,5 +1,5 @@
 import { getSession } from '../../../_shared/auth.js';
-import { error,isSameOrigin,json,readJson,safeString,uuid } from '../../_shared/http.js';
+import { error,isSameOrigin,json,readJson,safeString,uuid } from '../../../_shared/http.js';
 import { b64u,digest,randomChallenge } from '../../_shared/webauthn.js';
 
 export async function onRequestPost({request,env}){
