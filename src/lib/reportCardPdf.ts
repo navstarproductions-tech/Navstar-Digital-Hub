@@ -50,6 +50,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const student=snap.student||{},course=snap.course||{},modules=Array.isArray(snap.modules)?snap.modules:[],savedResults=Array.isArray(snap.results)?snap.results:[],results=savedResults.length?savedResults:modules.map((m:any)=>({...m,cat_score:null,practical_score:null,exam_score:null,total_points:null,max_points:null,percentage:null,grade:'MM',remarks:'No published marks recorded',result_status:'incomplete'})),summary=snap.summary||{},attendance=snap.attendance||{},transcript=options.documentType==='transcript',adminCopy=options.adminCopy===true,name=txt(student.name||report.student_name||'Student'),ref=txt(report.report_card_no||'LIVE');
  const pages:string[][]=[];let lines:string[]=[];let y=0;
  const text=(s:string,x:number,yy:number,size=8,bold=false,color='0.12 0.20 0.31')=>lines.push('BT /'+(bold?'B':'R')+' '+size+' Tf '+color+' rg '+x.toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfText(s)+') Tj ET');
+ const centered=(s:string,cx:number,yy:number,size=8,bold=false,color='0.12 0.20 0.31')=>{const value=txt(s),approx=value.length*size*(bold?.53:.48);text(value,cx-approx/2,yy,size,bold,color);};
  const fill=(x:number,yy:number,w:number,h:number,c:string)=>lines.push(c+' rg '+x+' '+yy+' '+w+' '+h+' re f');
  const stroke=(x:number,yy:number,w:number,h:number,c='0.62 0.69 0.77',lw=.55)=>lines.push(c+' RG '+lw+' w '+x+' '+yy+' '+w+' '+h+' re S');
  const line=(x1:number,yy1:number,x2:number,yy2:number,c='0.62 0.69 0.77',lw=.45)=>lines.push(c+' RG '+lw+' w '+x1+' '+yy1+' m '+x2+' '+yy2+' l S');
@@ -61,13 +62,13 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  start();
  // Centred letterhead with safe margins around a wider logo and a square QR code.
  fill(0,690,612,102,'0.10 0.22 0.38');fill(0,688,612,2,'0.83 0.65 0.22');
- text('NAVSTAR DIGITAL HUB',306,766,16,true,'1 1 1');
- text('P.O. BOX 546-50200 BUNGOMA (K)',306,749,9,true,'1 1 1');
- text('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485',306,733,8,false,'1 1 1');
- text('navstardigitalhub@gmail.com  |  Home of Technocrats',306,718,7.8,false,'1 1 1');
+ centered('NAVSTAR DIGITAL HUB',306,766,16,true,'1 1 1');
+ centered('P.O. BOX 546-50200 BUNGOMA (K)',306,749,9,true,'1 1 1');
+ centered('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485',306,733,8,false,'1 1 1');
+ centered('navstardigitalhub@gmail.com  |  Home of Technocrats',306,718,7.8,false,'1 1 1');
  const title=transcript?'ACADEMIC TRANSCRIPT':'ACADEMIC REPORT FORM';
  fill(36,657,540,23,'0.10 0.22 0.38');stroke(36,657,540,23,'0.83 0.65 0.22',.8);
- text(title,306,665,12,true,'1 1 1');
+ centered(title,306,665,12,true,'1 1 1');
  text((transcript?'Transcript No: ':'Report Card No: ')+ref,36,644,7.4,true);
  text('Generated: '+generated,576,644,7.0,false,'0.25 0.31 0.39');
  // Four-column particulars table with two label/value pairs and a dedicated passport-photo cell.
@@ -94,7 +95,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  // Results table: merged centred heading, larger readable rows, complete grid, one TOTAL column only.
  const left=36,fullW=540,titleH=16,colH=17;
  fill(left,y-titleH,fullW,titleH,'0.10 0.22 0.38');stroke(left,y-titleH,fullW,titleH,'0.83 0.65 0.22',.65);
- text(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-11,8.2,true,'1 1 1');
+ centered(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-11,8.2,true,'1 1 1');
  y-=titleH;
  const widths=transcript?[26,70,344,100]:[24,52,154,44,48,48,48,42,80];
  const headers=transcript?['#','CODE','MODULE / UNIT','GRADE']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
@@ -119,8 +120,8 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const bands=(Array.isArray(snap.grading)?snap.grading:[]).filter((g:any)=>g&&String(g.grade||'').toUpperCase()!=='I'&&Number.isFinite(Number(g.min))&&Number.isFinite(Number(g.max))&&Number(g.min)>=0&&Number(g.max)<=100&&Number(g.max)>=Number(g.min)).sort((a:any,b:any)=>Number(b.max)-Number(a.max));
  const gradeRows=bands.length?bands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
  y-=11;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=15,sRow=11.8;
- fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);text('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-10,7.2,true,'1 1 1');
- fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);text('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-10,7.2,true,'1 1 1');
+ fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-10,7.2,true,'1 1 1');
+ fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-10,7.2,true,'1 1 1');
  const summaryRows=[['Mean Score',summary.mean==null?'—':n(summary.mean).toFixed(1)],['Overall %',summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Fee Paid','KES '+n(summary.paid).toLocaleString('en-KE')],['Balance','KES '+n(summary.balance).toLocaleString('en-KE')]];
  summaryRows.forEach((r,i)=>{const yy=summaryTop-head-(i+1)*sRow;drawCell(summaryX,yy,112,sRow,r[0],false,true,6.1);drawCell(summaryX+112,yy,summaryW-112,sRow,r[1],false,false,6.1);});
  const gradeHeaderY=summaryTop-head-13;
