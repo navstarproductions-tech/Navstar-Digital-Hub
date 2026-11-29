@@ -9,7 +9,7 @@ export async function onRequestPost({request,env}){
  let form;try{form=await request.formData()}catch{return error('Upload a valid temporary audio segment.');}
  const meetingId=String(form.get('meetingId')||'').slice(0,80),audio=form.get('audio');
  if(!meetingId||!(audio instanceof File)||!audio.type.startsWith('audio/')||audio.size<1||audio.size>2.5*1024*1024)return error('Choose a valid audio segment smaller than 2.5 MB.');
- const meeting=await env.DB.prepare('SELECT id,created_by,status FROM course_live_classes WHERE id=?').bind(meetingId).first();
+ const meeting=await env.DB.prepare('SELECT id,created_by,status FROM navstar_meetings WHERE id=?').bind(meetingId).first() || await env.DB.prepare('SELECT id,created_by,status FROM course_live_classes WHERE id=?').bind(meetingId).first();
  if(!meeting)return error('Meeting not found.',404);
  if(!(user.role==='admin'||user.role==='principal'||meeting.created_by===user.id))return error('Only the meeting organiser or an administrator can process meeting audio.',403);
  if(meeting.status==='cancelled'||meeting.status==='completed')return error('This meeting is closed.',410);
