@@ -31,6 +31,25 @@ export async function onRequestPut({ request, env, params }) {
   return json({ id, title, description, duration, image, category, price, level, course_code:courseCode || null, status: 'active' });
 }
 
+export async function onRequestPatch({ request, env, params }) {
+  if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
+  if (!env.DB) return error('Course database is not configured.', 503);
+  const access = await requireRole(request, env, ['admin']);
+  if (access.response) return access.response;
+  let body;
+  try { body = await readJson(request, 4096); } catch { return error('Invalid course action.'); }
+  const id = safeString(params?.id, 80);
+  const action = safeString(body.action, 20).toLowerCase();
+  if (!id || !['archive','restore'].includes(action)) return error('Choose archive or restore for a valid course.');
+  const current = await env.DB.prepare('SELECT id,title,status FROM courses WHERE id=?').bind(id).first();
+  if (!current) return error('Course not found.', 404);
+  const status = action === 'archive' ? 'archived' : 'active';
+  await env.DB.prepare('UPDATE courses SET status=? WHERE id=?').bind(status,id).run();
+  await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
+    .bind(uuid(),access.user.id,action==='archive'?'course_archived':'course_restored','course',id).run();
+  return json({ id, title: current.title, status, archived: status==='archived', restored: status==='active', recordsPreserved: true });
+}
+
 export async function onRequestDelete({ request, env, params }) {
   if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
   if (!env.DB) return error('Course database is not configured.', 503);
