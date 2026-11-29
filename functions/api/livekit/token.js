@@ -54,7 +54,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  const serverUrl=String(env.LIVEKIT_URL).trim().replace(/^https:/i,'wss:').replace(/^http:/i,'ws:').replace(/\/$/,'');
  if(!/^wss:\/\//i.test(serverUrl))return error('LIVEKIT_URL must be a secure wss:// address.',503);
  const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName,isHost);
- await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host,participant_email)
+ await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host,participant_email,participant_details_json)
   VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,participant_email=excluded.participant_email,participant_details_json=excluded.participant_details_json,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
   .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0,participantEmail,JSON.stringify(details)).run();
  if(meeting.status==='scheduled')await env.DB.prepare("UPDATE navstar_meetings SET status='live',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'").bind(meeting.id).run();
