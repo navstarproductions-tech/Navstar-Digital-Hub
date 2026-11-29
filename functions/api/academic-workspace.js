@@ -183,7 +183,7 @@ export async function onRequestPost({request,env}){
   const cfgRow=await env.DB.prepare("SELECT value FROM system_state WHERE key='admin-configuration'").first();
   let allConfig={};try{allConfig=JSON.parse(cfgRow?.value||'{}')}catch{}
   const gradingText=String(allConfig.grading?.gradeScale||'');
-  const parsedGrades=gradingText.split(/\r?\n/).map(line=>line.split('|').map(part=>part.trim())).filter(p=>p[0]&&p[2]!==''&&p[3]!==''&&p[2]!=='—'&&p[3]!=='—'&&Number.isFinite(Number(p[2]))&&Number.isFinite(Number(p[3]))).map(p=>({grade:p[0],min:Number(p[2]),max:Number(p[3]),remarks:p.slice(4).join(' | ')}));
+  const parsedGrades=gradingText.split(/\r?\n/).map(line=>line.split('|').map(part=>part.trim())).filter(p=>p[0]&&p[2]!==''&&p[3]!==''&&p[2]!=='—'&&p[3]!=='—'&&Number.isFinite(Number(p[2]))&&Number.isFinite(Number(p[3]))).map(p=>({grade:p[0],classification:p[1]||'',min:Number(p[2]),max:Number(p[3]),remarks:p.slice(4).join(' | ')}));
   const grading=parsedGrades.length?parsedGrades:[{grade:'A',classification:'Distinction',min:80,max:100,remarks:''},{grade:'B+',classification:'Credit (High)',min:70,max:79,remarks:''},{grade:'B',classification:'Credit (Low)',min:60,max:69,remarks:''},{grade:'C',classification:'Pass',min:50,max:59,remarks:''},{grade:'D',classification:'Referral',min:40,max:49,remarks:''},{grade:'F',classification:'Fail',min:0,max:39,remarks:''}];
   const paid=Number(student.amount_paid||0),fee=Number(student.course_fee||0),balance=Math.max(0,fee-paid);
   const intakeText=clean(student.preferred_intake,60),monthMap={january:'01',february:'02',march:'03',april:'04',may:'05',june:'06',july:'07',august:'08',september:'09',october:'10',november:'11',december:'12'};
