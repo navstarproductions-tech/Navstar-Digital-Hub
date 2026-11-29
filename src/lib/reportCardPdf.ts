@@ -57,7 +57,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const fill=(x:number,yy:number,w:number,h:number,c:string)=>lines.push(c+' rg '+x+' '+yy+' '+w+' '+h+' re f');
  const stroke=(x:number,yy:number,w:number,h:number,c='0.62 0.69 0.77',lw=.55)=>lines.push(c+' RG '+lw+' w '+x+' '+yy+' '+w+' '+h+' re S');
  const line=(x1:number,yy1:number,x2:number,yy2:number,c='0.62 0.69 0.77',lw=.45)=>lines.push(c+' RG '+lw+' w '+x1+' '+yy1+' m '+x2+' '+yy2+' l S');
- const fitText=(s:any,x:number,yy:number,w:number,size=7,bold=false,color='0 0 0')=>{const v=txt(s)||'—';let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};
+ const fitText=(s:any,x:number,yy:number,w:number,size=7,bold=false,color='0 0 0')=>{const v=txt(s)||'—';let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};
  const logoSetting=snap.reportCardSettings?.logoUrl||snap.reportCardSettings?.logo_url||snap.settings?.logoUrl||snap.settings?.logo_url;
  const generated=new Date(report.issued_at||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Africa/Nairobi'});
  const start=(internal=false)=>{lines=[];if(internal)fill(0,0,612,792,'1 1 1');};
