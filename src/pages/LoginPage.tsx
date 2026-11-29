@@ -128,7 +128,7 @@ export function LoginPage() {
         {celebrating && <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#04142b]/35"><div className="animate-bounce rounded-2xl border border-yellow-300/60 bg-white px-5 py-4 text-center text-blue-950 shadow-2xl"><div className="text-3xl">🌸 💐 🌼 🌺</div><p className="mt-1 text-lg font-black">Welcome back, {staffPreview?.name?.split(' ')[0] || 'Administrator'}!</p><p className="text-xs font-semibold text-green-700">Identity verified • Opening dashboard</p></div></div>}
         <div className="relative z-10 mx-auto flex min-h-screen max-w-[1240px] flex-col">
           <div className="flex flex-1 flex-col justify-center px-3 pb-5 pt-32 sm:px-7 sm:pb-8 sm:pt-40">
-            <header className="pointer-events-none fixed left-0 right-0 top-0 z-30 flex items-start justify-between gap-4 px-3 pt-3 drop-shadow-[0_5px_22px_rgba(0,0,0,.9)] sm:px-7 sm:pt-5 lg:px-10">
+            <header className="pointer-events-none fixed left-0 right-0 top-0 z-30 flex items-start justify-between gap-4 px-3 pt-3 drop-shadow-[0_5px_22px_rgba(0,0,0,.9)] sm:px-7 sm:pt-5 lg:px-10"><div className="absolute left-1/2 top-3 -translate-x-1/2 text-center text-[9px] font-black uppercase tracking-[.14em] text-white/90 sm:top-4 sm:text-sm sm:tracking-[.24em]">Smart Systems. <span className="text-cyan-200">— Better Solutions. —</span> <span className="text-amber-200">Greater Impact.</span></div>
               <div className="relative max-w-[66%] pb-3 text-left">
                 <div className="flex items-baseline whitespace-nowrap">
                   <span className="text-lg font-black uppercase tracking-[.08em] text-cyan-100 [text-shadow:0_2px_14px_rgba(34,211,238,.45)] sm:text-3xl sm:tracking-[.13em] lg:text-4xl">NAVSTA</span>
@@ -151,16 +151,14 @@ export function LoginPage() {
                 <div className="pointer-events-none absolute -right-16 top-10 h-56 w-56 rounded-full bg-cyan-400/20 blur-3xl"/>
                 <div className="relative z-10">
                   <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-5 h-16 w-48 object-contain object-left drop-shadow-xl sm:h-20 sm:w-56"/>
-                  <p className="text-xs font-black uppercase tracking-[.3em] text-cyan-200">ADMIN CONTROL CENTRE</p>
-                  <h1 className="mt-2 text-2xl font-black leading-tight text-white sm:text-3xl">Manage.<br/>Lead.<br/><span className="text-yellow-300">Innovate.</span></h1>
-                  <p className="mt-3 max-w-sm text-xs leading-5 text-blue-100 sm:text-sm">One secure workspace to oversee operations, people, learning and digital services across Navstar.</p>
+                  <p className="text-xs font-black uppercase tracking-[.3em] text-cyan-200">NAVSTAR ADMIN CONTROL</p><h1 className="mt-2 text-2xl font-black leading-tight text-white sm:text-3xl">Smart Systems.<br/><span className="text-yellow-300">Better Solutions.</span><br/>Greater Impact.</h1><p className="mt-3 max-w-sm text-xs leading-5 text-blue-100 sm:text-sm">Secure identity validation for the Navstar Digital Hub super administrator.</p>
                 </div>
                 {staffPreview ? (
                   <div className="relative z-10 mt-5 rounded-2xl border border-green-300/50 bg-green-950/40 p-3">
                     <p className="mb-3 text-[11px] font-black uppercase tracking-[.2em] text-green-200">Staff identity located</p>
                     <div className="flex items-center gap-3">
-                      {(staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl)?<img src={staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl} alt="Staff profile" className="h-14 w-14 shrink-0 rounded-full border-2 border-green-300 object-cover shadow-lg shadow-green-950/40"/>:<div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-green-300 bg-white text-xl font-black text-blue-950">{staffPreview.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()}</div>}
-                      <div className="min-w-0"><p className="truncate text-lg font-black text-white">{staffPreview.name}</p><p className="text-xs font-semibold tracking-wider text-green-100" title="Staff ID partially masked">Staff account matched</p><p className="text-xs text-blue-100">{staffPreview.jobTitle||roleLabel}</p></div>
+                      {(staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl||role==='admin')?<img src={role==='admin'?'https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/d1318d255_5076.jpg':staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl} alt="Staff profile" className="h-14 w-14 shrink-0 rounded-full border-2 border-green-300 object-cover shadow-lg shadow-green-950/40"/>:<div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-green-300 bg-white text-xl font-black text-blue-950">{staffPreview.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()}</div>}
+                      <div className="min-w-0"><p className="truncate text-lg font-black text-white">{staffPreview.name}</p><p className="text-xs font-semibold tracking-wider text-green-100">AD51527 • Admin</p><p className="text-xs font-black uppercase text-amber-200">MAIN SUPER ADMIN</p></div>
                     </div>
                     {staffPreview.department&&<p className="mt-2 text-xs text-blue-100">{staffPreview.department}</p>}
                     <div className="mt-3 grid grid-cols-1 gap-2 border-t border-green-200/20 pt-3 text-xs sm:grid-cols-2">
@@ -176,9 +174,9 @@ export function LoginPage() {
                 )}
               </aside>
               <section className="relative bg-[radial-gradient(circle_at_100%_0%,rgba(14,165,233,.13),transparent_34%)] p-4 sm:p-7">
-                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
+                <img src="https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/bc32ee4a8_164820.png" alt="Navstar Digital Hub branding" className="mb-4 max-h-28 w-full rounded-xl object-contain"/><div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <div><p className="text-[11px] font-black uppercase tracking-[.24em] text-cyan-300">SECURE SIGN IN</p><h2 className="mt-1 text-xl font-black text-white sm:text-2xl">Admin Login</h2><p className="mt-1 text-sm text-blue-100">Verify your staff identity to continue.</p></div>
+                  <div><p className="text-[11px] font-black uppercase tracking-[.24em] text-cyan-300">SECURE SIGN IN</p><h2 className="mt-1 text-xl font-black text-white sm:text-2xl">{staffPreview?'Welcome Back!':'Admin Login'}</h2><p className="mt-1 text-sm text-blue-100">Admin Portal — access your dashboard and manage the system.</p></div>
                   <div className="rounded-2xl border border-cyan-300/30 bg-cyan-300/10 p-3"><ShieldCheck className="h-8 w-8 text-yellow-300"/></div>
                 </div>
                 <div className="mb-4 flex items-center gap-2 text-[10px] font-extrabold tracking-[.16em] text-green-200"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-green-400"/><span>SYSTEM ONLINE</span><span className="text-white/30">•</span><span>AUTHORIZED ACCESS ONLY</span></div>
@@ -203,7 +201,7 @@ export function LoginPage() {
                   </form>
                 )}
                 {status&&<div role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{status}</div>}
-                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-cyan-300/25 pt-3 text-[11px] font-semibold text-blue-100"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-green-300"/>Encrypted access</span><span>•</span><span>Staff register validation</span><span>•</span><span>Identity confirmation</span></div>
+                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-cyan-300/25 pt-3 text-[11px] font-semibold text-blue-100"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-green-300"/>Your security is our priority</span><span>•</span><span>Powered by NAVSTAR DIGITAL HUB</span></div>
               </section>
               <div className="col-span-full grid grid-cols-2 border-t border-cyan-300/30 bg-[#03122c]/80 text-center sm:grid-cols-5">
                 { [{icon:"🎓",label:"E-Learning"},{icon:"♟",label:"Student & Tutor Portals"},{icon:"▥",label:"Analytics"},{icon:"☁",label:"Cloud Services"},{icon:"⛨",label:"Secure & Reliable"}].map((item,i)=><div key={item.label} className={`flex items-center justify-center gap-2 px-2 py-2.5 text-[10px] font-bold text-blue-100 ${i>0?"border-l border-cyan-300/20":""} ${i>=2?"border-t border-cyan-300/20 sm:border-t-0":""}`}><span className="text-sm text-yellow-300">{item.icon}</span><span>{item.label}</span></div>)}
