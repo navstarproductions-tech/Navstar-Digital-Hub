@@ -27,10 +27,10 @@ export async function onRequestPatch({ request, env, params }) {
     if (id === access.user.id) return error('You cannot change your own account status.');
     await env.DB.prepare('UPDATE users SET status = ? WHERE id = ?').bind(status === 'active' ? 'active' : 'disabled', id).run();
     const profile = await env.DB.prepare('SELECT user_id FROM user_profiles WHERE user_id=?').bind(id).first();
-    if (profile) await env.DB.prepare('UPDATE user_profiles SET student_status=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?').bind(status,id).run();
+    if (profile) await env.DB.prepare('UPDATE user_profiles SET student_status=?,lifecycle_status=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?').bind(status==='active'?'active':status==='suspended'?'suspended':'archived',status,id).run();
     else {
       const staffId = 'ST' + uuid().replace(/-/g,'').slice(0,8).toUpperCase();
-      await env.DB.prepare("INSERT INTO user_profiles(user_id,staff_id,portal_role,student_status) VALUES(?,?,'student',?)").bind(id,staffId,status).run();
+      await env.DB.prepare("INSERT INTO user_profiles(user_id,staff_id,portal_role,student_status,lifecycle_status) VALUES(?,?,'student',?,?)").bind(id,staffId,status==='active'?'active':status==='suspended'?'suspended':'archived',status).run();
     }
     if (status !== 'active') await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
     const action = 'student_status_changed:' + status + '|effective:' + effectiveDate + '|reason:' + reason;
@@ -100,9 +100,9 @@ export async function onRequestDelete({ request, env, params }) {
   if (target.role !== 'student') return error('This action is restricted to student accounts.', 409);
   // Keep enrolments, marks, certificates, fees and audit history intact.
   await env.DB.prepare("UPDATE users SET status='disabled' WHERE id=?").bind(id).run();
-  await env.DB.prepare("UPDATE user_profiles SET student_status='dismissed',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(id).run();
+  await env.DB.prepare("UPDATE user_profiles SET student_status='archived',lifecycle_status='deleted',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(id).run();
   await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id).run();
   await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
     .bind(uuid(), access.user.id, 'student_account_deactivated_by_admin', 'user', id).run();
-  return json({ id, deleted: true, status: 'dismissed', recordsPreserved: true });
+  return json({ id, deleted: true, status: 'deleted', recordsPreserved: true });
 }
