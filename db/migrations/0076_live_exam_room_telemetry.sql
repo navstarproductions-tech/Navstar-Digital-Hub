@@ -9,7 +9,7 @@ ALTER TABLE exam_runtime_attempts ADD COLUMN location_lat_approx REAL;
 ALTER TABLE exam_runtime_attempts ADD COLUMN location_lon_approx REAL;
 
 CREATE TABLE IF NOT EXISTS exam_runtime_security_events (
- id TEXT PRIMARY PRIMARY KEY,
+ id TEXT PRIMARY KEY,
  attempt_id TEXT NOT NULL REFERENCES exam_runtime_attempts(id) ON DELETE CASCADE,
  assessment_id TEXT NOT NULL REFERENCES course_assessments(id) ON DELETE CASCADE,
  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
