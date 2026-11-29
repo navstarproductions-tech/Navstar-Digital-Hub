@@ -2,7 +2,7 @@ import { getSession } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
 
 async function meetingAccess(env,user,meetingId){
- const meeting=await env.DB.prepare('SELECT id,title,created_by,status FROM course_live_classes WHERE id=?').bind(meetingId).first();
+ const meeting=await env.DB.prepare('SELECT id,title,created_by,status FROM navstar_meetings WHERE id=?').bind(meetingId).first() || await env.DB.prepare('SELECT id,title,created_by,status FROM course_live_classes WHERE id=?').bind(meetingId).first();
  if(!meeting)return {error:error('Meeting not found.',404)};
  if(!(user.role==='admin'||user.role==='principal'||meeting.created_by===user.id))return {error:error('Only the meeting organiser or an administrator can manage AI minutes.',403)};
  return {meeting};
