@@ -5,18 +5,21 @@ const txt=(v:any)=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,''
 const pdfText=(v:any)=>txt(v).replace(/([\\()])/g,'\\$1');
 const n=(v:any)=>Number.isFinite(Number(v))?Number(v):0;
 async function loadLogoJpeg(configuredUrl?:string|null):Promise<{hex:string;width:number;height:number}|null>{
- try{
-  const source=String(configuredUrl||'').trim()||'/Navstar_Official_Logo.jpg';
-  const response=await fetch(source,{cache:'force-cache',mode:'cors'});
-  if(!response.ok)return null;
-  const bitmap=await createImageBitmap(await response.blob());
-  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-  const ctx=canvas.getContext('2d');if(!ctx)return null;
-  ctx.drawImage(bitmap,0,0);bitmap.close();
-  const data=canvas.toDataURL('image/jpeg',0.96).split(',')[1];
-  const raw=atob(data);let hex='';for(let i=0;i<raw.length;i++)hex+=raw.charCodeAt(i).toString(16).padStart(2,'0');
-  return {hex,width:canvas.width,height:canvas.height};
- }catch{return null;}
+ const candidates=[String(configuredUrl||'').trim(),'/Navstar_Official_Logo.jpg','/navstar-logo.webp'].filter(Boolean);
+ for(const source of Array.from(new Set(candidates))){
+  try{
+   const response=await fetch(source,{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)continue;
+   const bitmap=await createImageBitmap(await response.blob());
+   const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+   const ctx=canvas.getContext('2d');if(!ctx){bitmap.close();continue;}
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0);bitmap.close();
+   const raw=atob(canvas.toDataURL('image/jpeg',0.96).split(',')[1]);let hex='';
+   for(let i=0;i<raw.length;i++)hex+=raw.charCodeAt(i).toString(16).padStart(2,'0');
+   return {hex,width:canvas.width,height:canvas.height};
+  }catch{}
+ }
+ return null;
 }
 async function loadQrJpeg(token?:string|null):Promise<{hex:string;width:number;height:number}|null>{
  if(!token)return null;
@@ -93,8 +96,9 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  fill(left,y-titleH,fullW,titleH,'0.10 0.22 0.38');stroke(left,y-titleH,fullW,titleH,'0.83 0.65 0.22',.65);
  centered(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-13,12,true,'1 1 1');
  y-=titleH;
- const widths=transcript?[26,70,344,100]:[24,52,154,44,48,48,48,42,80];
- const headers=transcript?['#','CODE','MODULE / UNIT','GRADE']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
+ const adminReport=adminCopy&&!transcript;
+ const widths=transcript?[25,70,250,55,50,50,40]:adminReport?[26,62,252,70,130]:[24,52,154,44,48,48,48,42,80];
+ const headers=transcript?['S/N','MODULE CODE','MODULE TITLE','DURATION','GRADE','TUTOR','REMARKS']:adminReport?['#','CODE','MODULE / UNIT','MARKS','GRADE','REMARKS']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
  const starts:number[]=[];let xx=left;widths.forEach(w=>{starts.push(xx);xx+=w;});
  const cellLines=(value:any,maxChars:number)=>{const words=txt(value)||'—',parts=words.split(' '),out:string[]=[];let current='';for(const word of parts){if(word.length>maxChars){if(current){out.push(current);current='';}for(let p=0;p<word.length;p+=maxChars)out.push(word.slice(p,p+maxChars));continue;}const next=current?current+' '+word:word;if(next.length>maxChars&&current){out.push(current);current=word;}else current=next;}if(current)out.push(current);return out;};
  const drawCell=(x:number,yy:number,w:number,h:number,value:any,head=false,bold=false,size=6.4)=>{
@@ -107,14 +111,18 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const rowFont=6.4,minimumRowH=12,lineH=rowFont+1;
  const rowData=results.length?results:[{title:'No module records returned',grade:'—'}];
  rowData.forEach((r:any,i:number)=>{
-  const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',r.grade||'I']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':n(r.cat_score).toFixed(1),r.practical_score==null?'MM':n(r.practical_score).toFixed(1),r.exam_score==null?'MM':n(r.exam_score).toFixed(1),r.total_points==null?'—':n(r.total_points).toFixed(1),r.grade||'I',r.remarks||'—'];
+  const durationText=String(course.duration||course.course_duration||4).replace(/[^0-9.]/g,'').replace(/\\.0+$/,'')||'4';
+  const tutorSource=String(r.tutor_name||r.tutorName||r.tutor||r.assigned_tutor||'').trim();
+  const tutorInitials=tutorSource.split(/\\s+/).filter(Boolean).map((part:string)=>part[0]).join('').toUpperCase().slice(0,3)||'—';
+  const marksValue=r.total_points==null?'—':Math.round(n(r.total_points)).toFixed(2);
+  const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',durationText,r.grade||'I',tutorInitials,r.remarks||'—']:adminReport?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',marksValue,r.grade||'I',r.remarks||'—']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':Math.round(n(r.cat_score)).toFixed(2),r.practical_score==null?'MM':Math.round(n(r.practical_score)).toFixed(2),r.exam_score==null?'MM':Math.round(n(r.exam_score)).toFixed(2),marksValue,r.grade||'I',r.remarks||'—'];
   const lineCount=Math.max(...vals.map((v,j)=>cellLines(v,Math.max(3,Math.floor((widths[j]-7)/(rowFont*.49)))).length));
   const bodyRowH=Math.max(minimumRowH,lineCount*lineH+4),yy=y-bodyRowH;
   vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||(!transcript&&j===7),rowFont));
   y=yy;
  });
  const calculatedMarks=results.map((r:any)=>r.percentage!=null?n(r.percentage):r.max_points!=null&&n(r.max_points)>0?n(r.total_points)/n(r.max_points)*100:null).filter((v:any)=>v!=null&&Number.isFinite(v));
- const meanScore=summary.mean!=null?n(summary.mean):(calculatedMarks.length?calculatedMarks.reduce((a:number,b:number)=>a+b,0)/calculatedMarks.length:null);
+ const meanScore=summary.mean!=null?Math.round(n(summary.mean)): (modules.length?Math.round(calculatedMarks.reduce((a:number,b:number)=>a+b,0)/modules.length):null);
  const configuredBands=(Array.isArray(snap.grading)?snap.grading:[]).filter((g:any)=>g&&String(g.grade||'').toUpperCase()!=='I'&&Number.isFinite(Number(g.min))&&Number.isFinite(Number(g.max))&&Number(g.min)>=0&&Number(g.max)<=100&&Number(g.max)>=Number(g.min)).sort((a:any,b:any)=>Number(b.max)-Number(a.max));
  const matchedBand=meanScore==null?null:configuredBands.find((g:any)=>meanScore>=Number(g.min)&&meanScore<=Number(g.max));
  const overallGrade=txt(summary.overallGrade||summary.grade||matchedBand?.grade||'I'),classification=txt(summary.classification||matchedBand?.classification||matchedBand?.remarks||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>['I','MM'].includes(String(r.grade||'').toUpperCase())||r.result_status==='incomplete');
@@ -129,7 +137,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   centered('TOTAL MARKS: '+(markedUnits?totalMarks.toFixed(1).replace(/\\.0$/,''):'—')+'     •     '+(averagePerMarkedUnit==null?'—':averagePerMarkedUnit.toFixed(1))+' AVG     •     '+markedUnits+' OF '+unitCount+' UNITS',306,totalRowY+5,7.1,true,'0.10 0.22 0.38');
   y=totalRowY-7;
   const meanPct=summary.overallPercentage==null?(meanScore==null?null:meanScore):n(summary.overallPercentage);
-  const meanText=meanPct==null?'—':meanPct.toFixed(1)+'%';
+  const meanText=meanPct==null?'—':Math.round(meanPct).toFixed(2)+'%';
   const meanGradeText=overallGrade+(classification&&classification!=='Incomplete'?' — '+classification:'');
   const bandY=y-29;
   fill(left,bandY,fullW,25,'0.91 0.96 0.94');stroke(left,bandY,fullW,25,'0.10 0.45 0.34',1.0);
@@ -145,7 +153,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=19,sRow=12;
  fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-13,12,true,'1 1 1');
  fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-13,12,true,'1 1 1');
- const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(1)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
+ const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(2)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
  let summaryY=summaryTop-head;
  summaryRows.forEach((r)=>{
   const fz=6.4,labelLines=cellLines(r[0],Math.floor(105/(fz*.49))),valueLines=cellLines(r[1],Math.floor((summaryW-119)/(fz*.49)));
@@ -231,14 +239,14 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   text(name+' — '+txt(course.title||report.course_title||'Course'),36,726,12,true);
   text('Adm: '+txt(student.admissionNumber||student.admission_number||'—')+'  |  Ref: '+ref+'  |  Generated: '+generated,36,706,7.3);
   fill(36,692,540,1,'0.82 0.84 0.87');
-  const kpis=[['Overall Percentage',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%']];
+  const kpis=[['Overall Percentage',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%']];
   kpis.forEach((item,i)=>{const x=36+(i%2)*276,yy=610-Math.floor(i/2)*72;fill(x,yy,264,58,i%2?'0.95 0.97 0.99':'0.96 0.97 0.98');stroke(x,yy,264,58);text(item[0],x+12,yy+39,7.2,true,'0.28 0.35 0.44');text(item[1],x+12,yy+15,12,true,'0.10 0.22 0.38');});
   y=452;
   const outstanding=results.filter((r:any)=>!r.grade||['I','MM'].includes(String(r.grade).toUpperCase())||r.result_status==='incomplete');
   const outstandingText=outstanding.map((r:any)=>txt(r.title||r.module_name||r.module_title||'Unit')+' ('+txt(r.grade||'I')+')').join(', ')||'None';
   const adminSection=(label:string,value:string,accent='0.10 0.22 0.38')=>{const clean=txt(value||'Not recorded.'),max=118,wrapped:string[]=[];for(let i=0;i<clean.length;i+=max)wrapped.push(clean.slice(i,i+max));const h=Math.max(45,29+wrapped.length*11),headH=17;fill(36,y-h,540,h,'0.99 0.99 1');stroke(36,y-h,540,h,'0.62 0.69 0.77',.55);fill(36,y-headH,540,headH,accent);centered(label,306,y-12,12,true,'1 1 1');wrapped.forEach((v,i)=>text(v,48,y-headH-13-i*11,7.1));y-=h+9;};
   adminSection('UNITS WITH OUTSTANDING MARKS',outstandingText,'0.68 0.08 0.08');
-  const recommendation=snap.recommendation||('NOT RECOMMENDED FOR GRADUATION — Marks are not complete ('+outstanding.length+' incomplete units present). Overall '+(summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%')+'. Units will be graded once the outstanding marks are entered.');
+  const recommendation=snap.recommendation||('NOT RECOMMENDED FOR GRADUATION — Marks are not complete ('+outstanding.length+' incomplete units present). Overall '+(summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%')+'. Units will be graded once the outstanding marks are entered.');
   adminSection('GRADUATION RECOMMENDATION',recommendation,'0.68 0.08 0.08');
   text('This administrative page is for internal records only — it is not part of the student’s copy.',36,32,7,false,'0.42 0.42 0.42');pages.push(lines);
  }
