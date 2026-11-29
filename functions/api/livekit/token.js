@@ -26,7 +26,9 @@ async function createParticipantToken(env,meeting,body,user) {
  if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
+ if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
  if(user&&!isPublic){
+  if(user.role==='student'){const lifecycle=await env.DB.prepare('SELECT lifecycle_status FROM user_profiles WHERE user_id=?').bind(user.id).first().catch(()=>null);if(lifecycle&&lifecycle.lifecycle_status!=='active')return error('Your student lifecycle status does not currently permit joining live meetings.',403);}
   const permission=await env.DB.prepare('SELECT can_join FROM navstar_meeting_role_permissions WHERE role=?').bind(user.role).first().catch(()=>null);
   if(permission&&Number(permission.can_join)!==1&&!['admin','principal'].includes(user.role))return error('Your account is not currently allowed to join meetings.',403);
   if(meeting.access_type==='invite'&&meeting.created_by!==user.id&&!['admin','principal'].includes(user.role)){
