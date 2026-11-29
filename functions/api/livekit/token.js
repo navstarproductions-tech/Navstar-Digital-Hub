@@ -22,7 +22,8 @@ async function createParticipantToken(env,meeting,body,user) {
  const hostKey=safeString(body.hostKey,120);
  const isHost=isPublic&&Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash);
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
- if(!isPublic){if(password.length<8)return error('Enter the meeting password to continue.');if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);}
+ if(!isPublic&&!user)return error('Sign in through your Navstar portal to join this institutional meeting.',401);
+ if(!isPublic&&user&&password.length>=8&&!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
  if(isPublic&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(participantEmail))return error('Enter a valid email address to identify yourself in this public meeting.');
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
