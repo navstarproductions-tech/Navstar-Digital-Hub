@@ -70,14 +70,19 @@ export async function onRequestPost(context) {
   const studyMode = safeString(body.studyMode, 40);
   const educationLevel = safeString(body.educationLevel, 40);
   const county = safeString(body.county, 80);
-  const town = safeString(body.town, 80);
+  const subCounty = safeString(body.subCounty, 80);
+  const ward = safeString(body.ward, 80);
+  const division = safeString(body.division, 80);
+  const location = safeString(body.location, 80);
+  const subLocation = safeString(body.subLocation, 80);
+  const town = location;
   const emergencyContactName = safeString(body.emergencyContactName, 120);
   const emergencyContactPhone = normalizePhone(body.emergencyContactPhone);
   const consent = body.consent === true || body.consent === 'on';
   const birthTime = datePattern.test(dateOfBirth) ? new Date(`${dateOfBirth}T00:00:00Z`).getTime() : NaN;
   const age = Number.isFinite(birthTime) ? Math.floor((Date.now() - birthTime) / 31557600000) : -1;
-  if (!['national-id','maisha-card','birth-certificate','passport'].includes(identityType) || !safeString(body.identityNumber, 80) || age < 18 || fullName.length < 2 || !emailPattern.test(email) || !phone || !datePattern.test(dateOfBirth) || !studyMode || !educationLevel || !emergencyContactName || !emergencyContactPhone || !consent) {
-    return error('Complete all required fields with valid contact details.');
+  if (!['national-id','maisha-card','birth-certificate','passport'].includes(identityType) || !safeString(body.identityNumber, 80) || age < 18 || fullName.length < 2 || !emailPattern.test(email) || !phone || !datePattern.test(dateOfBirth) || !studyMode || !educationLevel || !county || !subCounty || !ward || !division || !location || !subLocation || !emergencyContactName || !emergencyContactPhone || !consent) {
+    return error('Complete all required fields, including county, sub-county, ward, division, location and sub-location dropdowns.');
   }
 
   if (!verificationToken || verificationToken.length < 32) return error('Verify your email address and phone number before submitting this application.', 403);
@@ -111,8 +116,8 @@ export async function onRequestPost(context) {
   `).bind(
     id, displayRef, course.id, fullName, email, phone, dateOfBirth, identityType, identityNumber || null,
     safeString(body.gender, 40) || null, safeString(body.nationality, 80) || null, studyMode, educationLevel,
-    safeString(intake.name, 80) || null, safeString(body.experience, 2000) || null, county || '', town || '',
-    null, null, null, null, null, emergencyContactName, emergencyContactPhone,
+    safeString(intake.name, 80) || null, safeString(body.experience, 2000) || null, county, town,
+    division, subCounty, ward, location, subLocation, emergencyContactName, emergencyContactPhone,
     safeString(body.emergencyContactRelationship, 80) || null, safeString(body.supportNeeds, 2000) || null,
   ).run();
   const savedDetails = { ...body };
