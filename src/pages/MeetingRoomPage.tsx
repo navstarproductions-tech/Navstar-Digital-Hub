@@ -15,7 +15,7 @@ function loadLiveKit():Promise<any>{
 }
 export function MeetingRoomPage(){
  const {id=''}=useParams();
- const [displayName,setDisplayName]=useState(''),[password,setPassword]=useState(''),[hostKey,setHostKey]=useState(''),[participantRole,setParticipantRole]=useState('Guest');
+ const [displayName,setDisplayName]=useState(''),[password,setPassword]=useState(''),[hostKey,setHostKey]=useState(()=>{try{return sessionStorage.getItem('navstar:meeting-host:'+id)||'';}catch{return '';}}),[participantRole,setParticipantRole]=useState('Guest');
  const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[error,setError]=useState('');
  const [meeting,setMeeting]=useState<any>(null),[participants,setParticipants]=useState<string[]>([]);
  const [micOn,setMicOn]=useState(true),[cameraOn,setCameraOn]=useState(true),[sharing,setSharing]=useState(false),[revision,setRevision]=useState(0);
