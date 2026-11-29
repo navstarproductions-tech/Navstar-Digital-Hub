@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
       env.DB.prepare(`
         SELECT p.id, p.purpose, p.display_reference, p.internal_receipt_number AS receipt_number,
           p.receipt_number AS mpesa_receipt, p.amount, p.phone, p.status, p.admin_status,
-          p.admin_review_note, p.admin_reviewed_at, p.updated_at, p.created_at,
+          p.admin_review_note, p.admin_reviewed_at, p.updated_at, p.created_at, e.id AS enrollment_id, e.course_id,
           COALESCE(e.full_name, s.customer_name, d.payer_name, 'Supporter') AS payer_name,
           COALESCE(c.title,
             CASE WHEN p.purpose = 'donation' THEN
