@@ -52,7 +52,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const text=(s:string,x=48,yy=y,size=9,bold=false,color='0.12 0.20 0.31')=>lines.push(`BT /${bold?'B':'R'} ${size} Tf ${color} rg ${x} ${yy} Td (${pdfText(s)}) Tj ET`);
  const fill=(x:number,yy:number,w:number,h:number,c:string)=>lines.push(`${c} rg ${x} ${yy} ${w} ${h} re f`);
  const rule=(x:number,yy:number,w:number,c='0.75 0.79 0.83')=>fill(x,yy,w,0.7,c);
- const start=(internal=false)=>{lines=[];fill(0,730,612,62,'0.10 0.22 0.38');text('NAVSTAR DIGITAL HUB',106,778,16,true,'1 1 1');text('P.O. BOX 546-50200  BUNGOMA (K)',106,764,8,true,'1 1 1');text('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485',106,751,6.6,false,'1 1 1');text('navstardigitalhub@gmail.com  |  Home of Technocrats',106,738,7,false,'1 1 1');if(internal)text('ADMIN COPY — INTERNAL USE ONLY',390,720,7,true,'0.65 0.08 0.08');};
+ const start=(internal=false)=>{lines=[];fill(0,730,612,62,'0.10 0.22 0.38');text('NAVSTAR DIGITAL HUB',106,778,16,true,'1 1 1');text('P.O. BOX 546-50200  BUNGOMA (K)',106,764,8,true,'1 1 1');text('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485  |  navstardigitalhub@gmail.com',106,751,5.6,false,'1 1 1');text('Home of Technocrats',106,738,7,false,'1 1 1');if(internal)text('ADMIN COPY — INTERNAL USE ONLY',390,720,7,true,'0.65 0.08 0.08');};
  const footer=()=>{fill(0,0,612,30,'0.10 0.22 0.38');text('Official Navstar Digital Hub academic document · '+ref,48,12,7,false,'1 1 1');};
  start();text(transcript?'ACADEMIC TRANSCRIPT':'ACADEMIC REPORT CARD',48,712,14,true);text((transcript?'Transcript No: ':'Report Card No: ')+ref,48,694,9,true);text('Issued: '+date,450,694,8);
  fill(48,682,516,1,'0.75 0.79 0.83');
