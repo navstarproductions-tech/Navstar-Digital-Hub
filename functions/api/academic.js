@@ -328,12 +328,16 @@ export async function onRequestPost({request,env}){
     const access=await requireRole(request,env,['admin']);if(access.response)return access.response;
     const applicationId=safeString(body.applicationId,80),status=safeString(body.status,20);
     if(!applicationId||!['approved','rejected','pending'].includes(status))return error('Choose an allowed scholarship decision.');
-    const application=await env.DB.prepare(`SELECT a.id,a.user_id,a.status AS application_status,s.id AS scholarship_id,s.title AS scholarship_title,s.award_amount,s.course_id,u.name AS student_name,u.email,e.id AS enrollment_id,e.course_id AS enrollment_course_id,c.title AS course_title
+    const application=await env.DB.prepare(`SELECT a.id,a.user_id,a.status AS application_status,s.id AS scholarship_id,s.title AS scholarship_title,s.award_amount,s.course_id,u.name AS student_name,u.email,e.id AS enrollment_id,e.course_id AS enrollment_course_id,c.title AS course_title,
+      COALESCE((SELECT SUM(efi.amount) FROM enrollment_fee_items efi WHERE efi.enrollment_id=e.id),c.price,0) AS total_due,
+      COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.purpose='enrollment' AND p.reference_id=e.id AND p.status='paid'),0)+COALESCE((SELECT SUM(t.amount) FROM mpesa_c2b_transactions t WHERE t.bill_reference=e.display_ref),0) AS total_paid,
+      COALESCE((SELECT SUM(sa.amount) FROM scholarship_awards sa WHERE sa.enrollment_id=e.id AND sa.status='awarded' AND sa.application_id<>a.id),0) AS existing_awards
       FROM scholarship_applications a JOIN course_scholarships s ON s.id=a.scholarship_id JOIN users u ON u.id=a.user_id
       LEFT JOIN enrollments e ON lower(e.email)=lower(u.email) AND e.status='accepted' AND (s.course_id IS NULL OR e.course_id=s.course_id)
       LEFT JOIN courses c ON c.id=e.course_id WHERE a.id=? ORDER BY e.created_at DESC LIMIT 1`).bind(applicationId).first();
     if(!application)return error('Scholarship application not found.',404);
     if(status==='approved'&&(!application.enrollment_id||Number(application.award_amount||0)<1))return error('Approval requires an accepted learner enrolment and a positive approved award amount. Set the scholarship amount and course before approving.',409);
+    if(status==='approved'&&Number(application.award_amount)>Math.max(0,Number(application.total_due||0)-Number(application.total_paid||0)-Number(application.existing_awards||0)))return error('The approved award exceeds the learner outstanding fee balance. Reduce the scholarship amount before approval.',409);
     const amount=Number(application.award_amount||0);
     const message=status==='approved'
       ? 'Your '+application.scholarship_title+' has been AWARDED. Approved fee credit: KSh '+amount.toLocaleString('en-KE')+'. This amount has been deducted from your '+(application.course_title||'course')+' fee balance. Your updated balance is available in the Student Portal.'
