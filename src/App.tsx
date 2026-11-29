@@ -14,6 +14,7 @@ import { StudentPasswordSetupPage } from '@/pages/StudentPasswordSetupPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { MeetingRoomPage } from '@/pages/MeetingRoomPage';
 import { MeetingsPage } from '@/pages/MeetingsPage';
+import { PublicMeetCreatePage } from '@/pages/PublicMeetCreatePage';
 import { EventTicketPage } from '@/pages/EventTicketPage';
 import { Base44MigrationPage } from '@/pages/Base44MigrationPage';
 import { ServicesPage } from '@/pages/ServicesPage';
@@ -147,7 +148,8 @@ function AppShell() {
     || pathname === '/my-account'
     || pathname === '/staff-application'
     || pathname.startsWith('/delivery/')
-    || pathname === '/meetings' || pathname.startsWith('/meetings/');
+    || pathname === '/meetings' || pathname.startsWith('/meetings/')
+    || pathname === '/meet' || pathname.startsWith('/meet/');
 
   return (
     <>
@@ -197,6 +199,8 @@ function AppShell() {
             <Route path="/forms/:slug" element={<OnlineFormPage />} />
             <Route path="/news" element={<PublicContentPage type="news" />} />
             <Route path="/events" element={<PublicContentPage type="event" />} />
+            <Route path="/meet" element={<PublicMeetCreatePage />} />
+            <Route path="/meet/:id" element={<MeetingRoomPage />} />
             <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/meetings/:id" element={<MeetingRoomPage />} />
             <Route path="/event-tickets/:slug" element={<EventTicketPage />} />
