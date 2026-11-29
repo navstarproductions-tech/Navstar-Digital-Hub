@@ -377,7 +377,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('INSERT INTO course_lessons (id, module_id, title, content, video_url, resource_url, sort_order, estimated_minutes, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, moduleId, title, content, videoUrl || null, resourceUrl || null, Math.max(0, Number(body.sortOrder) || 0), minutes, status, user.id).run();
     await writeAudit(env.DB, user.id, 'lms_lesson_created', 'course_lesson', id);
-    return json({ id, status }, 201);
+    return json({ id, status, title: generatedTitle }, 201);
   }
 
   if (action === 'create_assignment') {
@@ -387,13 +387,15 @@ export async function onRequestPost({ request, env }) {
     const instructions = safeString(body.instructions, 6000);
     const dueAt = safeString(body.dueAt, 40) || null;
     const maxPoints = Number(body.maxPoints);
-    const course = await env.DB.prepare("SELECT id FROM courses WHERE id = ? AND status = 'active'").bind(courseId).first();
-    if (!course || !(await hasCourseAccess(env.DB,user,courseId)) || title.length < 2 || !Number.isSafeInteger(maxPoints) || maxPoints < 1 || maxPoints > 10000) return error('Enter a valid course, assignment title and maximum score.');
-    if(user.role==='tutor'&&(!moduleId||!(await hasModuleAccess(env.DB,user,moduleId,courseId))))return error('Tutors must attach assignments to a module allocated to them.',403);
-    if (moduleId) {
-      const module = await env.DB.prepare('SELECT id FROM course_modules WHERE id = ? AND course_id = ?').bind(moduleId, courseId).first();
-      if (!module || !(await hasModuleAccess(env.DB,user,moduleId,courseId))) return error('The selected module does not belong to this course or is not allocated to your account.');
-    }
+    const course = await env.DB.prepare("SELECT id,course_code FROM courses WHERE id = ? AND status = 'active'").bind(courseId).first();
+    if (!course || !(await hasCourseAccess(env.DB,user,courseId)) || !Number.isSafeInteger(maxPoints) || maxPoints < 1 || maxPoints > 10000) return error('Select a valid course and enter a maximum score.');
+    if(!moduleId)return error('Select a module. Assignments must belong to a course module.');
+    if(user.role==='tutor'&&!(await hasModuleAccess(env.DB,user,moduleId,courseId)))return error('Tutors must attach assignments to a module allocated to them.',403);
+    const module = await env.DB.prepare('SELECT id,title,module_code FROM course_modules WHERE id = ? AND course_id = ?').bind(moduleId, courseId).first();
+    if (!module || !(await hasModuleAccess(env.DB,user,moduleId,courseId))) return error('The selected module does not belong to this course or is not allocated to your account.');
+    const sequenceRow=await env.DB.prepare('SELECT COUNT(*) AS total FROM course_assignments WHERE module_id=?').bind(moduleId).first();
+    const sequence=Number(sequenceRow?.total||0)+1;
+    const generatedTitle=[String(course.course_code||'COURSE').trim().toUpperCase(),String(module.module_code||'').trim().toUpperCase(),String(module.title||'Module').trim(),'Assignment '+String(sequence).padStart(2,'0')].filter(Boolean).join(' · ');
     if (dueAt && Number.isNaN(Date.parse(dueAt))) return error('Enter a valid assignment deadline.');
     const status = body.status === 'published' ? 'published' : 'draft';
     const assignmentType = body.assignmentType === 'project' ? 'project' : 'assignment';
@@ -401,7 +403,7 @@ export async function onRequestPost({ request, env }) {
     const categoryOutOf=Number(body.categoryOutOf??20);if(!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter a valid category maximum greater than zero.');
     const id = uuid();
     await env.DB.prepare('INSERT INTO course_assignments (id, course_id, module_id, assignment_type, marks_category, title, instructions, due_at, max_points, category_out_of, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, courseId, moduleId, assignmentType, marksCategory, title, instructions, dueAt, maxPoints, categoryOutOf, status, user.id).run();
+      .bind(id, courseId, moduleId, assignmentType, marksCategory, generatedTitle, instructions, dueAt, maxPoints, categoryOutOf, status, user.id).run();
     await writeAudit(env.DB, user.id, assignmentType === 'project' ? 'lms_project_created' : 'lms_assignment_created', 'course_assignment', id);
     return json({ id, status }, 201);
   }

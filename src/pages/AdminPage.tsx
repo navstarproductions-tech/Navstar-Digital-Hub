@@ -84,7 +84,6 @@ const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
   {id:'ai-assistant',label:'Navstar AI',icon:Bot},
   {id:'courses',label:'Courses',icon:BookOpen},
   {id:'learning',label:'Modules',icon:BookOpen},
-  {id:'assignments',label:'Assignments',icon:FileText},
   {id:'school',label:'Students',icon:Users},
   {id:'employees',label:'Employees',icon:Users},
   {id:'ai-intake-advisor',label:'AI Intake Advisor',icon:LayoutDashboard},
@@ -1412,7 +1411,6 @@ export function AdminPage() {
           {active === 'student-chat' && <PortalMessagesWorkspace userId={user?.id||''} userName={user?.name||'Staff'} mode="staff"/>}
           {active === 'timetable' && <AcademicCompletionWorkspace mode="admin" courses={courses} selectedTab="Timetable"/>}
           {active === 'marks-tests' && <MarksHubWorkspace subtab={selectedSubtab || 'Marks Hub'} courses={courses}/ >}
-          {active === 'assignments' && <LearningAdminSubtab subtab="Assignments" courses={courses}/>}
           {active === 'staff-assignments' && <StaffAssignmentsWorkspace/>}
           {active === 'learning' && selectedSubtab === 'Tests & Exams' && <MarksHubWorkspace subtab="Exam Management (AI)" courses={courses}/ >}
           {active === 'learning' && selectedSubtab !== 'Tests & Exams' && (selectedSubtab === 'Teaching Staff' ? <TutorSpecialisationWorkspace courses={courses} mode="profiles"/> : selectedSubtab === 'Auto-Assign Modules' ? <TutorSpecialisationWorkspace courses={courses} mode="autoassign"/> : ['Module Codes','Auto-Generate Module Codes'].includes(selectedSubtab) ? <CourseCodeManagementWorkspace mode="modules"/> : <LearningAdminSubtab subtab={selectedSubtab || 'View Modules'} courses={courses}/>)}
