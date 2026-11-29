@@ -15,6 +15,8 @@ async function allowed(db, role, column) {
 export async function onRequestGet({request,env}) {
   if (!env.DB) return error('Meetings database is unavailable.',503);
   const url=new URL(request.url);
+  const publicMeetingId=safeString(url.searchParams.get('publicMeeting'),80);
+  if(publicMeetingId){const meeting=await env.DB.prepare('SELECT id,title,description,is_public,host_name,host_role,host_email,theme,required_fields_json FROM navstar_meetings WHERE id=? AND is_public=1').bind(publicMeetingId).first();if(!meeting)return error('Public meeting not found.',404);return json({meeting:{id:meeting.id,title:meeting.title,description:meeting.description,isPublic:true,hostName:meeting.host_name,hostRole:meeting.host_role,theme:meeting.theme,requiredFields:JSON.parse(meeting.required_fields_json||'[]')}});}
   if(url.searchParams.get('publicHost')==='1'){const host=await getPublicHost(request,env);return json({authenticated:Boolean(host),host:host?{name:host.name,email:host.email}:null});}
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
@@ -52,6 +54,7 @@ export async function onRequestPost({request,env}) {
   if (!env.DB) return error('Meetings database is unavailable.',503);
   let body; try { body=await readJson(request,12000); } catch { return error('Invalid meeting request.'); }
   const action=safeString(body.action,30)||'create';
+  if(action==='public_host_logout')return json({loggedOut:true},200,{'Set-Cookie':'navstar_public_host=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});
   if(action==='public_host_register'||action==='public_host_login'){
     if(await rateLimited(env.DB,request,'public-meeting-host-auth',{maximum:8,minutes:15}))return error('Too many attempts. Please wait and try again.',429);
     const name=safeString(body.name,80),email=safeString(body.email,180).toLowerCase(),password=safeString(body.password,128);
