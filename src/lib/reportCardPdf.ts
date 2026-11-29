@@ -119,6 +119,27 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const matchedBand=meanScore==null?null:configuredBands.find((g:any)=>meanScore>=Number(g.min)&&meanScore<=Number(g.max));
  const overallGrade=txt(summary.overallGrade||summary.grade||matchedBand?.grade||'I'),classification=txt(summary.classification||matchedBand?.classification||matchedBand?.remarks||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>['I','MM'].includes(String(r.grade||'').toUpperCase())||r.result_status==='incomplete');
  if(!transcript){
+  // Compact merged totals row and a distinct highlighted mean-performance panel directly below the marks grid.
+  const totalMarks=results.reduce((sum:number,r:any)=>sum+(r.total_points==null?0:n(r.total_points)),0);
+  const markedUnits=results.filter((r:any)=>r.total_points!=null&&Number.isFinite(Number(r.total_points))).length;
+  const unitCount=modules.length||results.length;
+  const averagePerMarkedUnit=markedUnits?totalMarks/markedUnits:null;
+  const totalRowY=y-15;
+  fill(left,totalRowY,fullW,15,'0.91 0.95 0.98');stroke(left,totalRowY,fullW,15,'0.34 0.44 0.56',.7);
+  centered('TOTAL MARKS: '+(markedUnits?totalMarks.toFixed(1).replace(/\\.0$/,''):'—')+'     •     '+(averagePerMarkedUnit==null?'—':averagePerMarkedUnit.toFixed(1))+' AVG     •     '+markedUnits+' OF '+unitCount+' UNITS',306,totalRowY+5,7.1,true,'0.10 0.22 0.38');
+  y=totalRowY-7;
+  const meanPct=summary.overallPercentage==null?(meanScore==null?null:meanScore):n(summary.overallPercentage);
+  const meanText=meanPct==null?'—':meanPct.toFixed(1)+'%';
+  const meanGradeText=overallGrade+(classification&&classification!=='Incomplete'?' — '+classification:'');
+  const bandY=y-29;
+  fill(left,bandY,fullW,25,'0.91 0.96 0.94');stroke(left,bandY,fullW,25,'0.10 0.45 0.34',1.0);
+  fill(left,bandY,4,25,'0.10 0.45 0.34');
+  text('MEAN SCORE:',left+13,bandY+9,7.2,true,'0.10 0.32 0.25');
+  text(meanText,left+83,bandY+8,10,true,'0.10 0.22 0.38');
+  line(left+181,bandY+5,left+181,bandY+20,'0.45 0.62 0.55',.7);
+  text('MEAN GRADE:',left+194,bandY+9,7.2,true,'0.10 0.32 0.25');
+  fitText(meanGradeText,left+270,bandY+8,fullW-282,8.2,true,'0.10 0.22 0.38');
+  y=bandY-7;
  // Side-by-side summary and grading tables immediately follow the results.
  const gradeRows=configuredBands.length?configuredBands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
  y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=19,sRow=12;
@@ -169,7 +190,14 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  };
  const tutorBottom=comment('TUTOR COMMENT',tutorLines,commentsTop);
  const principalBottom=comment('PRINCIPAL COMMENT',principalLines,tutorBottom-5);
- comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-5);
+ const recommendationBottom=comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-5);
+ // Dedicated, aligned signing spaces for the tutor and principal.
+ const signTop=recommendationBottom-7,signGap=12,signW=(commentW-signGap)/2,signH=28,signY=signTop-signH;
+ [[commentX,'TUTOR NAME / SIGNATURE'],[commentX+signW+signGap,'PRINCIPAL NAME / SIGNATURE']].forEach(([sx,label]:any)=>{
+  fill(sx,signY,signW,signH,'1 1 1');stroke(sx,signY,signW,signH,'0.62 0.69 0.77',.65);
+  text(label,sx+7,signY+19,6.2,true,'0.10 0.22 0.38');
+  line(sx+7,signY+8,sx+signW-7,signY+8,'0.35 0.43 0.52',.65);
+ });
  }
  // The official validity, postal address, reference, issue date and copy classification are printed in the footer.
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
@@ -185,12 +213,16 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   stampCommands.push(ink+' RG 1.05 w');
   if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;stampCommands.push((cx-rx)+' '+cy+' m '+(cx-rx)+' '+(cy+k*ry)+' '+(cx-k*rx)+' '+(cy+ry)+' '+cx+' '+(cy+ry)+' c '+(cx+k*rx)+' '+(cy+ry)+' '+(cx+rx)+' '+(cy+k*ry)+' '+(cx+rx)+' '+cy+' c '+(cx+rx)+' '+(cy-k*ry)+' '+(cx+k*rx)+' '+(cy-ry)+' '+cx+' '+(cy-ry)+' c '+(cx-k*rx)+' '+(cy-ry)+' '+(cx-rx)+' '+(cy-k*ry)+' '+(cx-rx)+' '+cy+' c S');}
   else stampCommands.push(sx+' '+sy+' '+sw+' '+sh+' re S '+(sx+3.2)+' '+(sy+3.2)+' '+(sw-6.4)+' '+(sh-6.4)+' re S');
-  const office=String(stamp.office_line||'OFFICE OF THE PRINCIPAL'),institution=String(stamp.institution_name||'NAVSTAR DIGITAL HUB'),address=String(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)').split(',').map((v:string)=>v.trim()).filter(Boolean),dateLabel=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toUpperCase();
-  sealText(office,sy+sh*.84,sw*.055);sealText(institution,sy+sh*.68,sw*.066);sealText(address[0]||'',sy+sh*.54,sw*.047);if(address.length>1)sealText(address.slice(1).join(', '),sy+sh*.42,sw*.043);sealText(dateLabel,sy+sh*.27,sw*.047,red);
-  const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signX=sx+sw*.10,signY=sy+sh*.11;
-  stampCommands.push('BT /B '+(sw*.052).toFixed(2)+' Tf '+ink+' rg '+signX.toFixed(2)+' '+signY.toFixed(2)+' Td ('+pdfText(sign)+') Tj ET');
-  stampCommands.push(ink+' RG 0.7 w '+(sx+sw*.43)+' '+(signY+2)+' m '+(sx+sw*.90)+' '+(signY+2)+' l S');
-  if(stampSignature)stampCommands.push('q '+(sw*.43)+' 0 0 '+(sh*.16)+' '+(sx+sw*.43)+' '+(sy+sh*.035)+' cm /Signature Do Q');
+  const office=String(stamp.office_line||'OFFICE OF THE PRINCIPAL'),institution=String(stamp.institution_name||'NAVSTAR DIGITAL HUB'),address=String(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)').split(',').map((v:string)=>v.trim()).filter(Boolean),dateLabel=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toLocaleUpperCase();
+  // Vertically balance the stamp wording through the centre of the frame, with a centred signature area.
+  const stampLines=[office,institution,address[0]||'',...(address.length>1?[address.slice(1).join(', ')] : []),dateLabel];
+  const stampTop=sy+sh*.82,stampBottom=sy+sh*.34,stampStep=stampLines.length>1?(stampTop-stampBottom)/(stampLines.length-1):0;
+  stampLines.forEach((value,i)=>sealText(value,stampTop-i*stampStep,i===1?sw*.066:sw*.048,i===stampLines.length-1?red:ink));
+  const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signY=sy+sh*.12,signSize=sw*.045,signWidth=Math.min(sw*.62,Math.max(32,sign.length*signSize*.54));
+  const signX=sx+(sw-signWidth)/2;
+  stampCommands.push('BT /B '+signSize.toFixed(2)+' Tf '+ink+' rg '+(sx+sw/2-sign.length*signSize*.27).toFixed(2)+' '+signY.toFixed(2)+' Td ('+pdfText(sign)+') Tj ET');
+  stampCommands.push(ink+' RG 0.7 w '+(sx+sw*.25)+' '+(signY-3)+' m '+(sx+sw*.75)+' '+(signY-3)+' l S');
+  if(stampSignature)stampCommands.push('q '+(sw*.34)+' 0 0 '+(sh*.13)+' '+(sx+sw*.33)+' '+(sy+sh*.015)+' cm /Signature Do Q');
  }
  footer();pages.push(lines);
  if(adminCopy){
