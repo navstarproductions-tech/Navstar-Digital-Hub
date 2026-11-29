@@ -29,7 +29,7 @@ async function courseAccess(db,user,courseId){
     return Boolean(moduleRow);
   }
   if(user.role==='student'){
-    const row=await db.prepare("SELECT id FROM enrollments WHERE course_id=? AND email=? COLLATE NOCASE AND status='accepted' LIMIT 1").bind(courseId,user.email).first();
+    const row=await db.prepare("SELECT e.id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) WHERE e.course_id=? AND e.email=? COLLATE NOCASE AND e.status='accepted' AND u.status='active' AND u.role='student' LIMIT 1").bind(courseId,user.email).first();
     return Boolean(row);
   }
   return false;
