@@ -20,6 +20,7 @@ export async function onRequestGet({request,env}) {
     SELECT DISTINCT m.id,m.title,m.description,m.room_name,m.starts_at,m.ends_at,m.status,m.access_type,m.created_by,m.created_at,
       owner.name AS organiser_name,
       CASE WHEN m.created_by=? THEN 1 ELSE 0 END AS is_organiser,
+      CASE WHEN m.created_by=? OR ?=1 THEN 1 ELSE 0 END AS can_manage,
       CASE WHEN i.id IS NOT NULL THEN 1 ELSE 0 END AS is_invited
     FROM navstar_meetings m
     JOIN users owner ON owner.id=m.created_by
