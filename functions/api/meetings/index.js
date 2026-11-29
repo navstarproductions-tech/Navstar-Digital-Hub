@@ -1,4 +1,4 @@
-import { getSession, hashPassword } from '../../_shared/auth.js';
+import { getSession, hashPassword, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
 import { rateLimited } from '../../_shared/rate-limit.js';
 import { getPublicHost, publicHostCookie } from '../../_shared/public-meeting-host.js';
@@ -66,7 +66,7 @@ export async function onRequestPost({request,env}) {
       host={id,name,email};
     }else{
       const account=await env.DB.prepare('SELECT id,name,email,password_salt,password_hash FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
-      if(!account||!await (await import('../../_shared/auth.js')).verifyPassword(password,account.password_salt,account.password_hash))return error('Email or password is incorrect.',403);
+      if(!account||!await verifyPassword(password,account.password_salt,account.password_hash))return error('Email or password is incorrect.',403);
       await env.DB.prepare('UPDATE navstar_public_hosts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').bind(account.id).run();
       host={id:account.id,name:account.name,email:account.email};
     }
