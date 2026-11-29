@@ -12,6 +12,7 @@ import { LearningPage } from '@/pages/LearningPage';
 import { EnrollmentPage } from '@/pages/EnrollmentPage';
 import { StudentPasswordSetupPage } from '@/pages/StudentPasswordSetupPage';
 import { AdminPage } from '@/pages/AdminPage';
+import { MeetingRoomPage } from '@/pages/MeetingRoomPage';
 import { Base44MigrationPage } from '@/pages/Base44MigrationPage';
 import { ServicesPage } from '@/pages/ServicesPage';
 import { DonationsPage } from '@/pages/DonationsPage';
@@ -193,6 +194,7 @@ function AppShell() {
             <Route path="/forms/:slug" element={<OnlineFormPage />} />
             <Route path="/news" element={<PublicContentPage type="news" />} />
             <Route path="/events" element={<PublicContentPage type="event" />} />
+            <Route path="/meetings/:id" element={<MeetingRoomPage />} />
             <Route path="/delivery/:token" element={<ParcelDeliveryPage />} />
             <Route path="/fee-structure" element={<PublicFeeStructurePage />} />
             <Route path="*" element={<HomePage />} />
