@@ -61,7 +61,7 @@ export async function onRequestGet({ request, env }) {
   const user = await getSession(request, env);
   if (!user) return error('Sign in required.', 401);
   if (user.mustChangePassword) return error('Change your temporary password before using this portal.', 403);
-  await ensureModuleTutorAssignments(env.DB);
+  try { await ensureModuleTutorAssignments(env.DB); } catch(cause) { console.error('Optional module tutor setup unavailable:',String(cause?.message||cause)); }
   if (![...learnerRoles, ...staffRoles].includes(user.role)) return error('This account cannot access the learning workspace.', 403);
 
   let courses;
@@ -78,39 +78,55 @@ export async function onRequestGet({ request, env }) {
     courses = await env.DB.prepare("SELECT id, title, description, duration, image_url AS image, category, level, course_code FROM courses WHERE (? IN ('admin','principal') OR status = 'active') ORDER BY title").bind(user.role).all();
   }
   const courseRows = courses.results ?? [];
-  const marksPolicy=await getPublishedMarksPolicy(env.DB);
+  let marksPolicy={maximum:100,bands:[{grade:'A',min:80,max:100},{grade:'B+',min:70,max:79},{grade:'B',min:60,max:69},{grade:'C',min:50,max:59},{grade:'D',min:40,max:49},{grade:'F',min:0,max:39}]};try{marksPolicy=await getPublishedMarksPolicy(env.DB);}catch(cause){console.error('Optional marks policy unavailable:',String(cause?.message||cause));}
   const courseIds = courseRows.map((course) => course.id);
   if (!courseIds.length) return json({ courses: [], role: user.role, message: user.role === 'student' ? 'No accepted course enrolments are linked to this account yet.' : 'No active courses are available.' });
 
-  const moduleRows = await env.DB.prepare(`
-    SELECT m.id, m.course_id, m.title, m.module_code, m.description, m.sort_order, m.status
-    FROM course_modules m
-    WHERE m.course_id IN (${courseIds.map(() => '?').join(',')}) ${user.role === 'student' ? "AND m.status = 'published'" : user.role === 'tutor' ? "AND m.status = 'published' AND EXISTS (SELECT 1 FROM module_tutor_assignments a WHERE a.module_id=m.id AND a.tutor_user_id=?)" : "1=1"}
-    ORDER BY m.course_id, m.sort_order, m.created_at
-  `).bind(...(user.role==='tutor'?[...courseIds,user.id]:courseIds)).all();
-  const modules = moduleRows.results ?? [];
-  const moduleIds = modules.map((module) => module.id);
-  let lessons = [];
-  if (moduleIds.length) {
-    const result = await env.DB.prepare(`
-      SELECT l.id, l.module_id, l.title, l.content, l.video_url, l.resource_url, l.sort_order, l.estimated_minutes, l.status
-      FROM course_lessons l
-      WHERE l.module_id IN (${moduleIds.map(() => '?').join(',')}) ${['student', 'tutor'].includes(user.role) ? "AND l.status = 'published'" : "AND l.status != 'archived'"}
-      ORDER BY l.module_id, l.sort_order, l.created_at
-    `).bind(...moduleIds).all();
-    lessons = result.results ?? [];
+  let modules=[];
+  try {
+    const moduleRows=await env.DB.prepare(`
+      SELECT m.id,m.course_id,m.title,m.module_code,m.description,m.sort_order,m.status
+      FROM course_modules m
+      WHERE m.course_id IN (${courseIds.map(() => '?').join(',')}) ${user.role === 'student' ? "AND m.status = 'published'" : user.role === 'tutor' ? "AND m.status = 'published' AND EXISTS (SELECT 1 FROM module_tutor_assignments a WHERE a.module_id=m.id AND a.tutor_user_id=?)" : "1=1"}
+      ORDER BY m.course_id,m.sort_order,m.created_at
+    `).bind(...(user.role==='tutor'?[...courseIds,user.id]:courseIds)).all();
+    modules=moduleRows.results||[];
+  } catch(cause) {
+    console.error('Learning module query fallback activated:',String(cause?.message||cause));
+    const fallback=await env.DB.prepare(`
+      SELECT m.id,m.course_id,m.title,'' AS module_code,m.description,m.sort_order,m.status
+      FROM course_modules m WHERE m.course_id IN (${courseIds.map(() => '?').join(',')})
+      ${user.role==='student'?"AND m.status='published'":user.role==='tutor'?"AND m.status='published' AND EXISTS (SELECT 1 FROM module_tutor_assignments a WHERE a.module_id=m.id AND a.tutor_user_id=?)":"1=1"}
+      ORDER BY m.course_id,m.sort_order,m.created_at
+    `).bind(...(user.role==='tutor'?[...courseIds,user.id]:courseIds)).all();
+    modules=fallback.results||[];
   }
-  const assignmentsResult = await env.DB.prepare(`
-    SELECT a.id, a.course_id, a.module_id, m.title AS module_title, m.module_code AS module_code, a.assignment_type, a.marks_category, a.title, a.instructions, a.due_at, a.max_points, a.category_out_of, a.status
-    FROM course_assignments a LEFT JOIN course_modules m ON m.id=a.module_id
-    WHERE a.course_id IN (${courseIds.map(() => '?').join(',')}) ${user.role === 'student' ? "AND (a.status = 'published' OR EXISTS (SELECT 1 FROM course_assignment_submissions old_s WHERE old_s.assignment_id=a.id AND old_s.user_id=?))" : user.role === 'tutor' ? "AND a.status = 'published' AND a.module_id IS NOT NULL AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=a.module_id AND mt.tutor_user_id=?)" : "AND a.status != 'archived'"}
-    ORDER BY a.due_at IS NULL, a.due_at, a.created_at DESC
-  `).bind(...(['tutor','student'].includes(user.role)?[...courseIds,user.id]:courseIds)).all();
-  const assignments = assignmentsResult.results ?? [];
+  const moduleIds = modules.map((module) => module.id);
+  let lessons=[];
+  if(moduleIds.length){
+    try{
+      const result=await env.DB.prepare(`
+        SELECT l.id,l.module_id,l.title,l.content,l.video_url,l.resource_url,l.sort_order,l.estimated_minutes,l.status
+        FROM course_lessons l
+        WHERE l.module_id IN (${moduleIds.map(() => '?').join(',')}) ${['student','tutor'].includes(user.role)?"AND l.status='published'":"AND l.status!='archived'"}
+        ORDER BY l.module_id,l.sort_order,l.created_at
+      `).bind(...moduleIds).all();
+      lessons=result.results||[];
+    }catch(cause){console.error('Optional lesson data unavailable; modules remain visible:',String(cause?.message||cause));}
+  }
+  let assignments=[];
+  try{
+    const assignmentsResult=await env.DB.prepare(`
+      SELECT a.id,a.course_id,a.module_id,m.title AS module_title,m.module_code AS module_code,a.assignment_type,a.marks_category,a.title,a.instructions,a.due_at,a.max_points,a.category_out_of,a.status
+      FROM course_assignments a LEFT JOIN course_modules m ON m.id=a.module_id
+      WHERE a.course_id IN (${courseIds.map(() => '?').join(',')}) ${user.role==='student'?"AND (a.status='published' OR EXISTS (SELECT 1 FROM course_assignment_submissions old_s WHERE old_s.assignment_id=a.id AND old_s.user_id=?)":user.role==='tutor'?"AND a.status='published' AND a.module_id IS NOT NULL AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=a.module_id AND mt.tutor_user_id=?)":"AND a.status!='archived'"}
+      ORDER BY a.due_at IS NULL,a.due_at,a.created_at DESC
+    `).bind(...(['tutor','student'].includes(user.role)?[...courseIds,user.id]:courseIds)).all();
+    assignments=assignmentsResult.results||[];
+  }catch(cause){console.error('Optional assignment data unavailable; module catalogue remains available:',String(cause?.message||cause));}
 
-  const progressResult = user.role === 'student'
-    ? await env.DB.prepare('SELECT lesson_id, completed, completed_at FROM course_lesson_progress WHERE user_id = ?').bind(user.id).all()
-    : { results: [] };
+  let progressResult={results:[]};
+  if(user.role==='student'){try{progressResult=await env.DB.prepare('SELECT lesson_id,completed,completed_at FROM course_lesson_progress WHERE user_id=?').bind(user.id).all();}catch(cause){console.error('Optional lesson progress unavailable:',String(cause?.message||cause));}}
   const submissionSql = `
     SELECT s.id, s.assignment_id, s.user_id, u.name AS learner_name,
       (SELECT e.admission_number FROM enrollments e WHERE lower(e.email)=lower(u.email) AND e.course_id=a.course_id AND e.status='accepted' ORDER BY e.created_at DESC LIMIT 1) AS admission_number,
@@ -121,11 +137,14 @@ export async function onRequestGet({ request, env }) {
     WHERE ${user.role === 'student' ? 's.user_id = ? AND ' : ''}a.course_id IN (${courseIds.map(() => '?').join(',')}) ${user.role==='tutor' ? 'AND a.module_id IN (SELECT module_id FROM module_tutor_assignments WHERE tutor_user_id = ?)' : ''}
     ORDER BY s.submitted_at DESC
   `;
-  const submissionResult = user.role === 'student'
-    ? await env.DB.prepare(submissionSql).bind(user.id, ...courseIds).all()
-    : staffRoles.includes(user.role)
-      ? await env.DB.prepare(submissionSql).bind(...(user.role==='tutor'?[...courseIds,user.id]:courseIds)).all()
-      : { results: [] };
+  let submissionResult={results:[]};
+  try{
+    submissionResult=user.role==='student'
+      ? await env.DB.prepare(submissionSql).bind(user.id,...courseIds).all()
+      : staffRoles.includes(user.role)
+        ? await env.DB.prepare(submissionSql).bind(...(user.role==='tutor'?[...courseIds,user.id]:courseIds)).all()
+        : {results:[]};
+  }catch(cause){console.error('Optional submission data unavailable; learning modules remain available:',String(cause?.message||cause));}
 
   const progressByLesson = new Map((progressResult.results ?? []).map((item) => [item.lesson_id, item]));
   const submissionsByAssignment = new Map();
@@ -158,10 +177,11 @@ export async function onRequestGet({ request, env }) {
         : { submissions: submissionsByAssignment.get(assignment.id) ?? [] }),
     })),
   }));
-  const tutors = user.role === 'admin'
-    ? ((await env.DB.prepare("SELECT u.id, u.name, u.email FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE COALESCE(p.portal_role, u.role) = 'tutor' AND u.status = 'active' ORDER BY u.name").all()).results ?? [])
-    : [];
-  const moduleTutorAssignments = user.role === 'admin' ? ((await env.DB.prepare('SELECT a.module_id,a.tutor_user_id,u.name AS tutor_name,u.email AS tutor_email FROM module_tutor_assignments a JOIN users u ON u.id=a.tutor_user_id ORDER BY u.name').all()).results ?? []) : [];
+  let tutors=[],moduleTutorAssignments=[];
+  if(user.role==='admin'){
+    try{tutors=(await env.DB.prepare("SELECT u.id,u.name,u.email FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE COALESCE(p.portal_role,u.role)='tutor' AND u.status='active' ORDER BY u.name").all()).results||[];}catch(cause){console.error('Optional tutor list unavailable:',String(cause?.message||cause));}
+    try{moduleTutorAssignments=(await env.DB.prepare('SELECT a.module_id,a.tutor_user_id,u.name AS tutor_name,u.email AS tutor_email FROM module_tutor_assignments a JOIN users u ON u.id=a.tutor_user_id ORDER BY u.name').all()).results||[];}catch(cause){console.error('Optional module tutor allocations unavailable:',String(cause?.message||cause));}
+  }
   return json({ courses: resultCourses, role: user.role, tutors, moduleTutorAssignments });
 }
 
