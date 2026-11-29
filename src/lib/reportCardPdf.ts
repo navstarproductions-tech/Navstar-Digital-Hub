@@ -130,19 +130,34 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  }
  text('This document is issued by Navstar Digital Hub. Alteration renders it invalid.',48,60,7,false,'0.35 0.40 0.45');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
- // Render the live stamp designer configuration on the issued document.
+ // Receipt-matched office-specific digital seal. The live office line is retained;
+ // generic VERIFIED/AUTHORISED status wording is intentionally omitted.
+ const stampCommands:string[]=[];
  if(stamp.stampEnabled!==false){
-  const hex=String(stamp.stamp_color||({'Royal Blue':'#1e3a8a','Emerald Green':'#047857','Gold':'#b08a12','Brand Primary':'#1e3a8a'}[stamp.color_scheme]||'#1e3a8a')).replace('#','');
-  const rgb=hex.length===6&&/^[0-9a-f]{6}$/i.test(hex)?[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255):[0.12,0.23,0.54];
-  const ink=rgb.map(v=>v.toFixed(3)).join(' '),sw=Math.max(105,Math.min(175,(Number(stamp.stampWidthMm)||55)*2.1)),sh=sw*.62;
-  const pos=String(stamp.stampPosition||'Bottom right'),sx=pos.includes('left')?48:pos.includes('centre')?306-sw/2:564-sw,sy=pos.startsWith('Top')?670:78;
-  lines.push(ink+' RG '+ink+' rg 1.8 w');
-  if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;lines.push(`${cx-rx} ${cy} m ${cx-rx} ${cy+k*ry} ${cx-k*rx} ${cy+ry} ${cx} ${cy+ry} c ${cx+k*rx} ${cy+ry} ${cx+rx} ${cy+k*ry} ${cx+rx} ${cy} c ${cx+rx} ${cy-k*ry} ${cx+k*rx} ${cy-ry} ${cx} ${cy-ry} c ${cx-k*rx} ${cy-ry} ${cx-rx} ${cy-k*ry} ${cx-rx} ${cy} c S`);}else lines.push(`${sx} ${sy} ${sw} ${sh} re S ${sx+3} ${sy+3} ${sw-6} ${sh-6} re S`);
-  const stampText=(v:string,yy:number,size=7)=>{const value=txt(v).toUpperCase().slice(0,54),fit=Math.min(size,(sw*.86)/Math.max(1,value.length*.52)),x=sx+(sw-value.length*fit*.52)/2;text(value,x,yy,fit,true,ink);};
-  // Hierarchical, centred seal typography with a clear institution line and official status.
-  stampText(stamp.office_line||'OFFICIAL DOCUMENT',sy+sh-13,6.5);stampText(stamp.institution_name||'NAVSTAR DIGITAL HUB',sy+sh-27,8.2);
-  stampText(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)',sy+sh-40,5.6);
-  stampText(stamp.status_word||'AUTHORISED',sy+sh-52,7.2);stampText((stamp.date_label||'DATE')+': '+new Date().toLocaleDateString('en-KE'),sy+sh*.29,5.2);text(txt(stamp.sign_label||'SIGN').toUpperCase(),sx+sw*.12,sy+8,5.2,true,ink);if(stampSignature)lines.push(`q ${sw*.48} 0 0 ${sh*.2} ${sx+sw*.40} ${sy+3} cm /Signature Do Q`);else lines.push(`${ink} RG 0.7 w ${sx+sw*.40} ${sy+9} m ${sx+sw*.9} ${sy+9} l S`);
+  const rgb=(value:string)=>{let h=String(value||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return /^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255):[0.12,0.23,0.54];};
+  const main=rgb(stamp.stamp_color||({'Royal Blue':'#1e3a8a','Emerald Green':'#047857','Gold':'#b08a12','Brand Primary':'#1e3a8a'}[stamp.color_scheme]||'#1e3a8a'));
+  const dateInk=rgb(stamp.date_color||'#dc2626'),ink=main.map(v=>v.toFixed(3)).join(' '),red=dateInk.map(v=>v.toFixed(3)).join(' ');
+  const sw=Math.max(105,Math.min(175,(Number(stamp.stampWidthMm)||55)*2.8346)),sh=sw*.66,margin=Math.max(9,(Number(stamp.stampMarginMm)||8)*2.8346);
+  const pos=String(stamp.stampPosition||'Bottom right').toLowerCase(),sx=pos.includes('left')?margin:pos.includes('centre')?(612-sw)/2:612-margin-sw,sy=pos.startsWith('top')?792-margin-sh:Math.max(64,margin+42);
+  const sealText=(value:string,yy:number,size:number,color=ink)=>{
+   const v=txt(value).toUpperCase(),fit=Math.min(size,(sw*.88)/Math.max(1,v.length*.52)),approx=v.length*fit*.52;
+   stampCommands.push('BT /B '+fit.toFixed(2)+' Tf '+color+' rg '+(sx+sw/2-approx/2).toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfText(v)+') Tj ET');
+  };
+  stampCommands.push(ink+' RG 1.8 w');
+  if(stamp.shape==='Oval'){
+   const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;
+   stampCommands.push((cx-rx)+' '+cy+' m '+(cx-rx)+' '+(cy+k*ry)+' '+(cx-k*rx)+' '+(cy+ry)+' '+cx+' '+(cy+ry)+' c '+(cx+k*rx)+' '+(cy+ry)+' '+(cx+rx)+' '+(cy+k*ry)+' '+(cx+rx)+' '+cy+' c '+(cx+rx)+' '+(cy-k*ry)+' '+(cx+k*rx)+' '+(cy-ry)+' '+cx+' '+(cy-ry)+' c '+(cx-k*rx)+' '+(cy-ry)+' '+(cx-rx)+' '+(cy-k*ry)+' '+(cx-rx)+' '+cy+' c S');
+  }else stampCommands.push(sx+' '+sy+' '+sw+' '+sh+' re S '+(sx+3)+' '+(sy+3)+' '+(sw-6)+' '+(sh-6)+' re S');
+  const office=String(stamp.office_line||'THE OFFICE OF FINANCE'),institution=String(stamp.institution_name||'NAVSTAR DIGITAL HUB');
+  const address=String(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)').split(',').map((v:string)=>v.trim()).filter(Boolean);
+  const dateLabel=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toUpperCase();
+  sealText(office,sy+sh*.84,sw*.082);sealText(institution,sy+sh*.68,sw*.10);
+  sealText(address[0]||'',sy+sh*.54,sw*.075);if(address.length>1)sealText(address.slice(1).join(', '),sy+sh*.42,sw*.065);
+  sealText(dateLabel,sy+sh*.27,sw*.075,red);
+  const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signX=sx+sw*.10,signY=sy+sh*.11;
+  stampCommands.push('BT /B '+(sw*.075).toFixed(2)+' Tf '+ink+' rg '+signX.toFixed(2)+' '+signY.toFixed(2)+' Td ('+pdfText(sign)+') Tj ET');
+  stampCommands.push(ink+' RG 0.7 w '+(sx+sw*.43)+' '+(signY+2)+' m '+(sx+sw*.90)+' '+(signY+2)+' l S');
+  if(stampSignature)stampCommands.push('q '+(sw*.43)+' 0 0 '+(sh*.16)+' '+(sx+sw*.43)+' '+(sy+sh*.035)+' cm /Signature Do Q');
  }
  footer();pages.push(lines);
  if(adminCopy){
@@ -176,7 +191,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   footer();pages.push(lines);
  }
  const objs:string[]=[];const obj=(v:string)=>{objs.push(v);return objs.length;};const catalog=obj(''),pageTree=obj(''),fontR=obj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),fontB=obj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'),pageIds:number[]=[],contentIds:number[]=[];const logo=await loadLogoJpeg(logoSetting),qr=await loadQrJpeg(report.public_token),passport=await loadPassportJpeg(snap.student?.profilePhotoUrl),signature=stampSignature;let logoId=0,qrId=0,passportId=0,signatureId=0,gsId=0;if(logo){logoId=obj(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${logo.hex.length+1} >>\nstream\n${logo.hex}>\nendstream`);gsId=obj('<< /Type /ExtGState /ca 0.075 /CA 0.075 >>');}if(qr){qrId=obj(`<< /Type /XObject /Subtype /Image /Width ${qr.width} /Height ${qr.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${qr.hex.length+1} >>\nstream\n${qr.hex}>\nendstream`);}if(passport){passportId=obj(`<< /Type /XObject /Subtype /Image /Width ${passport.width} /Height ${passport.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${passport.hex.length+1} >>\nstream\n${passport.hex}>\nendstream`);}if(signature){signatureId=obj(`<< /Type /XObject /Subtype /Image /Width ${signature.width} /Height ${signature.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${signature.hex.length+1} >>\nstream\n${signature.hex}>\nendstream`);}
- pages.forEach((p,i)=>{let stream=p.join('\n');if(logo&&i===0)stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq 58 0 0 58 48 733 cm /Logo Do Q\n';if(qr&&i===0)stream+='\nq 58 0 0 58 506 733 cm /Qr Do Q\nBT /B 5.5 Tf 0.10 0.22 0.38 rg 506 725 Td (SCAN TO VERIFY) Tj ET\n';if(passport&&i===0)stream+='\nq 82 0 0 96 482 548 cm /Passport Do Q\n';contentIds.push(obj(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`));pageIds.push(obj(''));});
+ pages.forEach((p,i)=>{let stream=p.join('\n');if(logo)stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+(i===0?'\nq 58 0 0 58 48 733 cm /Logo Do Q\n':'');if(qr&&i===0)stream+='\nq 58 0 0 58 506 733 cm /Qr Do Q\nBT /B 5.5 Tf 0.10 0.22 0.38 rg 506 725 Td (SCAN TO VERIFY) Tj ET\n';if(passport&&i===0)stream+='\nq 86 0 0 99 472 531 cm /Passport Do Q\n';if(stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';contentIds.push(obj(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`));pageIds.push(obj(''));});
  objs[catalog-1]=`<< /Type /Catalog /Pages ${pageTree} 0 R >>`;objs[pageTree-1]=`<< /Type /Pages /Kids [${pageIds.map(i=>i+' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
  pageIds.forEach((id,i)=>objs[id-1]=`<< /Type /Page /Parent ${pageTree} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /R ${fontR} 0 R /B ${fontB} 0 R >> ${(logo||qr||passport||signature)?' /XObject << '+(logo?'/Logo '+logoId+' 0 R ':'')+(qr?'/Qr '+qrId+' 0 R ':'')+(passport?'/Passport '+passportId+' 0 R ':'')+(signature?'/Signature '+signatureId+' 0 R':'')+' >>':''} ${logo?' /ExtGState << /GS1 '+gsId+' 0 R >>':''} >> /Contents ${contentIds[i]} 0 R >>`);
  let out='%PDF-1.4\n',offsets=[0],byteOffset=new TextEncoder().encode(out).length;objs.forEach((o,i)=>{offsets.push(byteOffset);const part=`${i+1} 0 obj\n${o}\nendobj\n`;out+=part;byteOffset+=new TextEncoder().encode(part).length;});const xref=byteOffset;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;offsets.slice(1).forEach(v=>out+=String(v).padStart(10,'0')+' 00000 n \n');out+=`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF`;return new Blob([new TextEncoder().encode(out)],{type:'application/pdf'});
