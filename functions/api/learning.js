@@ -33,7 +33,7 @@ async function hasCourseAccess(db, user, courseId) {
   }
   if (!learnerRoles.includes(user.role)) return false;
   const enrollment = await db.prepare(
-    "SELECT id FROM enrollments WHERE course_id = ? AND email = ? COLLATE NOCASE AND status = 'accepted' LIMIT 1"
+    "SELECT e.id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE e.course_id = ? AND e.email = ? COLLATE NOCASE AND e.status = 'accepted' AND u.status='active' AND COALESCE(p.student_status,'active')='active' AND COALESCE(p.lifecycle_status,'active') NOT IN ('completed','graduated','dismissed','deferred','suspended') AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated')) LIMIT 1"
   ).bind(courseId, user.email).first();
   return Boolean(enrollment);
 }
@@ -503,8 +503,8 @@ export async function onRequestPost({ request, env }) {
       const points = Number(rows[index]?.pointsAwarded);
       const feedback = safeString(rows[index]?.feedback, 4000);
       const submission = await env.DB.prepare(`
-        SELECT s.id,s.approval_status,a.max_points,a.course_id,a.module_id
-        FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=?
+        SELECT s.id,s.user_id,s.approval_status,a.max_points,a.course_id,a.module_id
+        FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id JOIN users u ON u.id=s.user_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE s.id=? AND u.status='active' AND COALESCE(p.student_status,'active')='active' AND COALESCE(p.lifecycle_status,'active') NOT IN ('completed','graduated','dismissed','deferred','suspended') AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=a.course_id AND gr.status IN ('eligible','completed','graduated'))
       `).bind(submissionId).first();
       if (!submission || !(await hasCourseAccess(env.DB,user,submission.course_id)) || (user.role==='tutor'&&(!submission.module_id||!(await hasModuleAccess(env.DB,user,submission.module_id,submission.course_id))||submission.approval_status==='approved')) || !Number.isSafeInteger(points) || points < 0 || points > submission.max_points) {
         return error(`Marks row ${index + 1} has an unknown submission, an approved mark, or a score outside the allowed range. Nothing was imported.`);
@@ -529,7 +529,7 @@ export async function onRequestPost({ request, env }) {
 
   if(action==='approve_assignment_mark'){
     const submissionId=safeString(body.submissionId,80);
-    const submission=await env.DB.prepare(`SELECT s.id,s.user_id,a.module_id,a.course_id FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=? AND s.points_awarded IS NOT NULL`).bind(submissionId).first();
+    const submission=await env.DB.prepare(`SELECT s.id,s.user_id,a.module_id,a.course_id FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id JOIN users u ON u.id=s.user_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE s.id=? AND s.points_awarded IS NOT NULL AND u.status='active' AND COALESCE(p.student_status,'active')='active' AND COALESCE(p.lifecycle_status,'active') NOT IN ('completed','graduated','dismissed','deferred','suspended') AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=a.course_id AND gr.status IN ('eligible','completed','graduated'))`).bind(submissionId).first();
     if(!submission)return error('A tutor-marked assignment submission is required.',404);
     await env.DB.prepare("UPDATE course_assignment_submissions SET status='graded',approval_status='approved',approved_by=?,approved_at=CURRENT_TIMESTAMP WHERE id=?").bind(user.id,submissionId).run();
     await writeAudit(env.DB,user.id,'lms_submission_mark_approved','course_assignment_submission',submissionId);
@@ -542,8 +542,8 @@ export async function onRequestPost({ request, env }) {
     const points = Number(body.pointsAwarded);
     const feedback = safeString(body.feedback, 4000);
     const submission = await env.DB.prepare(`
-      SELECT s.id,s.approval_status,a.max_points,a.course_id,a.module_id
-      FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=?
+      SELECT s.id,s.user_id,s.approval_status,a.max_points,a.course_id,a.module_id
+      FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id JOIN users u ON u.id=s.user_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE s.id=? AND u.status='active' AND COALESCE(p.student_status,'active')='active' AND COALESCE(p.lifecycle_status,'active') NOT IN ('completed','graduated','dismissed','deferred','suspended') AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=a.course_id AND gr.status IN ('eligible','completed','graduated'))
     `).bind(submissionId).first();
     if (!submission || !(await hasCourseAccess(env.DB,user,submission.course_id)) || (user.role==='tutor'&&(!submission.module_id||!(await hasModuleAccess(env.DB,user,submission.module_id,submission.course_id))||submission.approval_status==='approved')) || !Number.isSafeInteger(points) || points < 0 || points > submission.max_points) return error('Enter a valid score for an assigned module. Tutors cannot overwrite an administrator-approved mark.');
     const approvalStatus=user.role==='tutor'?'pending':'approved';
