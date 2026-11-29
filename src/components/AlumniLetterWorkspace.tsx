@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react';
 import { Button } from '@/components/ui/button';
 type Graduate={userId:string;courseId:string;name:string;courseTitle:string;admissionNumber?:string|null;status:string};
-type Letter={id:string;userId:string;courseId:string;letterNo:string;documentType:string;title:string;body:string;issuedAt:string;studentName:string;courseTitle:string;admissionNumber?:string;snapshot?:Record<string,any>};
+type Letter={id:string;userId:string;courseId:string;letterNo:string;documentType:string;title:string;body:string;status:string;issuedAt:string;studentName:string;courseTitle:string;admissionNumber?:string;snapshot?:Record<string,any>};
 const escapeHtml=(value:unknown)=>{const entities:Record<string,string>={'&':'&amp;','<':'&lt;','>':'&gt;',[String.fromCharCode(34)]:'&quot;',[String.fromCharCode(39)]:'&#39;'};return String(value??'').replace(/[&<>"']/g,char=>entities[char]||char);};
 function printLetter(letter:Letter){
  const snap=letter.snapshot||{};
