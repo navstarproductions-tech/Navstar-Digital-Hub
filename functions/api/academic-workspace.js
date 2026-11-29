@@ -173,7 +173,7 @@ export async function onRequestPost({request,env}){
   let moduleSequence=1;
   for(const module of modules){if(module.code&&String(module.code).trim())continue;let candidate='';do{candidate=modulePrefix+String(moduleSequence++).padStart(3,'0')}while(usedCodes.has(candidate));usedCodes.add(candidate);await env.DB.prepare('UPDATE course_modules SET module_code=? WHERE id=? AND (module_code IS NULL OR trim(module_code)=\'\')').bind(candidate,module.id).run();module.code=candidate;}
   modules=modules.map(({id,code,title})=>({id,code,title}));
-  let results=[];try{results=(await env.DB.prepare(`SELECT m.id,m.module_code AS code,m.title,r.cat_score,r.practical_score,r.exam_score,r.assignment_score,
+  let results=[];try{results=(await env.DB.prepare(`SELECT m.id,m.module_code AS code,m.title,COALESCE((SELECT GROUP_CONCAT(u.name, ', ') FROM module_tutor_assignments mt JOIN users u ON u.id=mt.tutor_user_id WHERE mt.module_id=m.id),(SELECT GROUP_CONCAT(u.name, ', ') FROM course_tutor_assignments ct JOIN users u ON u.id=ct.tutor_user_id WHERE ct.course_id=m.course_id)) AS tutor_name,r.cat_score,r.practical_score,r.exam_score,r.assignment_score,
     r.score AS total_points,r.max_score AS max_points,
     CASE WHEN r.max_score>0 AND r.status='published' THEN r.score*100.0/r.max_score ELSE NULL END AS percentage,
     COALESCE(r.grade,'MM') AS grade,COALESCE(r.remarks,'Missing Marks') AS remarks,
