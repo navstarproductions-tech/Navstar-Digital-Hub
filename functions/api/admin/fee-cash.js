@@ -12,10 +12,11 @@ export async function onRequestPost({request,env}) {
   const enrollment=await env.DB.prepare(`SELECT e.id,e.full_name,e.email,e.display_ref,e.status,c.title AS course_title,
     COALESCE((SELECT SUM(efi.amount) FROM enrollment_fee_items efi WHERE efi.enrollment_id=e.id),c.price,0) AS total_due,
     COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.purpose='enrollment' AND p.reference_id=e.id AND p.status='paid'),0)
-    +COALESCE((SELECT SUM(t.amount) FROM mpesa_c2b_transactions t WHERE t.bill_reference=e.display_ref),0) AS total_paid
+    +COALESCE((SELECT SUM(t.amount) FROM mpesa_c2b_transactions t WHERE t.bill_reference=e.display_ref),0) AS total_paid,
+    COALESCE((SELECT SUM(sa.amount) FROM scholarship_awards sa WHERE sa.enrollment_id=e.id AND sa.status='awarded'),0) AS awarded_amount
     FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.id=?`).bind(enrollmentId).first();
   if(!enrollment||enrollment.status!=='accepted')return error('Only an accepted learner enrolment can receive a fee payment.',404);
-  const outstanding=Math.max(0,Number(enrollment.total_due||0)-Number(enrollment.total_paid||0));
+  const outstanding=Math.max(0,Number(enrollment.total_due||0)-Number(enrollment.total_paid||0)-Number(enrollment.awarded_amount||0));
   if(amount>outstanding)return error('The amount exceeds the learner outstanding balance of KSh '+outstanding.toLocaleString('en-KE')+'.',409);
   await env.DB.prepare("INSERT OR IGNORE INTO reference_sequences(prefix,next_value) VALUES('PAY',1)").run();
   const sequence=await env.DB.prepare("UPDATE reference_sequences SET next_value=next_value+1 WHERE prefix='PAY' RETURNING next_value-1 AS issued").first();
