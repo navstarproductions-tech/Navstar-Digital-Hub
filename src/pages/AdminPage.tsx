@@ -54,6 +54,7 @@ import { ClassRatingWorkspace } from '@/components/ClassRatingWorkspace';
 import { StorageManagementWorkspace } from '@/components/StorageManagementWorkspace';
 import { AdminFinancePanel } from '@/components/admin/AdminFinancePanel';
 import { StudentFeeManagementWorkspace } from '@/components/StudentFeeManagementWorkspace';
+import { PasskeyManagementWorkspace } from '@/components/PasskeyManagementWorkspace';
 import { ProfileDropdown, GENDER_OPTIONS, CITIZENSHIP_OPTIONS, DEPARTMENT_OPTIONS, JOB_TITLE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS } from '@/components/ProfileDropdown';
 
 type Section = string;
@@ -1445,6 +1446,7 @@ export function AdminPage() {
           {active === 'sms-alerts' && <SMSAlertsWorkspace/>}
           {active === 'class-rating' && <ClassRatingWorkspace/>}
           {active === 'student-status' && <StudentStatusWorkspace students={portalUsers} courses={courses} applications={applications}/ >}
+          {active === 'fingerprint' && <PasskeyManagementWorkspace currentUser={user} users={portalUsers}/ >}
 
           {active === 'applications' && selectedSubtab !== 'Staff Applications' && <AdminWorkspaceHub section="applications" subtab={selectedSubtab || 'All Applications'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
           {active === 'applications' && selectedSubtab === 'Staff Applications' && <StaffApplicationsWorkspace subtab={selectedSubtab || 'All Applications'}/>}
@@ -1690,7 +1692,7 @@ export function AdminPage() {
           {active === 'ai-intake-advisor' && <section className="mb-5 space-y-3"><div><h2 className="text-xl font-black text-white">AI Intake Advisor</h2><p className="text-sm text-slate-400">Ask Navstar AI to analyse intake planning, course demand, application trends and admissions communication. Verify recommendations against live records before acting.</p></div><AIChatWidget embedded context="admin"/></section>}
           {active === 'timetable' && selectedSubtab === 'AI Timetable Generator' && <section className="mb-5 space-y-3"><div><h2 className="text-xl font-black text-white">AI Timetable Assistant</h2><p className="text-sm text-slate-400">Generate draft timetable structures and resolve scheduling conflicts with AI. Review and save the approved timetable in the timetable workspace.</p></div><AIChatWidget embedded context="admin"/></section>}
 
-          {!['ai-assistant','overview','analytics-reports','ict-portal','courses','learning','marks-tests','school','attendance','scholarships','certificates','online-forms','news-updates','events','customer-carts','online-classes','eclass-meetings','support-tickets','alumni','student-projects','maintenance','auto-reports','services','pos','finance','fees','staff-applications','applications','enrollment-summary','users','employees','student-directory','downloads','documents','gallery','settings','profile','orders','receipts','portal-links','report-cards','applications'].includes(active) && <AdminWorkspaceHub section={active} subtab={selectedSubtab || sections.find(item=>item.id===active)?.label || 'Workspace'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
+          {!['ai-assistant','overview','analytics-reports','ict-portal','courses','learning','marks-tests','school','attendance','scholarships','certificates','online-forms','news-updates','events','customer-carts','online-classes','eclass-meetings','support-tickets','alumni','student-projects','maintenance','auto-reports','services','pos','finance','fees','staff-applications','applications','enrollment-summary','users','employees','student-directory','downloads','documents','gallery','settings','profile','orders','receipts','portal-links','report-cards','applications','fingerprint'].includes(active) && <AdminWorkspaceHub section={active} subtab={selectedSubtab || sections.find(item=>item.id===active)?.label || 'Workspace'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
 
           <footer className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-4 text-xs leading-5 text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Secure Navstar administration · User accounts, student records, uploads and finance operations are protected.</span><span className="font-semibold text-cyan-300">Powered by Navstar Digital Hub</span></footer>
           </div>
