@@ -287,6 +287,8 @@ export function AdminPage() {
   const [sessionTimeoutMinutes, setSessionTimeoutMinutes] = useState('480');
   const [locationOptions, setLocationOptions] = useState<string[]>([]);
   const [subLocationOptions, setSubLocationOptions] = useState<string[]>([]);
+  const [divisionOptions, setDivisionOptions] = useState<string[]>([]);
+  const [newDivisionOption, setNewDivisionOption] = useState('');
   const [newLocationOption, setNewLocationOption] = useState('');
   const [newSubLocationOption, setNewSubLocationOption] = useState('');
   const [backendReady, setBackendReady] = useState(false);
@@ -445,7 +447,7 @@ export function AdminPage() {
           if (result.requests) setCashoutRequests(result.requests);
         }
         if (settingsResponse.ok) {
-          const result = await settingsResponse.json() as { settings?: { schoolName?: string; contactEmail?: string; contactPhone?: string; address?: string; logoAssetId?: string; sessionTimeoutMinutes?: number; locationOptions?: string[]; subLocationOptions?: string[] } };
+          const result = await settingsResponse.json() as { settings?: { schoolName?: string; contactEmail?: string; contactPhone?: string; address?: string; logoAssetId?: string; sessionTimeoutMinutes?: number; locationOptions?: string[]; subLocationOptions?: string[]; divisionOptions?: string[] } };
           if (result.settings) {
             setSchoolName(result.settings.schoolName ?? 'NAVSTAR DIGITAL HUB');
             setContactEmail(result.settings.contactEmail ?? '');
@@ -454,6 +456,7 @@ export function AdminPage() {
             setSessionTimeoutMinutes(String(result.settings.sessionTimeoutMinutes ?? 480));
             setLocationOptions(Array.isArray(result.settings.locationOptions) ? result.settings.locationOptions : []);
             setSubLocationOptions(Array.isArray(result.settings.subLocationOptions) ? result.settings.subLocationOptions : []);
+            setDivisionOptions(Array.isArray(result.settings.divisionOptions) ? result.settings.divisionOptions : []);
             setLogoAssetId(result.settings.logoAssetId ?? '');
             if (result.settings.logoAssetId) setLogoPreview(`/api/media/${result.settings.logoAssetId}`);
           }
@@ -1125,7 +1128,7 @@ export function AdminPage() {
       const response = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ schoolName, contactEmail, contactPhone, address: schoolAddress, logoAssetId, sessionTimeoutMinutes: Number(sessionTimeoutMinutes), locationOptions, subLocationOptions }),
+        body: JSON.stringify({ schoolName, contactEmail, contactPhone, address: schoolAddress, logoAssetId, sessionTimeoutMinutes: Number(sessionTimeoutMinutes), locationOptions, subLocationOptions, divisionOptions }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? 'Settings could not be saved.');
@@ -1665,6 +1668,7 @@ export function AdminPage() {
               <div><h3 className="font-bold text-slate-950">Geography directories</h3><p className="mt-1 text-sm text-slate-600">County, sub-county and ward come from the Kenya administrative divisions directory. Add your local locations and sub-locations once here; they will then appear as dropdown choices in account profiles.</p></div>
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-3"><Label>Locations available in the system</Label><div className="flex gap-2"><Input value={newLocationOption} onChange={event=>setNewLocationOption(event.target.value)} placeholder="Add location name"/><Button type="button" variant="outline" disabled={!newLocationOption.trim()} onClick={()=>{setLocationOptions(current=>Array.from(new Set([...current,newLocationOption.trim()])).sort());setNewLocationOption('');}}>Add</Button></div><div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">{locationOptions.map(value=><div key={value} className="flex items-center justify-between gap-2 text-sm"><span>{value}</span><button type="button" onClick={()=>setLocationOptions(current=>current.filter(item=>item!==value))} className="text-xs font-semibold text-rose-700">Remove</button></div>)}{locationOptions.length===0&&<p className="text-xs text-slate-500">No local locations have been configured yet.</p>}</div></div>
+                <div className="space-y-3"><Label>Divisions available in the system</Label><div className="flex gap-2"><Input value={newDivisionOption} onChange={event=>setNewDivisionOption(event.target.value)} placeholder="Add division name"/><Button type="button" variant="outline" disabled={!newDivisionOption.trim()} onClick={()=>{setDivisionOptions(current=>Array.from(new Set([...current,newDivisionOption.trim()])).sort());setNewDivisionOption('');}}>Add</Button></div><div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">{divisionOptions.map(value=><div key={value} className="flex items-center justify-between gap-2 text-sm"><span>{value}</span><button type="button" onClick={()=>setDivisionOptions(current=>current.filter(item=>item!==value))} className="text-xs font-semibold text-rose-700">Remove</button></div>)}{divisionOptions.length===0&&<p className="text-xs text-slate-500">Add divisions here so applicants can select them from a dropdown.</p>}</div></div>
                 <div className="space-y-3"><Label>Sub-locations available in the system</Label><div className="flex gap-2"><Input value={newSubLocationOption} onChange={event=>setNewSubLocationOption(event.target.value)} placeholder="Add sub-location name"/><Button type="button" variant="outline" disabled={!newSubLocationOption.trim()} onClick={()=>{setSubLocationOptions(current=>Array.from(new Set([...current,newSubLocationOption.trim()])).sort());setNewSubLocationOption('');}}>Add</Button></div><div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">{subLocationOptions.map(value=><div key={value} className="flex items-center justify-between gap-2 text-sm"><span>{value}</span><button type="button" onClick={()=>setSubLocationOptions(current=>current.filter(item=>item!==value))} className="text-xs font-semibold text-rose-700">Remove</button></div>)}{subLocationOptions.length===0&&<p className="text-xs text-slate-500">No sub-locations have been configured yet.</p>}</div></div>
               </div>
               <Button type="submit" disabled={!backendReady || user?.role !== 'admin' || settingsSaving}>{settingsSaving ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Saving directories…</> : <><Save className="mr-2 h-4 w-4"/>Save geography directories</>}</Button>
