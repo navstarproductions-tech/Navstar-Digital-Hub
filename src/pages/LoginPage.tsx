@@ -148,55 +148,43 @@ export function LoginPage() {
                 <p className="text-cyan-100">Build with purpose.</p><p>Lead with knowledge.</p><p className="text-yellow-200">Create the future.</p>
               </div>
             </header>
-            <section className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-[1.6rem] border border-cyan-200/80 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_32px_100px_rgba(0,0,0,.72),0_0_0_1px_rgba(255,255,255,.16),0_0_45px_rgba(0,190,255,.22)] backdrop-blur-2xl md:grid-cols-[.88fr_1.12fr]">
-              <aside className="relative flex min-h-0 flex-col justify-between overflow-hidden border-b border-cyan-200/40 bg-[radial-gradient(circle_at_15%_10%,rgba(34,211,238,.24),transparent_38%),linear-gradient(145deg,rgba(7,67,119,.98),rgba(4,31,65,.98)_58%,rgba(2,17,40,.99))] p-6 sm:p-9 md:border-b-0 md:border-r md:border-cyan-200/40">
+            <section className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-[1.6rem] border border-cyan-200/80 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_32px_100px_rgba(0,0,0,.72),0_0_0_1px_rgba(255,255,255,.16),0_0_45px_rgba(0,190,255,.22)] backdrop-blur-2xl md:grid-cols-2">
+              <aside className={`relative flex min-h-0 flex-col justify-between overflow-hidden border-b border-cyan-200/40 bg-[radial-gradient(circle_at_15%_10%,rgba(34,211,238,.24),transparent_38%),linear-gradient(145deg,rgba(7,67,119,.98),rgba(4,31,65,.98)_58%,rgba(2,17,40,.99))] p-6 sm:p-9 md:border-b-0 md:border-r md:border-cyan-200/40 ${staffPreview ? "md:order-2" : "md:order-1"}` }>
                 <div className="pointer-events-none absolute -right-16 top-10 h-56 w-56 rounded-full bg-cyan-400/20 blur-3xl"/>
-                <div className="relative z-10">
-                  <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-5 h-16 w-48 object-contain object-left drop-shadow-xl sm:h-20 sm:w-56"/>
-                  <p className="text-xs font-black uppercase tracking-[.3em] text-cyan-200">NAVSTAR ADMIN CONTROL</p><h1 className="mt-2 text-2xl font-black leading-tight text-white sm:text-3xl">Smart Systems.<br/><span className="text-yellow-300">Better Solutions.</span><br/>Greater Impact.</h1><p className="mt-3 max-w-sm text-xs leading-5 text-blue-100 sm:text-sm">Secure identity validation for the Navstar Digital Hub super administrator.</p>
-                </div>
-                {staffPreview ? (
-                  <div className="relative z-10 mt-5 rounded-2xl border border-green-300/50 bg-green-950/40 p-3">
-                    <p className="mb-3 text-[11px] font-black uppercase tracking-[.2em] text-green-200">Staff identity located</p>
-                    <div className="flex items-center gap-3">
-                      {(staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl||role==='admin')?<img src={role==='admin'?'https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/d1318d255_5076.jpg':staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl} alt="Staff profile" className="h-14 w-14 shrink-0 rounded-full border-2 border-green-300 object-cover shadow-lg shadow-green-950/40"/>:<div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-green-300 bg-white text-xl font-black text-blue-950">{staffPreview.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()}</div>}
-                      <div className="min-w-0"><p className="truncate text-lg font-black text-white">{staffPreview.name}</p><p className="text-xs font-semibold tracking-wider text-green-100">AD51527 • Admin</p><p className="text-xs font-black uppercase text-amber-200">MAIN SUPER ADMIN</p></div>
-                    </div>
-                    {staffPreview.department&&<p className="mt-2 text-xs text-blue-100">{staffPreview.department}</p>}
-                    <div className="mt-3 grid grid-cols-1 gap-2 border-t border-green-200/20 pt-3 text-xs sm:grid-cols-2">
-                      <div><span className="block font-bold text-green-200">Registered email</span><span className="text-blue-100">{staffPreview.emailMasked||'Not registered'}</span></div>
-                      <div><span className="block font-bold text-green-200">Registered phone</span><span className="text-blue-100">{staffPreview.phoneMasked||'Not registered'}</span></div>
-                    </div>
+                {!staffPreview ? (
+                  <div className="relative z-10 flex flex-1 flex-col justify-center">
+                    <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-7 h-20 w-60 object-contain object-left drop-shadow-xl"/>
+                    <p className="text-xs font-black uppercase tracking-[.3em] text-cyan-200">NAVSTAR ADMIN CONTROL</p>
+                    <h1 className="mt-3 text-3xl font-black leading-tight text-white sm:text-4xl">Smart Systems.<br/><span className="text-yellow-300">Better Solutions.</span><br/>Greater Impact.</h1>
+                    <p className="mt-4 max-w-sm text-sm leading-6 text-blue-100">Secure access to your administrator workspace.</p>
                   </div>
                 ) : (
-                  <div className="relative z-10 mt-7 grid grid-cols-2 gap-2 text-xs font-bold text-blue-100">
-                    <div className="rounded-xl border border-cyan-200/25 bg-white/5 p-3"><ShieldCheck className="mb-1 h-5 w-5 text-yellow-300"/>Protected access</div>
-                    <div className="rounded-xl border border-cyan-200/25 bg-white/5 p-3"><Fingerprint className="mb-1 h-5 w-5 text-yellow-300"/>Staff verification</div>
+                  <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-5 text-center">
+                    <div className="mb-5 h-36 w-36 overflow-hidden rounded-full border-4 border-amber-300 p-1 shadow-[0_0_42px_rgba(251,191,36,.24)]">
+                      <img src="https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/d1318d255_5076.jpg" alt="Verified administrator passport photograph" className="h-full w-full rounded-full object-cover"/>
+                    </div>
+                    <p className="text-2xl font-black text-white sm:text-3xl">{staffPreview.name}</p>
+                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">MAIN SUPER ADMIN</p>
                   </div>
                 )}
               </aside>
-              <section className="relative bg-[radial-gradient(circle_at_100%_0%,rgba(14,165,233,.13),transparent_34%)] p-4 sm:p-7">
-                <img src="https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/bc32ee4a8_164820.png" alt="Navstar Digital Hub branding" className="mb-4 max-h-28 w-full rounded-xl object-contain"/><div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
+              <section className={`relative flex flex-col justify-center bg-[radial-gradient(circle_at_100%_0%,rgba(14,165,233,.13),transparent_34%)] p-5 sm:p-8 ${staffPreview ? "md:order-1" : "md:order-2"}`}>
+                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div><p className="text-[11px] font-black uppercase tracking-[.24em] text-cyan-300">SECURE SIGN IN</p><h2 className="mt-1 text-xl font-black text-white sm:text-2xl">{staffPreview?'Welcome Back!':'Admin Login'}</h2><p className="mt-1 text-sm text-blue-100">Admin Portal — access your dashboard and manage the system.</p></div>
                   <div className="rounded-2xl border border-cyan-300/30 bg-cyan-300/10 p-3"><ShieldCheck className="h-8 w-8 text-yellow-300"/></div>
                 </div>
-                <div className="mb-4 flex items-center gap-2 text-[10px] font-extrabold tracking-[.16em] text-green-200"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-green-400"/><span>SYSTEM ONLINE</span><span className="text-white/30">•</span><span>AUTHORIZED ACCESS ONLY</span></div>
+                
                 {!staffPreview ? (
                   <form onSubmit={lookupStaff} className="space-y-4">
-                    <div className="rounded-xl border border-cyan-400/30 bg-blue-950/60 p-3 text-sm leading-5 text-blue-100">Enter your Staff ID. The system checks it against the authorized staff register.</div>
+                    <div className="text-sm text-blue-100">Sign in with your registered Staff ID.</div>
                     <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-blue-100">Staff ID</Label><Input id="staffId" value={staffId} onChange={event=>{setStaffId(event.target.value.toUpperCase());setScanState('idle');setStatus('');}} autoComplete="username" placeholder="Enter Staff ID" required className="h-12 rounded-xl border-blue-300/50 bg-white text-base font-semibold text-blue-950 placeholder:text-slate-400 focus-visible:ring-blue-500"/></div>
                     {scanState !== 'idle' && <div className={`rounded-xl border p-3 text-sm ${scanState==='found'?'border-green-300 bg-green-50 text-green-800':scanState==='notFound'?'border-red-300 bg-red-50 text-red-800':'border-blue-200 bg-blue-50 text-blue-800'}`} role="status"><div className="flex items-center gap-2">{scanState==='scanning'?<><Fingerprint className="h-5 w-5 animate-pulse"/><span className="font-semibold">Scanning staff register…</span></>:scanState==='found'?<><ShieldCheck className="h-5 w-5 text-green-600"/><span className="font-bold">STAFF ID FOUND ✓</span></>:<><span className="text-lg font-black text-red-600">✕</span><span className="font-bold">STAFF ID NOT FOUND</span></>}</div>{scanState==='scanning'&&<div className="mt-2 h-1 overflow-hidden rounded-full bg-blue-200"><div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600"/></div>}</div>}
                     <Button type="submit" disabled={loading||!staffId.trim()} className="h-12 w-full rounded-xl bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 text-base font-extrabold text-[#06142c] shadow-lg shadow-yellow-500/20 hover:brightness-110">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Scanning & validating…</>:'Scan & Validate Staff ID'}</Button>
                   </form>
                 ) : (
                   <form onSubmit={verifyStaff} className="space-y-4">
-                    <div className="rounded-xl border border-green-300/50 bg-green-950/40 p-3 text-sm text-green-50"><div className="flex items-center gap-2 font-bold text-green-200"><UserRoundCheck className="h-5 w-5"/>Staff account matched</div><p className="mt-2 text-xs leading-5 text-green-50">Your staff record is matched. Contact details are shown for reference only; no email or SMS code is used for Admin sign-in.</p></div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered email</b><span className="mt-1 block text-blue-100">{staffPreview.emailMasked||'Not registered'}</span></div>
-                      <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered phone</b><span className="mt-1 block text-blue-100">{staffPreview.phoneMasked||'Not registered'}</span></div>
-                    </div>
-                    <div className="rounded-xl border border-cyan-300/25 bg-cyan-950/40 p-3 text-xs leading-5 text-cyan-50">Admin identity verification uses your registered National ID only. Email and phone are masked profile references, not verification methods.</div>
+                    <div className="text-sm font-semibold text-green-200">Identity located. Confirm your National ID to continue.</div>
                     <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-blue-100">National ID Number</Label><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12))} placeholder="Enter your registered National ID" required className="h-12 rounded-xl border-blue-300/50 bg-white text-base font-semibold text-blue-950 placeholder:text-slate-400"/></div>
                     <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Verifying identity…':'Verify National ID & Open Admin Dashboard'}</Button>
                     <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
