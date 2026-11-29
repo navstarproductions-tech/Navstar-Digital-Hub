@@ -397,7 +397,7 @@ export async function onRequestPost({ request, env }) {
     if (dueAt && Number.isNaN(Date.parse(dueAt))) return error('Enter a valid assignment deadline.');
     const status = body.status === 'published' ? 'published' : 'draft';
     const assignmentType = body.assignmentType === 'project' ? 'project' : 'assignment';
-    const marksCategory = ['CAT','Practical','Final'].includes(String(body.marksCategory)) ? String(body.marksCategory) : 'CAT';
+    const marksCategory = 'CAT';
     const categoryOutOf=Number(body.categoryOutOf??20);if(!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter a valid category maximum greater than zero.');
     const id = uuid();
     await env.DB.prepare('INSERT INTO course_assignments (id, course_id, module_id, assignment_type, marks_category, title, instructions, due_at, max_points, category_out_of, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -412,7 +412,7 @@ export async function onRequestPost({ request, env }) {
     const dueAt=safeString(body.dueAt,40)||null;
     const maxPoints=Number(body.maxPoints);
     const categoryOutOf=Number(body.categoryOutOf??20);
-    const marksCategory=['CAT','Practical','Final'].includes(String(body.marksCategory))?String(body.marksCategory):'CAT';
+    const marksCategory='CAT';
     const status=['draft','published','archived'].includes(body.status)?body.status:'draft';
     const existing=await env.DB.prepare('SELECT id,course_id,module_id,title FROM course_assignments WHERE id=?').bind(assignmentId).first();
     if(!existing||!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter valid assignment details and score limits.');
