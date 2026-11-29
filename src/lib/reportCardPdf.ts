@@ -137,13 +137,17 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  // Comments stay on the left; the office stamp occupies its own reserved space on the right.
  const commentsTop=y-1,commentX=36,commentW=354,commentH=20;
  const comment=(label:string,value:string,top:number)=>{
-  fill(commentX,top-commentH,commentW,commentH,'0.98 0.99 1');stroke(commentX,top-commentH,commentW,commentH,'0.62 0.69 0.77',.5);
-  fill(commentX,top-8,commentW,8,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-6,5.7,true,'1 1 1');
-  const v=txt(value||'No comment recorded.'),max=125,short=v.length>max?v.slice(0,max-1)+'…':v;text(short,commentX+6,top-16,5.2,false);
+  const v=txt(value||'No comment recorded.'),font=5.35,lineWidth=commentW-14,maxChars=Math.max(45,Math.floor(lineWidth/(font*.49))),words=v.split(' '),wrapped:string[]=[];let current='';
+  for(const word of words){const next=current?current+' '+word:word;if(next.length>maxChars&&current){wrapped.push(current);current=word;}else current=next;}if(current)wrapped.push(current);
+  const visible=wrapped.slice(0,5);if(wrapped.length>5)visible[4]=visible[4].slice(0,Math.max(1,maxChars-2))+'…';
+  const headH=9,lineH=7.2,boxH=headH+7+visible.length*lineH+4,bottom=top-boxH;
+  fill(commentX,bottom,commentW,boxH,'0.98 0.99 1');stroke(commentX,bottom,commentW,boxH,'0.62 0.69 0.77',.5);
+  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-6.5,5.8,true,'1 1 1');
+  visible.forEach((part,i)=>text(part,commentX+6,top-headH-7-(i*lineH),font,false));
+  return bottom;
  };
- comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
- comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',commentsTop-commentH-4);
- }
+ const tutorBottom=comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
+ comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',tutorBottom-4);
  // Authenticity statement is part of the printed footer; the QR links to the public record check.
  centered('Digitally issued by Navstar Digital Hub. Verify this reference using the QR code and official online record.',306,36,5.6,false,'0.30 0.35 0.42');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
@@ -182,8 +186,6 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   adminSection('UNITS WITH OUTSTANDING MARKS',outstandingText,'0.68 0.08 0.08');
   const recommendation=snap.recommendation||('NOT RECOMMENDED FOR GRADUATION — Marks are not complete ('+outstanding.length+' incomplete units present). Overall '+(summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%')+'. Units will be graded once the outstanding marks are entered.');
   adminSection('GRADUATION RECOMMENDATION',recommendation,'0.68 0.08 0.08');
-  adminSection('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'Marks are not yet complete — full remarks will be appended once outstanding marks are entered.');
-  adminSection('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'Marks are not yet complete — the principal’s full comments will be appended once marks are complete.');
   text('This administrative page is for internal records only — it is not part of the student’s copy.',36,32,7,false,'0.42 0.42 0.42');pages.push(lines);
  }
  const objs:string[]=[],obj=(v:string)=>{objs.push(v);return objs.length;},catalog=obj(''),pageTree=obj(''),fontR=obj('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>'),fontB=obj('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>'),pageIds:number[]=[],contentIds:number[]=[];
