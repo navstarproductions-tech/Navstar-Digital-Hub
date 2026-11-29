@@ -55,8 +55,7 @@ export async function onRequestPost({request,env}) {
     if (startsAt&&!datePattern.test(startsAt)) return error('Enter a valid meeting start date and time.');
     if (endsAt&&!datePattern.test(endsAt)) return error('Enter a valid meeting end date and time.');
     if (startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt)) return error('Meeting end time must be later than its start time.');
-    const inviteEmails=[...new Set(String(body.inviteEmails||'').split(/[;,
-]/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).filter(x=>x!==String(user.email||'').toLowerCase()))].slice(0,100);
+    const inviteEmails=[...new Set(String(body.inviteEmails||'').replaceAll(String.fromCharCode(10),',').split(/[;,]/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).filter(x=>x!==String(user.email||'').toLowerCase()))].slice(0,100);
     if(accessType==='invite'&&!inviteEmails.length)return error('Add at least one valid invitee email for an invitation-only meeting.');
     const suppliedPassword=safeString(body.joinPassword,100),password=suppliedPassword.length>=8?suppliedPassword:randomPassword();
     const passwordHash=await hashPassword(password),id=uuid(),roomName='navstar-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,60);
