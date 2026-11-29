@@ -16,7 +16,7 @@ export async function onRequestGet({request,env}) {
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
-  if (!await allowed(env.DB,user.role,'can_join')) return error('Your account is not currently allowed to join meetings.',403);
+  if (!adminRoles.includes(user.role)&&!await allowed(env.DB,user.role,'can_join')) return error('Your account is not currently allowed to join meetings.',403);
   const rows = await env.DB.prepare(`
     SELECT DISTINCT m.id,m.title,m.description,m.room_name,m.starts_at,m.ends_at,m.status,m.access_type,m.created_by,m.created_at,
       CASE WHEN m.is_public=1 THEN m.host_name ELSE owner.name END AS organiser_name,
@@ -66,7 +66,7 @@ export async function onRequestPost({request,env}) {
   if (!user) return error('Sign in to manage meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
   if (action==='create') {
-    if (!await allowed(env.DB,user.role,'can_create')) return error('Your account is not currently allowed to create meetings.',403);
+    if (!adminRoles.includes(user.role)&&!await allowed(env.DB,user.role,'can_create')) return error('Your account is not currently allowed to create meetings.',403);
     const title=safeString(body.title,140),description=safeString(body.description,3000);
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40);
     const accessType=body.accessType==='invite'?'invite':'link';
