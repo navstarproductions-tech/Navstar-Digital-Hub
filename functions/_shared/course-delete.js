@@ -29,10 +29,9 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
   const depths = new Map();
   const addScope = (table, expression, depth) => {
     if (!tableSet.has(table) || !expression || ['users','user_profiles'].includes(table)) return false;
-    const old = scopes.get(table);
-    if (old?.includes(expression)) return false;
-    scopes.set(table, old ? '('+old+') OR ('+expression+')' : expression);
-    depths.set(table, Math.max(depths.get(table)||0, depth));
+    if (scopes.has(table)) return false;
+    scopes.set(table, expression);
+    depths.set(table, depth);
     return true;
   };
 
@@ -68,13 +67,13 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
 
   const summary={};
   for(const [table,where] of scopes.entries()){
-    const count=await db.prepare('SELECT COUNT(*) AS n FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(courseId).first();
+    const count=await db.prepare('SELECT COUNT(*) AS n FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...Array((where.match(/\\?/g)||[]).length).fill(courseId)).first();
     summary[table]=Number(count?.n||0);
   }
   const ordered=[...scopes.keys()].filter(table=>table!=='courses').sort((a,b)=>(depths.get(b)||0)-(depths.get(a)||0));
   const statements=[];
   for(const table of ordered){
-    statements.push(db.prepare('DELETE FROM "'+table.replace(/"/g,'""')+'" WHERE ('+scopes.get(table)+')').bind(courseId));
+    const where=scopes.get(table);\n    statements.push(db.prepare('DELETE FROM "'+table.replace(/"/g,'""')+'" WHERE ('+where+')').bind(...Array((where.match(/\\?/g)||[]).length).fill(courseId)));
   }
   statements.push(db.prepare('DELETE FROM courses WHERE id=?').bind(courseId));
   statements.push(db.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
