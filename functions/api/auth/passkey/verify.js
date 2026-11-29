@@ -33,14 +33,14 @@ export async function onRequestPost({request,env}){
   }
   if(action==='authenticate'){
    if(challengeRow.purpose!=='authenticate')return error('This passkey challenge cannot be used to sign in.',403);
-   const credentialId=safeString(credential.id,2048)||b64u(unb64u(credential.rawId||''));
+   const credentialId=safeString(credential.id,2048)||b64u(unb64u(credential.rawId||''));if(credential.rawId&&b64u(unb64u(credential.rawId))!==credentialId)return error('Passkey credential identifiers do not match.',400);
    const saved=await env.DB.prepare('SELECT id,user_id,public_key_jwk,sign_count FROM webauthn_credentials WHERE user_id=? AND credential_id=?').bind(challengeRow.user_id,credentialId).first();
    if(!saved)return error('This passkey is not registered to the account.',403);
    const clientBytes=parseClientData(credential.response?.clientDataJSON,'webauthn.get',challengeRow.challenge,origin);
    const authData=unb64u(credential.response?.authenticatorData||'');
    if(authData.length<37)return error('Passkey authenticator response is incomplete.',400);
    const expectedRpHash=await digest(new TextEncoder().encode(rpId));
-   if(b64u(authData.slice(0,32))!==b64u(expectedRpHash)||(authData[32]&0x04)===0)return error('Passkey origin or user-verification check failed.',403);
+   if(b64u(authData.slice(0,32))!==b64u(expectedRpHash)||(authData[32]&0x01)===0||(authData[32]&0x04)===0)return error('Passkey origin or user-verification check failed.',403);
    const signature=derToRaw(unb64u(credential.response?.signature||''));
    const signedData=new Uint8Array(authData.length+32);signedData.set(authData);signedData.set(await digest(clientBytes),authData.length);
    const publicKey=await crypto.subtle.importKey('jwk',JSON.parse(saved.public_key_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
