@@ -32,7 +32,7 @@ async function createParticipantToken(env,meeting,body,user) {
    const invitation=await env.DB.prepare('SELECT id FROM navstar_meeting_invitations WHERE meeting_id=? AND lower(email)=lower(?)').bind(meeting.id,user.email).first();
    if(!invitation)return error('This meeting is restricted to invited email accounts.',403);
   }
-  identity=user.id;participantName=user.name||displayName;
+  identity=user.id;participantName=user.name||displayName;participantRole=user.role||'Member';
  }else if(!user&&meeting.access_type==='invite')return error('Sign in with an invited Navstar account to join this meeting.',403);
  const serverUrl=String(env.LIVEKIT_URL).trim().replace(/^https:/i,'wss:').replace(/^http:/i,'ws:').replace(/\/$/,'');
  if(!/^wss:\/\//i.test(serverUrl))return error('LIVEKIT_URL must be a secure wss:// address.',503);
