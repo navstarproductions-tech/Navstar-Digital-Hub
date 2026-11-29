@@ -36,10 +36,11 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
       COALESCE(SUM(CASE WHEN r.published_at IS NOT NULL THEN COALESCE(r.raw_points_awarded,r.points_awarded) ELSE 0 END),0) AS points,
       COALESCE(SUM(CASE WHEN r.published_at IS NOT NULL THEN COALESCE(r.raw_max_points,a.max_points) ELSE 0 END),0) AS maximum,
       COUNT(CASE WHEN r.published_at IS NOT NULL THEN r.id END) AS papers,
+      MAX(CASE WHEN r.published_at IS NOT NULL THEN COALESCE(r.marked_at,r.published_at) END) AS latest_marked_at,
       COUNT(CASE WHEN r.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM exam_runtime_attempts t JOIN base44_student_import_map im ON im.entity_name='ExamAttempt' AND im.destination_id=t.id WHERE t.assessment_id=r.assessment_id AND t.user_id=r.user_id AND COALESCE(r.marked_at,'')<=COALESCE(im.imported_at,'')) THEN r.id END) AS native_papers
       FROM course_assessments a LEFT JOIN course_assessment_results r ON r.assessment_id=a.id AND r.user_id=?
       WHERE a.module_id=? GROUP BY a.marks_category`).bind(userId,moduleId).all(),
-    db.prepare('SELECT category,points_awarded,max_points FROM student_module_manual_marks WHERE user_id=? AND module_id=?').bind(userId,moduleId).all(),
+    db.prepare('SELECT category,points_awarded,max_points,updated_at FROM student_module_manual_marks WHERE user_id=? AND module_id=?').bind(userId,moduleId).all(),
     configuration(db),
   ]);
 
@@ -58,7 +59,14 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
   }
 
   const manualCategories=new Set();
-  for(const row of manualRows.results||[]){const category=String(row.category);if(!['CAT','Practical','Final'].includes(category))continue;raw[category]=Number(row.points_awarded||0);maxima[category]=Number(row.max_points||0);manualCategories.add(category);}
+  for(const row of manualRows.results||[]){
+    const category=String(row.category);if(!['CAT','Practical','Final'].includes(category))continue;
+    const latestExam=(examRow.results||[]).find(item=>String(item.marks_category||'Final')===category)?.latest_marked_at;
+    // The newest authorised mark wins: a later exam result supersedes an older manual
+    // entry, while a later manual correction remains authoritative.
+    if(latestExam&&row.updated_at&&String(latestExam)>String(row.updated_at))continue;
+    raw[category]=Number(row.points_awarded||0);maxima[category]=Number(row.max_points||0);manualCategories.add(category);
+  }
 
   const outs = categoryOuts(config, maxima);
   const categoryScore = {
