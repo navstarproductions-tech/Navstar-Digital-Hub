@@ -1,6 +1,6 @@
 const encoder=new TextEncoder();
 const decoder=new TextDecoder();
-export const b64u=(bytes)=>{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');};
+export const b64u=(bytes)=>{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');};
 export const unb64u=(value)=>{const s=String(value||'').replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
 export const randomChallenge=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 export const digest=async(bytes)=>new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
