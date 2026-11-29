@@ -15,7 +15,7 @@ function loadLiveKit():Promise<any>{
 }
 export function MeetingRoomPage(){
  const {id=''}=useParams();
- const [displayName,setDisplayName]=useState(''),[email,setEmail]=useState(()=>{try{return sessionStorage.getItem('navstar:meeting-email:'+id)||'';}catch{return '';}}),[password,setPassword]=useState(''),[hostKey,setHostKey]=useState(()=>{try{return sessionStorage.getItem('navstar:meeting-host:'+id)||'';}catch{return '';}}),[participantRole,setParticipantRole]=useState('Guest');
+ const [displayName,setDisplayName]=useState(''),[email,setEmail]=useState(()=>{try{return sessionStorage.getItem('navstar:meeting-email:'+id)||'';}catch{return '';}}),[hostKey,setHostKey]=useState(()=>{try{return sessionStorage.getItem('navstar:meeting-host:'+id)||'';}catch{return '';}}),[participantRole,setParticipantRole]=useState('Guest');
  const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[error,setError]=useState('');
  const [meeting,setMeeting]=useState<any>(null),[participants,setParticipants]=useState<string[]>([]);
  const [micOn,setMicOn]=useState(true),[cameraOn,setCameraOn]=useState(true),[sharing,setSharing]=useState(false),[revision,setRevision]=useState(0);
@@ -59,7 +59,7 @@ export function MeetingRoomPage(){
   if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}
   setBusy(true);setError('');
   try{
-   const response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,password,email,displayName,hostKey,participantRole})});
+   const response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,email,displayName,hostKey,participantRole})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not join the meeting.');
    const sdk=await loadLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true});roomRef.current=room;
    const refresh=()=>{setRevision(v=>v+1);if(recorderRef.current)addAudioSources();};
