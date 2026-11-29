@@ -59,11 +59,11 @@ export function LearningAdminSubtab({subtab,courses:catalogue}:Props){
      const response=await fetch('/api/learning',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete_module',moduleId:module.id})});
      const result=await response.json();
      if(!response.ok)throw new Error((result.error||'Module cleanup failed.')+(result.reference?' Support reference: '+result.reference:'')+(result.detail?' ('+result.detail+')':''));
-     if(result.archived)archived++;else if(result.deleted)deleted++;
+     if(result.deleted)deleted++;
     }catch(error){failed++;setFailure(error instanceof Error?error.message:'The legacy module could not be removed.');}
    }
    await load();
-   if(!failed)setMessage('Removed the non-catalogue “Practical 001” module label. '+archived+' module record(s) were archived to preserve linked history; '+deleted+' empty module record(s) were deleted. The seven orphan legacy exam attempts remain in the source archive and are not active course modules.');
+   if(!failed)setMessage('Removed the non-catalogue “Practical 001” module and permanently deleted its linked results, exams, attempts, questions, assignments, submissions, lessons, attendance, registrations and tutor allocations. Unrelated student accounts and admission numbers were left unchanged.');
    setBusy(false);
   })();
  },[data,load]);
@@ -87,9 +87,9 @@ export function LearningAdminSubtab({subtab,courses:catalogue}:Props){
  const addModule=async(e:FormEvent)=>{e.preventDefault();if(!courseId)return;const ok=await run({action:'create_module',courseId,title,description,status,sortOrder:modules.length+1},'Module saved successfully.');if(ok){setTitle('');setDescription('');}};
  const saveModule=async(m:Module)=>{const ok=await run({action:'update_module',moduleId:m.id,title:m.title,description:m.description,status:m.status},'Module details updated.');return ok;};
  const removeModule=async(m:Module)=>{
-  if(!window.confirm('Remove module "'+m.title+'"? If it contains assignments, exams, lessons, registrations or marks, Navstar will archive it and preserve those records. Only an empty module can be permanently deleted.'))return;
+  if(!window.confirm('PERMANENTLY DELETE “'+m.title+'” AND ALL DATA LINKED TO IT? This removes its module results/manual marks, exams and questions, attempts, assignments and submissions, lessons and progress, timetable sessions and attendance, live classes, registrations, tutor allocations and linked import mappings. Student accounts, enrolments, admission numbers and other modules will remain unchanged. This action cannot be undone.'))return;
   setBusy(true);setFailure('');setMessage('');
-  try{const r=await fetch('/api/learning',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete_module',moduleId:m.id})});const j=await r.json();if(!r.ok)throw new Error((j.error||'Module could not be removed.')+(j.reference?' Support reference: '+j.reference:'')+(j.detail?' ('+j.detail+')':''));await load();setMessage(j.archived?'Module archived to preserve its linked academic records.':'Empty module permanently deleted.');}
+  try{const r=await fetch('/api/learning',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete_module',moduleId:m.id})});const j=await r.json();if(!r.ok)throw new Error((j.error||'Module could not be removed.')+(j.reference?' Support reference: '+j.reference:'')+(j.detail?' ('+j.detail+')':''));await load();setMessage('Module permanently deleted with '+Number(j.deletedTotal||0)+' linked record(s). Student accounts and unrelated modules were preserved.');}
   catch(e){setFailure(e instanceof Error?e.message:'Module could not be removed.');}
   finally{setBusy(false);}
  };
