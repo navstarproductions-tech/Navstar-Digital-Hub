@@ -1446,6 +1446,7 @@ export function AdminPage() {
           {active === 'class-rating' && <ClassRatingWorkspace/>}
           {active === 'student-status' && <StudentStatusWorkspace students={portalUsers} courses={courses} applications={applications}/ >}
 
+          {active === 'applications' && selectedSubtab !== 'Staff Applications' && <AdminWorkspaceHub section="applications" subtab={selectedSubtab || 'All Applications'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
           {active === 'applications' && selectedSubtab === 'Staff Applications' && <StaffApplicationsWorkspace subtab={selectedSubtab || 'All Applications'}/>}
           {active === 'staff-applications' && selectedSubtab === 'Legacy Staff Applications' && <section className="space-y-4 rounded-2xl border border-cyan-400/20 bg-[#101d31] p-5 text-white">
             <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Human resources · Staff recruitment</p><h3 className="mt-1 text-xl font-extrabold">{selectedSubtab || 'All Applications'}</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">This is the staff recruitment register. It is kept separate from student course-enrollment applications.</p></div>
