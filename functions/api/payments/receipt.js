@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   const payment = await env.DB.prepare(`
     SELECT p.id,p.purpose,p.reference_id,p.display_reference,p.phone,p.amount,p.status,
       p.receipt_number AS mpesa_receipt,p.internal_receipt_number AS receipt_number,
-      p.transaction_date,p.created_at,p.updated_at,
+      p.transaction_date,p.result_description,p.created_at,p.updated_at,
       e.full_name AS learner_name,e.email AS learner_email,e.display_ref AS learner_reference,
       c.title AS course_title,sr.customer_name AS service_customer,
       sr.email AS service_email,sr.notes AS service_notes,d.phone AS donor_phone
@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env }) {
       phone:payment.phone,
       amount:Number(payment.amount),
       currency:'KES',
-      paymentMethod:'M-Pesa',
+      paymentMethod:String(payment.result_description||'').startsWith('CASH:')?'Cash':'M-Pesa',
       mpesaReceipt:payment.mpesa_receipt,
       transactionDate:payment.transaction_date || payment.updated_at,
       issuedAt:new Date().toISOString(),
