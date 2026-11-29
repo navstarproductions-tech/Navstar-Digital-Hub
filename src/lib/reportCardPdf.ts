@@ -269,10 +269,12 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
    stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 '+(698+a4TopOffset).toFixed(2)+' Td (SCAN TO VERIFY) Tj ET';
   }
   if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1+a4TopOffset,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q';}
-  // Close the horizontal A4 fit transform before adding bottom-anchored items.
+  // Close only the vertical content shift; keep the horizontal A4 fit active
+  // for the seal and footer too, so every element shares the same page width.
   stream+='\nQ';
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n');
   if(i===0&&footerCommands.length)stream+='\n'+footerCommands.join('\n');
+  stream+='\nQ';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
  });
  objs[catalog-1]='<< /Type /Catalog /Pages '+pageTree+' 0 R >>';objs[pageTree-1]='<< /Type /Pages /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
