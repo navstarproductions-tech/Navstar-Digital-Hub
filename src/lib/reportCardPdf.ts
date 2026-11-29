@@ -256,9 +256,11 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   if(i===0&&qr)stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
-  // Preserve the existing Letter-designed artwork proportionally, centred on an A4 portrait page.
-  const a4Scale=595.276/612,a4OffsetY=(841.89-792*a4Scale)/2;
-  stream='q '+a4Scale.toFixed(6)+' 0 0 '+a4Scale.toFixed(6)+' 0 '+a4OffsetY.toFixed(3)+' cm\n'+stream+'\nQ';
+  // Keep the established vertical anchors: the letterhead remains in the upper page area,
+  // while the footer and seal stay attached to the bottom edge. Only fit the 612 pt layout
+  // horizontally to A4 width; do not scale or translate the y-axis (which made both bars float).
+  const a4WidthScale=595.276/612;
+  stream='q '+a4WidthScale.toFixed(6)+' 0 0 1 0 0 cm\n'+stream+'\nQ';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
  });
  objs[catalog-1]='<< /Type /Catalog /Pages '+pageTree+' 0 R >>';objs[pageTree-1]='<< /Type /Pages /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
