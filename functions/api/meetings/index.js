@@ -16,6 +16,7 @@ export async function onRequestGet({request,env}) {
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
+  if(user.role==='student'){const lifecycle=await env.DB.prepare('SELECT lifecycle_status FROM user_profiles WHERE user_id=?').bind(user.id).first().catch(()=>null);if(lifecycle&&lifecycle.lifecycle_status!=='active')return error('Your student lifecycle status does not currently permit access to live meetings. Contact the administration office for assistance.',403);}
   if (!adminRoles.includes(user.role)&&!await allowed(env.DB,user.role,'can_join')) return error('Your account is not currently allowed to join meetings.',403);
   const rows = await env.DB.prepare(`
     SELECT DISTINCT m.id,m.title,m.description,m.room_name,m.starts_at,m.ends_at,m.status,m.access_type,m.created_by,m.created_at,
