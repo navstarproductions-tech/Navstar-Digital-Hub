@@ -17,7 +17,7 @@ async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
  return input+'.'+base64url(signature);
 }
 async function createParticipantToken(env,meeting,body,user) {
- const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant',participantEmail=safeString(body.email,180).toLowerCase();
+ const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant',participantEmail=(safeString(body.email,180)||safeString(user?.email,180)).toLowerCase();
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120);
  const isHost=isPublic&&Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash);
