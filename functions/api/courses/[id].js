@@ -1,5 +1,6 @@
 import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
+import { permanentlyDeleteCourse } from '../../_shared/course-delete.js';
 
 export async function onRequestPut({ request, env, params }) {
   if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
@@ -36,9 +37,13 @@ export async function onRequestDelete({ request, env, params }) {
   const access = await requireRole(request, env, ['admin']);
   if (access.response) return access.response;
   const id = safeString(params.id, 80);
-  const result = await env.DB.prepare("UPDATE courses SET status = 'archived' WHERE id = ? AND status = 'active'").bind(id).run();
-  if (!result.meta?.changes) return error('Active course not found.', 404);
-  await env.DB.prepare('INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES (?, ?, ?, ?, ?)')
-    .bind(uuid(), access.user.id, 'course_archived', 'course', id).run();
-  return json({ id, status: 'archived' });
+  if (!id) return error('Course ID is required.');
+  try {
+    const outcome = await permanentlyDeleteCourse(env.DB, id, access.user.id);
+    return outcome.response || outcome.result;
+  } catch (cause) {
+    const reference = uuid();
+    console.error('Navstar course deletion failed', JSON.stringify({reference,courseId:id,message:String(cause?.message||cause),stack:String(cause?.stack||'').slice(0,1800)}));
+    return json({error:'The course and its linked records could not be deleted. The database operation was not completed; existing records were preserved.',reference,detail:String(cause?.message||'Database operation failed.').slice(0,300)},500);
+  }
 }
