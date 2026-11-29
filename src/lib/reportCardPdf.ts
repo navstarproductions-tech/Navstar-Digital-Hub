@@ -148,6 +148,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  };
  const tutorBottom=comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
  comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',tutorBottom-4);
+ }
  // Authenticity statement is part of the printed footer; the QR links to the public record check.
  centered('Digitally issued by Navstar Digital Hub. Verify this reference using the QR code and official online record.',306,36,5.6,false,'0.30 0.35 0.42');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
