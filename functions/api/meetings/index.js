@@ -28,7 +28,14 @@ export async function onRequestGet({request,env}) {
     ORDER BY CASE WHEN m.status IN ('cancelled','completed') THEN 1 ELSE 0 END,m.starts_at IS NULL,m.starts_at DESC,m.created_at DESC
     LIMIT 200
   `).bind(user.id,user.email,user.id).all();
-  let rolePermissions=[];\n  if(adminRoles.includes(user.role)){\n    const roles=await env.DB.prepare(`SELECT DISTINCT COALESCE(p.portal_role,u.role) AS role FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.status='active' AND COALESCE(p.portal_role,u.role) IS NOT NULL UNION SELECT role FROM navstar_meeting_role_permissions ORDER BY role`).all();\n    const saved=await env.DB.prepare('SELECT role,can_create,can_join FROM navstar_meeting_role_permissions').all();\n    const byRole=new Map((saved.results||[]).map(x=>[x.role,x]));\n    rolePermissions=(roles.results||[]).map(x=>({role:x.role,canCreate:byRole.has(x.role)?Number(byRole.get(x.role).can_create)===1:true,canJoin:byRole.has(x.role)?Number(byRole.get(x.role).can_join)===1:true}));\n  }\n  return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions});
+  let rolePermissions=[];
+  if(adminRoles.includes(user.role)){
+    const roles=await env.DB.prepare(`SELECT DISTINCT COALESCE(p.portal_role,u.role) AS role FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.status='active' AND COALESCE(p.portal_role,u.role) IS NOT NULL UNION SELECT role FROM navstar_meeting_role_permissions ORDER BY role`).all();
+    const saved=await env.DB.prepare('SELECT role,can_create,can_join FROM navstar_meeting_role_permissions').all();
+    const byRole=new Map((saved.results||[]).map(x=>[x.role,x]));
+    rolePermissions=(roles.results||[]).map(x=>({role:x.role,canCreate:byRole.has(x.role)?Number(byRole.get(x.role).can_create)===1:true,canJoin:byRole.has(x.role)?Number(byRole.get(x.role).can_join)===1:true}));
+  }
+  return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions});
 }
 
 export async function onRequestPost({request,env}) {
@@ -48,7 +55,8 @@ export async function onRequestPost({request,env}) {
     if (startsAt&&!datePattern.test(startsAt)) return error('Enter a valid meeting start date and time.');
     if (endsAt&&!datePattern.test(endsAt)) return error('Enter a valid meeting end date and time.');
     if (startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt)) return error('Meeting end time must be later than its start time.');
-    const inviteEmails=[...new Set(String(body.inviteEmails||'').split(/[;,\n]/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).filter(x=>x!==String(user.email||'').toLowerCase()))].slice(0,100);
+    const inviteEmails=[...new Set(String(body.inviteEmails||'').split(/[;,
+]/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).filter(x=>x!==String(user.email||'').toLowerCase()))].slice(0,100);
     if(accessType==='invite'&&!inviteEmails.length)return error('Add at least one valid invitee email for an invitation-only meeting.');
     const suppliedPassword=safeString(body.joinPassword,100),password=suppliedPassword.length>=8?suppliedPassword:randomPassword();
     const passwordHash=await hashPassword(password),id=uuid(),roomName='navstar-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,60);
