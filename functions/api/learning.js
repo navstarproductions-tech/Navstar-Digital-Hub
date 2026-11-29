@@ -8,7 +8,7 @@ const fullCourseRoles = ['admin', 'principal'];
 
 async function generateModuleCode(db,courseId,courseTitle){
   // Module codes are globally unique, not merely unique inside one course.
-  const rows=(await db.prepare('SELECT module_code,sort_order FROM course_modules').all()).results||[];
+  const rows=(await db.prepare('SELECT course_id,module_code,sort_order FROM course_modules').all()).results||[];
   const courseRows=rows.filter(row=>String(row.course_id||'')===String(courseId));
   const prefix=String(courseTitle||'NAV').trim().split(/\s+/).filter(Boolean).map(word=>word[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)||'MOD';
   let max=courseRows.reduce((n,row)=>Math.max(n,Number(String(row.module_code||'').replace(/\D/g,''))||0,Number(row.sort_order)||0),0);
