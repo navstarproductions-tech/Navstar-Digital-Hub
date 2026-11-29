@@ -205,6 +205,6 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
 }
 export async function downloadReportCardPdf(report:Report,options:Options={}){
  // Read the currently saved stamp designer settings at issue time; never rely on stale defaults.
- const stamp=await fetchStampDesign('academic');
+ const stamp=await fetchStampDesign(options.documentType==='transcript'?'academic':'principal');
  const blob=await pdfBlob(report,options,stamp),name=txt(report.student_name||report.snapshot?.student?.name||'student').replace(/[^A-Za-z0-9_-]+/g,'_'),kind=options.documentType==='transcript'?'Transcript':'Report_Card',url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`Navstar_${kind}_${name}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
