@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
       FROM enrollments JOIN courses ON courses.id = enrollments.course_id WHERE enrollments.id = ?
     `).bind(reference).first();
     if (!enrollment || enrollment.payment_status === 'paid') return error('Enrollment payment is not available.', 404);
-    if (session && !['student', 'admin', 'finance', 'admissions'].includes(session.role)) return error('This account cannot make an enrollment payment.', 403);
+    if (session && !['student', 'admin', 'finance', 'admissions', 'principal'].includes(session.role)) return error('This account cannot make an enrollment payment.', 403);
     if (session?.role === 'student' && String(enrollment.email).toLowerCase() !== String(session.email).toLowerCase()) return error('You can only pay fees for your own student account.', 403);
     if (!session && enrollment.status !== 'under_review') return error('Sign in to the Student Portal before requesting a payment for an existing enrolment.', 401);
     if (!session && enrollment.phone !== phone) return error('Use the registered phone number or sign in to pay from another phone.', 403);
