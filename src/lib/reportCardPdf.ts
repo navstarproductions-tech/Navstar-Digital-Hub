@@ -218,10 +218,10 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const stampLines=[office,institution,address[0]||'',...(address.length>1?[address.slice(1).join(', ')] : []),dateLabel];
   const stampTop=sy+sh*.82,stampBottom=sy+sh*.34,stampStep=stampLines.length>1?(stampTop-stampBottom)/(stampLines.length-1):0;
   stampLines.forEach((value,i)=>sealText(value,stampTop-i*stampStep,i===1?sw*.066:sw*.048,i===stampLines.length-1?red:ink));
-  const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signY=sy+sh*.12,signSize=sw*.045,signWidth=Math.min(sw*.62,Math.max(32,sign.length*signSize*.54));
-  const signX=sx+(sw-signWidth)/2;
-  stampCommands.push('BT /B '+signSize.toFixed(2)+' Tf '+ink+' rg '+(sx+sw/2-sign.length*signSize*.27).toFixed(2)+' '+signY.toFixed(2)+' Td ('+pdfText(sign)+') Tj ET');
-  stampCommands.push(ink+' RG 0.7 w '+(sx+sw*.25)+' '+(signY-3)+' m '+(sx+sw*.75)+' '+(signY-3)+' l S');
+  const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signY=sy+sh*.12,signSize=sw*.045,signWidth=Math.min(sw*.30,Math.max(28,sign.length*signSize*.54));
+  const signX=sx+sw*.13,lineStart=signX+signWidth+5,lineEnd=sx+sw*.88;
+  stampCommands.push('BT /B '+signSize.toFixed(2)+' Tf '+ink+' rg '+signX.toFixed(2)+' '+(signY-1).toFixed(2)+' Td ('+pdfText(sign)+') Tj ET');
+  stampCommands.push(ink+' RG 0.7 w '+lineStart.toFixed(2)+' '+signY.toFixed(2)+' m '+lineEnd.toFixed(2)+' '+signY.toFixed(2)+' l S');
   if(stampSignature)stampCommands.push('q '+(sw*.34)+' 0 0 '+(sh*.13)+' '+(sx+sw*.33)+' '+(sy+sh*.015)+' cm /Signature Do Q');
  }
  footer();pages.push(lines);
@@ -251,9 +251,10 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  if(signature)signatureId=obj('<< /Type /XObject /Subtype /Image /Width '+signature.width+' /Height '+signature.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+(signature.hex.length+1)+' >>\nstream\n'+signature.hex+'>\nendstream');
  pages.forEach((p,i)=>{
   let stream=p.join('\n');
-  if(i===0&&logo){const box=66,lx=40,ly=706;stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq '+box+' 0 0 '+box+' '+lx+' '+ly+' cm /Logo Do Q\n';}
+  if(i===0&&logo){const box=66,lx=40,ly=706;stream='q /GS1 gs 300 0 0 300 156 246 cm /Logo Do Q\n'+stream+'\nq '+box+' 0 0 '+box+' '+lx+' '+ly+' cm /Logo Do Q\n';}
   if(i===0&&qr){stream+='\n1 1 1 rg 508 704 70 70 re f\n0.82 0.86 0.91 RG 0.45 w 508 704 70 70 re S\nq 66 0 0 66 510 706 cm /Qr Do Q\n';}
   if(i===0&&qr)stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 698 Td (SCAN TO VERIFY) Tj ET\n';
+  if(i===0)stream+='\nq /GS1 gs BT /B 34 Tf 0.78 0.82 0.86 rg 0.20 Tc 105 430 Td (VALIDATED RESULTS) Tj ET Q\n';
   if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
