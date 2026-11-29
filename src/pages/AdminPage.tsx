@@ -406,19 +406,13 @@ export function AdminPage() {
     let active = true;
     const loadBackend = async () => {
       try {
-        const healthResponse = await fetch('/api/health');
-        if (!healthResponse.ok) { if (active) setSessionResolved(true); return; }
-        const health = await healthResponse.json() as { databaseConfigured?: boolean };
-        if (!active) return;
-        if (!health.databaseConfigured) { setSessionResolved(true); return; }
-        setBackendReady(true);
-
-        const sessionResponse = await fetch('/api/auth/me');
+        const sessionResponse = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
         if (!sessionResponse.ok) { if (active) { setSessionResolved(true); navigate('/login?role=admin', { replace: true }); } return; }
         const session = await sessionResponse.json() as { user?: PortalUser };
         if (!session.user || !active) { if (active) { setSessionResolved(true); navigate('/login?role=admin', { replace: true }); } return; }
         if (session.user.role !== 'admin') { setSessionResolved(true); navigate('/portals/' + encodeURIComponent(session.user.role), { replace: true }); return; }
         setUser(session.user);
+        setBackendReady(true);
         setSessionResolved(true);
 
         const [courseResponse, serviceResponse, overviewResponse, userResponse, enrollmentResponse, cashoutResponse, settingsResponse, mediaResponse] = await Promise.all([
@@ -1244,7 +1238,7 @@ export function AdminPage() {
   useEffect(() => { if (contentRef.current) contentRef.current.scrollTop = 0; }, [active, settingsTab]);
 
   if (!sessionResolved) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#080d19] text-white"><div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#171d2b] px-6 py-5"><span className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent"/><span className="text-sm font-semibold">Checking your secure Admin session…</span></div></main>;
+    return <main aria-label="Loading administrator workspace" className="min-h-screen bg-[#07152b]"><div className="h-1 w-full overflow-hidden bg-white/10"><div className="h-full w-1/3 animate-pulse rounded-full bg-cyan-400"/></div><div className="mx-auto max-w-7xl space-y-5 p-6 opacity-60"><div className="h-16 rounded-2xl bg-white/10"/><div className="grid gap-5 md:grid-cols-4"><div className="h-28 rounded-2xl bg-white/10"/><div className="h-28 rounded-2xl bg-white/10"/><div className="h-28 rounded-2xl bg-white/10"/><div className="h-28 rounded-2xl bg-white/10"/></div><div className="h-[55vh] rounded-2xl bg-white/10"/></div></main>;
   }
 
   if (!user || user.role !== 'admin') {
