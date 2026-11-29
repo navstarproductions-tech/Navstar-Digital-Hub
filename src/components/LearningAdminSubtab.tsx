@@ -48,7 +48,7 @@ export function LearningAdminSubtab({subtab,courses:catalogue}:Props){
  useEffect(()=>{void load().catch(e=>setFailure(e.message||'Unable to load learning records.'));},[]);
  useEffect(()=>{
   if(data.role!=='admin'||legacyModuleCleanupStarted.current)return;
-  const unwanted=data.courses.flatMap(course=>course.modules.filter(module=>module.title.trim().toLowerCase()==='practical 001'&&module.status!=='archived'));
+  const unwanted=data.courses.flatMap(course=>course.modules.filter(module=>module.title.trim().toLowerCase()==='practical 001'));
   legacyModuleCleanupStarted.current=true;
   if(!unwanted.length)return;
   void (async()=>{
