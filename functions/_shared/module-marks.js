@@ -15,9 +15,7 @@ function categoryOuts(config, rawMaxima) {
   const practical = toNumber(grading.practicalOutOf ?? grading.practical_out_of ?? weights.Practical ?? weights.practical ?? weights.practical_out_of ?? weights.category_out_of?.Practical ?? weights.category_out_of?.practical);
   const final = toNumber(grading.finalOutOf ?? grading.final_out_of ?? weights.Final ?? weights.final ?? weights.exam ?? weights.exam_out_of ?? weights.category_out_of?.Final ?? weights.category_out_of?.final);
   const configured = cat > 0 && practical > 0 && final > 0 && cat + practical + final === 100;
-  return configured
-    ? { CAT: cat, Practical: practical, Final: final }
-    : { CAT: 30, Practical: 20, Final: 50 };
+  return configured ? { CAT: cat, Practical: practical, Final: final } : { CAT: 0, Practical: 0, Final: 0 };
 }
 
 export async function syncModuleResult(db, userId, moduleId, actorId = null) {
@@ -76,6 +74,7 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
   };
   const assignmentScore = ['CAT','Practical','Final'].reduce((sum,category)=>sum+(assignmentMax[category]>0?assignmentRaw[category]/assignmentMax[category]*outs[category]:0),0);
   const maxScore = outs.CAT + outs.Practical + outs.Final;
+  if(maxScore!==100) throw new Error('Central grading allocations are missing or invalid. Configure CAT, Practical and Final to total 100 in Admin Settings before synchronizing module marks.');
   const score = categoryScore.CAT + categoryScore.Practical + categoryScore.Final;
   const hasAnyMarks = manualCategories.size>0 || (assignmentRows.results||[]).some(row=>Number(row.marked_count||0)>0) || (examRow.results||[]).some(row=>Number(row.papers||0)>0);
   const hasNewMarks = manualCategories.size>0 || (assignmentRows.results||[]).some(row=>Number(row.native_marked_count||0)>0) || (examRow.results||[]).some(row=>Number(row.native_papers||0)>0);
