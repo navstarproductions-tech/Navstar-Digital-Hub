@@ -104,13 +104,13 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  };
  for(let j=0;j<headers.length;j++)drawCell(starts[j],y-colH,widths[j],colH,headers[j],true,true,6.2);
  y-=colH;
- const rowSpace=96,bodyRowH=Math.max(8.5,Math.min(12,rowSpace/Math.max(1,results.length)));
- const rowFont=results.length>28?6.2:results.length>20?6.8:7.4;
+ const rowFont=6.4,minimumRowH=12,lineH=rowFont+1;
  const rowData=results.length?results:[{title:'No module records returned',grade:'—'}];
  rowData.forEach((r:any,i:number)=>{
-  const pct=r.percentage!=null?n(r.percentage):r.max_points?n(r.total_points)/n(r.max_points)*100:null;
   const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',r.grade||'I']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':n(r.cat_score).toFixed(1),r.practical_score==null?'MM':n(r.practical_score).toFixed(1),r.exam_score==null?'MM':n(r.exam_score).toFixed(1),r.total_points==null?'—':n(r.total_points).toFixed(1),r.grade||'I',r.remarks||'—'];
-  vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||j===7,rowFont));
+  const lineCount=Math.max(...vals.map((v,j)=>cellLines(v,Math.max(3,Math.floor((widths[j]-7)/(rowFont*.49)))).length));
+  const bodyRowH=Math.max(minimumRowH,lineCount*lineH+4),yy=y-bodyRowH;
+  vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||(!transcript&&j===7),rowFont));
   y=yy;
  });
  const calculatedMarks=results.map((r:any)=>r.percentage!=null?n(r.percentage):r.max_points!=null&&n(r.max_points)>0?n(r.total_points)/n(r.max_points)*100:null).filter((v:any)=>v!=null&&Number.isFinite(v));
