@@ -50,7 +50,8 @@ export async function onRequestPost({ request, env }) {
     const isNewAdmission = ['submitted', 'under_review'].includes(enrollment.status);
     if (isNewAdmission && admissionFee < 100) return error('The course Admission fee must be configured at KSh 100 or more before a new student can enrol.', 409);
     const paidRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS paid_total FROM payments WHERE purpose = 'enrollment' AND reference_id = ? AND status = 'paid'").bind(reference).first();
-    const paidTotal = Number(paidRow?.paid_total || 0);
+    const awardRow = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS awarded_total FROM scholarship_awards WHERE enrollment_id=? AND status='awarded'").bind(reference).first();
+    const paidTotal = Number(paidRow?.paid_total || 0) + Number(awardRow?.awarded_total || 0);
     if (isNewAdmission && paidTotal === 0) {
       amount = Number(enrollment.status === 'under_review' ? (enrollment.approved_initial_payment ?? admissionFee) : admissionFee);
     } else {
