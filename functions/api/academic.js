@@ -327,18 +327,40 @@ export async function onRequestPost({request,env}){
   if(action==='review_scholarship'){
     const access=await requireRole(request,env,['admin']);if(access.response)return access.response;
     const applicationId=safeString(body.applicationId,80),status=safeString(body.status,20);
-    if(!['approved','rejected','pending'].includes(status))return error('Choose an allowed scholarship decision.');
-    const application=await env.DB.prepare('SELECT user_id FROM scholarship_applications WHERE id=?').bind(applicationId).first();
+    if(!applicationId||!['approved','rejected','pending'].includes(status))return error('Choose an allowed scholarship decision.');
+    const application=await env.DB.prepare(`SELECT a.id,a.user_id,a.status AS application_status,s.id AS scholarship_id,s.title AS scholarship_title,s.award_amount,s.course_id,u.name AS student_name,u.email,e.id AS enrollment_id,c.title AS course_title
+      FROM scholarship_applications a JOIN course_scholarships s ON s.id=a.scholarship_id JOIN users u ON u.id=a.user_id
+      LEFT JOIN enrollments e ON lower(e.email)=lower(u.email) AND e.status='accepted' AND (s.course_id IS NULL OR e.course_id=s.course_id)
+      LEFT JOIN courses c ON c.id=e.course_id WHERE a.id=? ORDER BY e.created_at DESC LIMIT 1`).bind(applicationId).first();
     if(!application)return error('Scholarship application not found.',404);
-    await env.DB.batch([
+    if(status==='approved'&&(!application.enrollment_id||Number(application.award_amount||0)<1))return error('Approval requires an accepted learner enrolment and a positive approved award amount. Set the scholarship amount and course before approving.',409);
+    const amount=Number(application.award_amount||0);
+    const message=status==='approved'
+      ? 'Your '+application.scholarship_title+' has been AWARDED. Approved fee credit: KSh '+amount.toLocaleString('en-KE')+'. This amount has been deducted from your '+(application.course_title||'course')+' fee balance. Your updated balance is available in the Student Portal.'
+      : status==='rejected'?'Your Navstar scholarship/discount application was not approved. Contact the Admissions Office if you need clarification.':'Your scholarship application has been returned to pending review.';
+    const batch=[
       env.DB.prepare('UPDATE scholarship_applications SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,user.id,applicationId),
-      env.DB.prepare('INSERT INTO notifications(id,user_id,title,message) VALUES(?,?,?,?)')
-        .bind(uuid(),application.user_id,'Scholarship application update',
-          status==='approved'?'Your Navstar scholarship application has been approved. Contact the Finance/Admissions Office for the next steps and confirmation of your award.':status==='rejected'?'Your Navstar scholarship application was not approved. Contact the Admissions Office if you need clarification.':'Your Navstar scholarship application has been returned to pending review.'),
-      env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
-        .bind(uuid(),user.id,'scholarship_application_reviewed','scholarship_application',applicationId)
-    ]);
-    return json({saved:true,status});
+      env.DB.prepare('INSERT INTO notifications(id,user_id,title,message) VALUES(?,?,?,?)').bind(uuid(),application.user_id,status==='approved'?'Scholarship / Discount Awarded':'Scholarship application update',message),
+      env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,status==='approved'?'scholarship_discount_awarded':'scholarship_application_reviewed','scholarship_application',applicationId)
+    ];
+    if(status==='approved'){
+      batch.push(env.DB.prepare(`INSERT INTO scholarship_awards(id,application_id,scholarship_id,user_id,enrollment_id,course_id,amount,status,approved_by,email_status)
+        VALUES(?,?,?,?,?,?,?,'awarded',?,'pending')
+        ON CONFLICT(application_id) DO UPDATE SET enrollment_id=excluded.enrollment_id,course_id=excluded.course_id,amount=excluded.amount,status='awarded',approved_by=excluded.approved_by,awarded_at=CURRENT_TIMESTAMP,email_status='pending',email_error=NULL,updated_at=CURRENT_TIMESTAMP`).bind(uuid(),applicationId,application.scholarship_id,application.user_id,application.enrollment_id,application.course_id||application.course_id,amount,user.id));
+    }else{
+      batch.push(env.DB.prepare(`UPDATE scholarship_awards SET status='reversed',updated_at=CURRENT_TIMESTAMP WHERE application_id=? AND status='awarded'`).bind(applicationId));
+    }
+    await env.DB.batch(batch);
+    let emailStatus='not_configured';
+    if(status==='approved'&&env.RESEND_API_KEY){
+      try{
+        const emailResponse=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.NAVSTAR_EMAIL_FROM||'Navstar Digital Hub <no-reply@navstardigitalhub.co.ke>',to:[application.email],subject:'Navstar scholarship / discount award approved',text:'Dear '+application.student_name+',\\n\\n'+message+'\\n\\nNavstar Digital Hub · Home of Technocrats'})});
+        if(!emailResponse.ok)throw new Error('Email provider returned '+emailResponse.status);
+        emailStatus='sent';
+      }catch(mailError){emailStatus='failed';console.error('Scholarship award email failed:',String(mailError?.message||mailError));}
+      await env.DB.prepare('UPDATE scholarship_awards SET email_status=?,email_error=?,updated_at=CURRENT_TIMESTAMP WHERE application_id=?').bind(emailStatus,emailStatus==='failed'?'Email delivery failed; review provider configuration.':null,applicationId).run();
+    }
+    return json({saved:true,status,awarded:status==='approved',amount:status==='approved'?amount:0,emailStatus});
   }
 
   if(action==='apply_scholarship'){
