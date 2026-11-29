@@ -13,6 +13,7 @@ import { EnrollmentPage } from '@/pages/EnrollmentPage';
 import { StudentPasswordSetupPage } from '@/pages/StudentPasswordSetupPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { MeetingRoomPage } from '@/pages/MeetingRoomPage';
+import { MeetingsPage } from '@/pages/MeetingsPage';
 import { EventTicketPage } from '@/pages/EventTicketPage';
 import { Base44MigrationPage } from '@/pages/Base44MigrationPage';
 import { ServicesPage } from '@/pages/ServicesPage';
@@ -145,7 +146,8 @@ function AppShell() {
     || pathname === '/change-password'
     || pathname === '/my-account'
     || pathname === '/staff-application'
-    || pathname.startsWith('/delivery/');
+    || pathname.startsWith('/delivery/')
+    || pathname === '/meetings' || pathname.startsWith('/meetings/');
 
   return (
     <>
@@ -195,6 +197,7 @@ function AppShell() {
             <Route path="/forms/:slug" element={<OnlineFormPage />} />
             <Route path="/news" element={<PublicContentPage type="news" />} />
             <Route path="/events" element={<PublicContentPage type="event" />} />
+            <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/meetings/:id" element={<MeetingRoomPage />} />
             <Route path="/event-tickets/:slug" element={<EventTicketPage />} />
             <Route path="/delivery/:token" element={<ParcelDeliveryPage />} />
