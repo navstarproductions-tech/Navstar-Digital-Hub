@@ -97,8 +97,8 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  centered(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-13,12,true,'1 1 1');
  y-=titleH;
  const adminReport=adminCopy&&!transcript;
- const widths=transcript?[25,70,250,55,50,50,40]:adminReport?[26,62,252,70,130]:[24,52,154,44,48,48,48,42,80];
- const headers=transcript?['S/N','MODULE CODE','MODULE TITLE','DURATION','GRADE','TUTOR','REMARKS']:adminReport?['#','CODE','MODULE / UNIT','MARKS','GRADE','REMARKS']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
+ const widths=transcript?[28,72,208,54,55,123]:adminReport?[28,65,245,100,102]:[24,52,154,44,48,48,48,42,80];
+ const headers=transcript?['S/N','MODULE CODE','MODULE TITLE','DURATION','GRADE','TUTOR']:adminReport?['#','CODE','MODULE / UNIT','MARKS','GRADE']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
  const starts:number[]=[];let xx=left;widths.forEach(w=>{starts.push(xx);xx+=w;});
  const cellLines=(value:any,maxChars:number)=>{const words=txt(value)||'—',parts=words.split(' '),out:string[]=[];let current='';for(const word of parts){if(word.length>maxChars){if(current){out.push(current);current='';}for(let p=0;p<word.length;p+=maxChars)out.push(word.slice(p,p+maxChars));continue;}const next=current?current+' '+word:word;if(next.length>maxChars&&current){out.push(current);current=word;}else current=next;}if(current)out.push(current);return out;};
  const drawCell=(x:number,yy:number,w:number,h:number,value:any,head=false,bold=false,size=6.4)=>{
@@ -116,7 +116,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const tutorSource=String(r.tutor_name||r.tutorName||r.tutor||r.assigned_tutor||'').trim();
   const tutorInitials=tutorSource.split(/\\s+/).filter(Boolean).map((part:string)=>part[0]).join('').toUpperCase().slice(0,3)||'—';
   const marksValue=r.total_points==null?'—':Math.round(n(r.total_points)).toFixed(2);
-  const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',durationText,r.grade||'I',tutorInitials,r.remarks||'—']:adminReport?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',marksValue,r.grade||'I',r.remarks||'—']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':Math.round(n(r.cat_score)).toFixed(2),r.practical_score==null?'MM':Math.round(n(r.practical_score)).toFixed(2),r.exam_score==null?'MM':Math.round(n(r.exam_score)).toFixed(2),marksValue,r.grade||'I',r.remarks||'—'];
+  const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',durationText,r.grade||'I',tutorInitials]:adminReport?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',marksValue,r.grade||'I']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':Math.round(n(r.cat_score)).toFixed(2),r.practical_score==null?'MM':Math.round(n(r.practical_score)).toFixed(2),r.exam_score==null?'MM':Math.round(n(r.exam_score)).toFixed(2),marksValue,r.grade||'I',r.remarks||'—'];
   const lineCount=Math.max(...vals.map((v,j)=>cellLines(v,Math.max(3,Math.floor((widths[j]-7)/(rowFont*.49)))).length));
   const bodyRowH=Math.max(minimumRowH,lineCount*lineH+4),yy=y-bodyRowH;
   vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||(!transcript&&j===7),rowFont));
@@ -203,11 +203,37 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const recommendationBottom=comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-5);
  // Dedicated, aligned signing spaces for the tutor and principal.
  const signTop=recommendationBottom-7,signGap=12,signW=(commentW-signGap)/2,signH=28,signY=signTop-signH;
- [[commentX,'TUTOR NAME / SIGNATURE'],[commentX+signW+signGap,'PRINCIPAL NAME / SIGNATURE']].forEach(([sx,label]:any)=>{
-  fill(sx,signY,signW,signH,'1 1 1');stroke(sx,signY,signW,signH,'0.62 0.69 0.77',.65);
+ [[commentX,'ADMINISTRATOR / PRINCIPAL SIGNATURE']].forEach(([sx,label]:any)=>{
+  fill(sx,signY,commentW,signH,'1 1 1');stroke(sx,signY,commentW,signH,'0.62 0.69 0.77',.65);
   text(label,sx+7,signY+19,6.2,true,'0.10 0.22 0.38');
-  line(sx+7,signY+8,sx+signW-7,signY+8,'0.35 0.43 0.52',.65);
+  line(sx+7,signY+8,sx+commentW-7,signY+8,'0.35 0.43 0.52',.65);
  });
+ } else {
+  // Transcripts carry the same academic feedback, but only the administrator signs.
+  const commentX=36,commentW=540,fontSize=6.4,lineHeight=8.4,headerHeight=12;
+  const wrap=(value:any)=>{const words=txt(value||'Not recorded.').split(' '),out:string[]=[];let current='';for(const word of words){const next=current?current+' '+word:word;if(next.length>Math.floor((commentW-18)/(fontSize*.49))&&current){out.push(current);current=word;}else current=next;}if(current)out.push(current);return out;};
+  const completion=snap.completionRequirements||{};
+  const missing=Array.isArray(completion.unmetRequirements)?completion.unmetRequirements:Array.isArray(completion.missing)?completion.missing:[];
+  const recommendation=txt(snap.recommendation||snap.principalRecommendation||(completion.passed===true
+   ?'The student has met the recorded minimum academic requirements. Proceed to final institutional verification and clearance.'
+   :completion.passed===false
+    ?'The student is not yet recommended for completion. Address outstanding units, assessments and institutional requirements before reassessment.'
+    :'Review outstanding academic records, assessment completion, attendance and institutional clearances before making a final progression or graduation decision.'+(missing.length?' Outstanding: '+missing.map((v:any)=>txt(typeof v==='string'?v:(v.label||v.name||v.title||'Requirement'))).join('; '):'')));
+  const panel=(label:string,value:any,top:number)=>{
+   const rows=wrap(value),height=headerHeight+7+rows.length*lineHeight+4,bottom=top-height;
+   fill(commentX,bottom,commentW,height,'0.98 0.99 1');stroke(commentX,bottom,commentW,height,'0.62 0.69 0.77',.65);
+   fill(commentX,top-headerHeight,commentW,headerHeight,'0.10 0.22 0.38');centered(label,306,top-8.5,7.2,true,'1 1 1');
+   rows.forEach((row,i)=>text(row,commentX+9,top-headerHeight-8-i*lineHeight,fontSize,false));
+   return bottom;
+  };
+  y-=7;
+  y=panel('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',y)-5;
+  y=panel('ADMINISTRATOR COMMENT',snap.principalComment||snap.systemComments?.principal||'No administrator comment recorded.',y)-5;
+  y=panel('COMMENTS & RECOMMENDATIONS',recommendation,y)-7;
+  const signY=y-29;
+  fill(commentX,signY,commentW,28,'1 1 1');stroke(commentX,signY,commentW,28,'0.62 0.69 0.77',.65);
+  text('ADMINISTRATOR / PRINCIPAL SIGNATURE',commentX+7,signY+19,6.2,true,'0.10 0.22 0.38');
+  line(commentX+7,signY+8,commentX+commentW-7,signY+8,'0.35 0.43 0.52',.65);
  }
  // The official validity, postal address, reference, issue date and copy classification are printed in the footer.
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
