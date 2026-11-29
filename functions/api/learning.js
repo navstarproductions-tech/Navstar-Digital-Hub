@@ -72,7 +72,7 @@ export async function onRequestGet({ request, env }) {
     courses = await env.DB.prepare(`
       SELECT DISTINCT c.id, c.title, c.description, c.duration, c.image_url AS image, c.category, c.level, c.course_code
       FROM courses c JOIN enrollments e ON e.course_id = c.id
-      WHERE c.status = 'active' AND e.email = ? COLLATE NOCASE AND e.status = 'accepted'
+      WHERE c.status = 'active' AND e.email = ? COLLATE NOCASE AND e.status = 'accepted' AND EXISTS (SELECT 1 FROM users u WHERE lower(u.email)=lower(e.email) AND u.status='active') AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr JOIN users u ON u.id=gr.user_id WHERE u.email=e.email COLLATE NOCASE AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated'))
       ORDER BY c.title
     `).bind(user.email).all();
   } else if (user.role === 'tutor') {
