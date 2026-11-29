@@ -1,3 +1,4 @@
+import { checkGraduationRequirements } from '../_shared/graduation-requirements.js';
 import { getSession, requireRole } from '../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../_shared/http.js';
 import { syncModuleResult, syncStudentModuleResults } from '../_shared/module-marks.js';
@@ -527,6 +528,10 @@ export async function onRequestPost({request,env}){
     if(!(await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(courseId).first()))return error('Course not found.',404);
     const student=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' LIMIT 1").bind(studentId,courseId).first();
     if(!student)return error('The selected student is not enrolled in this course.',409);
+    if(status==='eligible'||status==='graduated'){
+      const eligibility=await checkGraduationRequirements(env.DB,studentId,courseId);
+      if(!eligibility.ok)return json({error:'This student has not met all active completion requirements.',failedRequirements:eligibility.failed,checks:eligibility.checks},409);
+    }
     await env.DB.prepare('INSERT INTO student_graduation_records(id,user_id,course_id,status,completed_at,updated_by) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status,completed_at=excluded.completed_at,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP').bind(uuid(),studentId,courseId,status,status==='graduated'?new Date().toISOString():null,user.id).run();
     await audit('graduation_status_updated','student',studentId);
     return json({saved:true});
