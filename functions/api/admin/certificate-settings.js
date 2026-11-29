@@ -1,3 +1,4 @@
+import { DEFAULT_GRADUATION_REQUIREMENTS } from '../../_shared/graduation-requirements.js';
 import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, uuid } from '../../_shared/http.js';
 
@@ -24,7 +25,8 @@ const defaults = {
   showVerificationUrl: true,
   showIssueDate: true,
   showStudentId: true,
-  footerText: 'Verify this certificate using the official Navstar Digital Hub verification link.'
+  footerText: 'Verify this certificate using the official Navstar Digital Hub verification link.',
+  graduationRequirements: DEFAULT_GRADUATION_REQUIREMENTS
 };
 
 export async function onRequestGet({ request, env }) {
@@ -59,6 +61,16 @@ export async function onRequestPut({ request, env }) {
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) return error('Choose valid six-digit hexadecimal template colours.');
     settings[key] = value;
   }
+  const allowedRequirements = new Map(DEFAULT_GRADUATION_REQUIREMENTS.map(item => [item.key,item]));
+  const submitted = Array.isArray(input.graduationRequirements) ? input.graduationRequirements : DEFAULT_GRADUATION_REQUIREMENTS;
+  const unique = new Map();
+  for (const item of submitted) {
+    if (!item || !allowedRequirements.has(item.key)) continue;
+    const base = allowedRequirements.get(item.key);
+    unique.set(item.key,{key:base.key,label:base.label,enabled:base.locked ? true : item.enabled !== false,...(base.locked?{locked:true}:{})});
+  }
+  for (const item of DEFAULT_GRADUATION_REQUIREMENTS) if (item.locked && !unique.has(item.key)) unique.set(item.key,{...item});
+  settings.graduationRequirements = Array.from(unique.values());
   settings.orientation = input.orientation === 'portrait' ? 'portrait' : 'landscape';
   for (const key of ['showLogo','showSeal','showCertificateNumber','showVerificationUrl','showIssueDate','showStudentId']) settings[key] = input[key] !== false;
   await env.DB.batch([env.DB.prepare(`INSERT INTO certificate_settings(id,settings_json,updated_by,updated_at)
