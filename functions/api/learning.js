@@ -408,26 +408,30 @@ export async function onRequestPost({ request, env }) {
 
   if (action === 'update_assignment') {
     const assignmentId=safeString(body.assignmentId,80);
-    const title=safeString(body.title,160);
+    const requestedTitle=safeString(body.title,160);
     const instructions=safeString(body.instructions,6000);
     const dueAt=safeString(body.dueAt,40)||null;
     const maxPoints=Number(body.maxPoints);
     const categoryOutOf=Number(body.categoryOutOf??20);
     const marksCategory=['CAT','Practical','Final'].includes(String(body.marksCategory))?String(body.marksCategory):'CAT';
     const status=['draft','published','archived'].includes(body.status)?body.status:'draft';
-    const existing=await env.DB.prepare('SELECT id,course_id,module_id FROM course_assignments WHERE id=?').bind(assignmentId).first();
-    if(!existing||title.length<2||!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter valid assignment details and score limits.');
+    const existing=await env.DB.prepare('SELECT id,course_id,module_id,title FROM course_assignments WHERE id=?').bind(assignmentId).first();
+    if(!existing||!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter valid assignment details and score limits.');
     const courseId=safeString(body.courseId,80),moduleId=safeString(body.moduleId,80)||null;
-    const course=await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(courseId).first();
+    const course=await env.DB.prepare('SELECT id,course_code FROM courses WHERE id=?').bind(courseId).first();
     if(!course)return error('Choose a valid course for this assignment.');
     if(!moduleId&&user.role==='tutor')return error('Tutors must keep assignments linked to an allocated module.',403);
-    if(moduleId){const module=await env.DB.prepare('SELECT id FROM course_modules WHERE id=? AND course_id=?').bind(moduleId,courseId).first();if(!module)return error('The selected module does not belong to the selected course.');}
+    if(moduleId){const module=await env.DB.prepare('SELECT id,title FROM course_modules WHERE id=? AND course_id=?').bind(moduleId,courseId).first();if(!module)return error('The selected module does not belong to the selected course.');}
     if(user.role==='tutor'&&(!existing.module_id||!(await hasModuleAccess(env.DB,user,existing.module_id,existing.course_id))||!moduleId||!(await hasModuleAccess(env.DB,user,moduleId,courseId))))return error('Tutors can edit assignments only within modules allocated to them.',403);
     if(dueAt&&Number.isNaN(Date.parse(dueAt)))return error('Enter a valid assignment deadline.');
+    const oldSequence=Number((String(existing.title||'').match(/Assignment\\s+(\\d+)$/i)||[])[1]||0);
+    const sequenceRow=await env.DB.prepare('SELECT COUNT(*) AS total FROM course_assignments WHERE module_id=? AND id<>?').bind(moduleId,assignmentId).first();
+    const sequence=oldSequence>0?oldSequence:Number(sequenceRow?.total||0)+1;
+    const generatedTitle=[String(course.course_code||'COURSE').trim().toUpperCase(),String(moduleId?await env.DB.prepare('SELECT title FROM course_modules WHERE id=?').bind(moduleId).first().then(row=>row?.title||'Module'):'Module').trim(),'Assignment '+String(sequence).padStart(2,'0')].join(' · ');
     await env.DB.prepare(`UPDATE course_assignments SET course_id=?,module_id=?,title=?,instructions=?,due_at=?,max_points=?,category_out_of=?,marks_category=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .bind(courseId,moduleId,title,instructions,dueAt,maxPoints,categoryOutOf,marksCategory,status,assignmentId).run();
+      .bind(courseId,moduleId,generatedTitle,instructions,dueAt,maxPoints,categoryOutOf,marksCategory,status,assignmentId).run();
     await writeAudit(env.DB,user.id,'lms_assignment_updated','course_assignment',assignmentId);
-    return json({id:assignmentId,status,saved:true});
+    return json({id:assignmentId,status,saved:true,title:generatedTitle});
   }
 
   if (action === 'archive_assignment') {
