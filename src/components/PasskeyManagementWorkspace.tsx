@@ -4,7 +4,7 @@ import {Button} from '@/components/ui/button';
 type Person={id:string;name:string;email:string;role:string;status:string};
 type PasskeyUser=Person&{passkey_count:number;last_used_at?:string|null;registered_at?:string|null};
 const bytes=(value:string)=>{const s=value.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
-const encoded=(value:ArrayBuffer)=>{const a=new Uint8Array(value);let s='';for(const b of a)s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');};
+const encoded=(value:ArrayBuffer)=>{const a=new Uint8Array(value);let s='';for(const b of a)s+=String.fromCharCode(b);return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');};
 export function PasskeyManagementWorkspace({users}:{users:Person[]}){
  const [rows,setRows]=useState<PasskeyUser[]>([]),[selected,setSelected]=useState(''),[deviceName,setDeviceName]=useState('My device'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const load=async()=>{setBusy(true);setError('');try{const r=await fetch('/api/admin/passkeys',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Passkey register could not be loaded.');setRows(d.users||[]);setSelected(current=>current||d.users?.[0]?.id||'');}catch(e){setError(e instanceof Error?e.message:'Passkey register could not be loaded.');}finally{setBusy(false);}};
