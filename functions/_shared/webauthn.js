@@ -13,7 +13,7 @@ export function decodeCbor(bytes,start=0){
 }
 export function parseClientData(encoded,expectedType,challenge,origin){const bytes=unb64u(encoded);const data=JSON.parse(decoder.decode(bytes));if(data.type!==expectedType||data.challenge!==challenge||data.origin!==origin)throw new Error('Passkey challenge or origin validation failed.');return bytes;}
 export function parseRegistration(attestationBytes){
- const decoded=decodeCbor(attestationBytes).value;const authData=decoded instanceof Map?decoded.get('authData'):decoded.authData;
+ const decoded=decodeCbor(attestationBytes).value;const fmt=decoded instanceof Map?decoded.get('fmt'):decoded.fmt;if(fmt!=='none')throw new Error('Only privacy-preserving none-attestation passkeys are accepted.');const authData=decoded instanceof Map?decoded.get('authData'):decoded.authData;
  if(!(authData instanceof Uint8Array)||authData.length<55)throw new Error('Passkey attestation data is incomplete.');
  const flags=authData[32];if(!(flags&0x01)||!(flags&0x04)||!(flags&0x40))throw new Error('The authenticator must verify the user and provide a resident credential.');
  const credentialLength=(authData[53]<<8)|authData[54];const credentialId=authData.slice(55,55+credentialLength);const cose=decodeCbor(authData,55+credentialLength).value;
