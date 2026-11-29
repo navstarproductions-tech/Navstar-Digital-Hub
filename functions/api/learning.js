@@ -395,7 +395,7 @@ export async function onRequestPost({ request, env }) {
     if (!module || !(await hasModuleAccess(env.DB,user,moduleId,courseId))) return error('The selected module does not belong to this course or is not allocated to your account.');
     const sequenceRow=await env.DB.prepare('SELECT COUNT(*) AS total FROM course_assignments WHERE module_id=?').bind(moduleId).first();
     const sequence=Number(sequenceRow?.total||0)+1;
-    const generatedTitle=[String(course.course_code||'COURSE').trim().toUpperCase(),String(module.module_code||'').trim().toUpperCase(),String(module.title||'Module').trim(),'Assignment '+String(sequence).padStart(2,'0')].filter(Boolean).join(' · ');
+    const generatedTitle=[String(course.course_code||'COURSE').trim().toUpperCase(),String(module.title||'Module').trim(),'Assignment '+String(sequence).padStart(2,'0')].filter(Boolean).join(' · ');
     if (dueAt && Number.isNaN(Date.parse(dueAt))) return error('Enter a valid assignment deadline.');
     const status = body.status === 'published' ? 'published' : 'draft';
     const assignmentType = body.assignmentType === 'project' ? 'project' : 'assignment';
