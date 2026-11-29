@@ -144,6 +144,9 @@ export function AdminWorkspaceHub({section,subtab,courses,users,applications,ser
  const tabRows=sourceRows.filter(row=>{
   const status=String(row.status||'').toLowerCase();
   const payment=String(row.payment_status||'').toLowerCase();
+  if(section==='applications'&&subtab==='New Applications')return ['submitted','pending'].includes(status);
+  if(section==='applications'&&subtab==='Review Applications')return ['under_review','pending_review'].includes(status);
+  if(section==='applications'&&subtab==='Application Status')return true;
   if(subtab==='Pending Review')return ['submitted','under_review','pending','pending_approval'].includes(status);
   if(subtab==='Approved Applications')return status==='accepted'||status==='approved';
   if(subtab==='Rejected Applications')return status==='rejected';
