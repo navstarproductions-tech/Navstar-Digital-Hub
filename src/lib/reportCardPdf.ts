@@ -135,8 +135,8 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const commentsTop=y-1,commentX=36,commentW=354,commentH=24;
  const comment=(label:string,value:string,top:number)=>{
   fill(commentX,top-commentH,commentW,commentH,'0.98 0.99 1');stroke(commentX,top-commentH,commentW,commentH,'0.62 0.69 0.77',.5);
-  text(label,commentX+6,top-8,6.2,true,'0.10 0.22 0.38');
-  const v=txt(value||'No comment recorded.'),max=112,short=v.length>max?v.slice(0,max-1)+'…':v;text(short,commentX+6,top-18,5.8,false);
+  fill(commentX,top-10,commentW,10,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-7,6.1,true,'1 1 1');
+  const v=txt(value||'No comment recorded.'),max=112,short=v.length>max?v.slice(0,max-1)+'…':v;text(short,commentX+6,top-19,5.7,false);
  };
  comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
  comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',commentsTop-commentH-4);
@@ -173,7 +173,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   y=452;
   const outstanding=results.filter((r:any)=>!r.grade||['I','MM'].includes(String(r.grade).toUpperCase())||r.result_status==='incomplete');
   const outstandingText=outstanding.map((r:any)=>txt(r.title||r.module_name||r.module_title||'Unit')+' ('+txt(r.grade||'I')+')').join(', ')||'None';
-  const adminSection=(label:string,value:string,accent='0.10 0.22 0.38')=>{const clean=txt(value||'Not recorded.'),max=118,wrapped:string[]=[];for(let i=0;i<clean.length;i+=max)wrapped.push(clean.slice(i,i+max));const h=Math.max(43,27+wrapped.length*11);fill(36,y-h,540,h,'0.98 0.99 1');stroke(36,y-h,540,h);fill(36,y-3,4,h-6,accent);text(label,49,y-16,8,true,accent);wrapped.forEach((v,i)=>text(v,49,y-29-i*11,7.1));y-=h+9;};
+  const adminSection=(label:string,value:string,accent='0.10 0.22 0.38')=>{const clean=txt(value||'Not recorded.'),max=118,wrapped:string[]=[];for(let i=0;i<clean.length;i+=max)wrapped.push(clean.slice(i,i+max));const h=Math.max(45,29+wrapped.length*11),headH=17;fill(36,y-h,540,h,'0.99 0.99 1');stroke(36,y-h,540,h,'0.62 0.69 0.77',.55);fill(36,y-headH,540,headH,accent);centered(label,306,y-12,7.4,true,'1 1 1');wrapped.forEach((v,i)=>text(v,48,y-headH-13-i*11,7.1));y-=h+9;};
   adminSection('UNITS WITH OUTSTANDING MARKS',outstandingText,'0.68 0.08 0.08');
   const recommendation=snap.recommendation||('NOT RECOMMENDED FOR GRADUATION — Marks are not complete ('+outstanding.length+' incomplete units present). Overall '+(summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%')+'. Units will be graded once the outstanding marks are entered.');
   adminSection('GRADUATION RECOMMENDATION',recommendation,'0.68 0.08 0.08');
@@ -192,6 +192,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   let stream=p.join('\n');
   if(i===0&&logo)stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq 82 0 0 58 38 708 cm /Logo Do Q\n';
   if(i===0&&qr)stream+='\nq 62 0 0 62 512 706 cm /Qr Do Q\n';
+  if(i===0&&qr)stream+='\nBT /B 5.5 Tf 1 1 1 rg 515 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const pw=Math.min(96,photoW-14,photoH*passport.width/passport.height),ph=Math.min(62,photoH-20,pw*passport.height/passport.width),px=photoX+(photoW-pw)/2,py=photoY+(photoH-ph)/2-3;stream+='\nq '+pw+' 0 0 '+ph+' '+px+' '+py+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
