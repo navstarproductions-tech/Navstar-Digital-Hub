@@ -195,9 +195,9 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  if(signature)signatureId=obj('<< /Type /XObject /Subtype /Image /Width '+signature.width+' /Height '+signature.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+(signature.hex.length+1)+' >>\nstream\n'+signature.hex+'>\nendstream');
  pages.forEach((p,i)=>{
   let stream=p.join('\n');
-  if(i===0&&logo){const lw=Math.min(86,58*logo.width/logo.height),lh=Math.min(58,86*logo.height/logo.width),lx=79+(86-lw)/2,ly=737+(58-lh)/2;stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq '+lw+' 0 0 '+lh+' '+lx+' '+ly+' cm /Logo Do Q\n';}
-  if(i===0&&qr)stream+='\nq 62 0 0 62 512 706 cm /Qr Do Q\n';
-  if(i===0&&qr)stream+='\nBT /B 5.5 Tf 0.10 0.22 0.38 rg 523 698 Td (SCAN TO VERIFY) Tj ET\n';
+  if(i===0&&logo){const box=66,lw=Math.min(box,box*logo.width/logo.height),lh=Math.min(box,box*logo.height/logo.width),lx=40+(box-lw)/2,ly=706+(box-lh)/2;stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq '+lw+' 0 0 '+lh+' '+lx+' '+ly+' cm /Logo Do Q\n';}
+  if(i===0&&qr){stream+='\n1 1 1 rg 508 704 70 70 re f\n0.82 0.86 0.91 RG 0.45 w 508 704 70 70 re S\nq 66 0 0 66 510 706 cm /Qr Do Q\n';}
+  if(i===0&&qr)stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const boxX=photoX+5,boxY=photoY+5,boxW=photoW-10,boxH=photoH-19,ratio=passport.width/passport.height;let pw=boxW,ph=pw/ratio;if(ph>boxH){ph=boxH;pw=ph*ratio;}const px=boxX+(boxW-pw)/2,py=boxY+(boxH-ph)/2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+pw+' 0 0 '+ph+' '+px+' '+py+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
