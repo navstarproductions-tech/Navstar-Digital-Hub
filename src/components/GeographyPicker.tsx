@@ -5,9 +5,9 @@ type GeoRecord = {
   name?: { en?: string; local?: string } | string; name_en?: string; parent_id?: string;
   parent?: { id?: string } | string; children?: GeoRecord[];
 };
-type GeoValues = { county: string; subCounty: string; ward: string; location: string; subLocation: string };
+type GeoValues = { county: string; subCounty: string; ward: string; division?: string; location: string; subLocation: string };
 type Props = {
-  county: string; subCounty: string; ward?: string; location?: string; subLocation?: string;
+  county: string; subCounty: string; ward?: string; division?: string; location?: string; subLocation?: string;
   locations?: string[]; subLocations?: string[];
   onChange: (values: GeoValues) => void;
 };
@@ -37,14 +37,15 @@ const label = (record: GeoRecord) => typeof record.name === 'string' ? record.na
 const parentId = (record: GeoRecord) => typeof record.parent === 'string' ? record.parent : record.parent?.id || record.parent_id || '';
 const level = (record: GeoRecord) => { const raw=String(record.level ?? record.level_name?.en ?? '').toLowerCase(); const numeric=Number(raw); if(Number.isFinite(numeric)&&numeric>0)return numeric; if(raw.includes('sub')&&raw.includes('count'))return 2; if(raw.includes('ward'))return 3; if(raw.includes('count'))return 1; return 0; };
 
-export function GeographyPicker({ county, subCounty, ward = '', location = '', subLocation = '', locations = [], subLocations = [], onChange }: Props) {
+export function GeographyPicker({ county, subCounty, ward = '', division = '', location = '', subLocation = '', locations = [], subLocations = [], onChange }: Props) {
   const [records, setRecords] = useState<GeoRecord[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const [configuredDivisions, setConfiguredDivisions] = useState<string[]>([]);
   const [configuredLocations, setConfiguredLocations] = useState<string[]>([]);
   const [configuredSubLocations, setConfiguredSubLocations] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
-    fetch('/api/geography').then(response => response.ok ? response.json() as Promise<{locationOptions?:string[];subLocationOptions?:string[]}> : null).then(result => { if(active){setConfiguredLocations(result?.locationOptions || []);setConfiguredSubLocations(result?.subLocationOptions || []);} }).catch(() => undefined);
+    fetch('/api/geography').then(response => response.ok ? response.json() as Promise<{divisionOptions?:string[];locationOptions?:string[];subLocationOptions?:string[]}> : null).then(result => { if(active){setConfiguredDivisions(result?.divisionOptions || []);setConfiguredLocations(result?.locationOptions || []);setConfiguredSubLocations(result?.subLocationOptions || []);} }).catch(() => undefined);
     fetch('https://api.openadmindata.org/api/v1/countries/ke.json')
       .then(response => response.ok ? response.json() as Promise<unknown> : Promise.reject(new Error('Geography directory unavailable')))
       .then(data => { if (active) { const parsed = parseRecords(data); setRecords(parsed); setLoadError(parsed.length === 0); } })
@@ -59,6 +60,7 @@ export function GeographyPicker({ county, subCounty, ward = '', location = '', s
   const subCounties = subCountyRecords.filter(record => parentId(record) === selectedCounty?.id);
   const selectedSubCounty = subCounties.find(record => label(record).toLowerCase() === subCounty.toLowerCase());
   const wards = wardRecords.filter(record => parentId(record) === selectedSubCounty?.id);
+  const divisionSource = configuredDivisions;
   const locationSource = locations.length ? locations : configuredLocations;
   const subLocationSource = subLocations.length ? subLocations : configuredSubLocations;
   const wardLocations = locationSource.map(value => value.split('|').map(part => part.trim())).filter(parts => parts.length > 1 && (!parts[0] || parts[0].toLowerCase() === ward.toLowerCase())).map(parts => parts[parts.length - 1]);
@@ -67,15 +69,16 @@ export function GeographyPicker({ county, subCounty, ward = '', location = '', s
   const mappedSubLocations = subLocationSource.map(value => value.split('|').map(part => part.trim())).filter(parts => parts.length > 1 && parts[0].toLowerCase() === selectedLocation).map(parts => parts[parts.length - 1]);
   const availableSubLocations = mappedSubLocations.length ? mappedSubLocations : subLocationSource.filter(value => !value.includes('|'));
   const selectClass = 'h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600';
-  const update = (patch: Partial<GeoValues>) => onChange({ county, subCounty, ward, location, subLocation, ...patch });
+  const update = (patch: Partial<GeoValues>) => onChange({ county, subCounty, ward, division, location, subLocation, ...patch });
 
   return <div className="grid gap-3 sm:grid-cols-2">
     <div className="space-y-1"><label className="text-sm font-medium">Country</label><select className={selectClass} value="Kenya" disabled><option>Kenya</option></select></div>
-    <div className="space-y-1"><label className="text-sm font-medium">County</label><select className={selectClass} value={county} onChange={event => update({ county: event.target.value, subCounty: '', ward: '', location: '', subLocation: '' })}><option value="">Select county</option>{(countyRecords.length ? countyRecords.map(label) : countyNames).map(name => <option key={name} value={name}>{name}</option>)}</select></div>
-    <div className="space-y-1"><label className="text-sm font-medium">Sub-county</label><select className={selectClass} value={subCounty} disabled={!county || subCounties.length === 0} onChange={event => update({ subCounty: event.target.value, ward: '', location: '', subLocation: '' })}><option value="">Select sub-county</option>{subCounties.map(record => <option key={record.id} value={label(record)}>{label(record)}</option>)}</select></div>
-    <div className="space-y-1"><label className="text-sm font-medium">Ward</label><select className={selectClass} value={ward} disabled={!subCounty || wards.length === 0} onChange={event => update({ ward: event.target.value })}><option value="">Select ward</option>{wards.map(record => <option key={record.id} value={label(record)}>{label(record)}</option>)}</select></div>
-    <div className="space-y-1"><label className="text-sm font-medium">Location</label><select className={selectClass} value={location} disabled={availableLocations.length === 0} onChange={event => update({ location: event.target.value, subLocation: '' })}><option value="">{availableLocations.length ? 'Select location' : 'No location options configured'}</option>{availableLocations.map(value => <option key={value} value={value}>{value}</option>)}</select></div>
-    <div className="space-y-1"><label className="text-sm font-medium">Sub-location</label><select className={selectClass} value={subLocation} disabled={!location || availableSubLocations.length === 0} onChange={event => update({ subLocation: event.target.value })}><option value="">{availableSubLocations.length ? 'Select sub-location' : 'No sub-location options configured'}</option>{availableSubLocations.map(value => <option key={value} value={value}>{value}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">County</label><select required className={selectClass} value={county} onChange={event => update({ county: event.target.value, subCounty: '', ward: '', location: '', subLocation: '' })}><option value="">Select county</option>{(countyRecords.length ? countyRecords.map(label) : countyNames).map(name => <option key={name} value={name}>{name}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">Sub-county</label><select required className={selectClass} value={subCounty} disabled={!county || subCounties.length === 0} onChange={event => update({ subCounty: event.target.value, ward: '', location: '', subLocation: '' })}><option value="">Select sub-county</option>{subCounties.map(record => <option key={record.id} value={label(record)}>{label(record)}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">Ward</label><select required className={selectClass} value={ward} disabled={!subCounty || wards.length === 0} onChange={event => update({ ward: event.target.value })}><option value="">Select ward</option>{wards.map(record => <option key={record.id} value={label(record)}>{label(record)}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">Division</label><select required className={selectClass} value={division} disabled={!subCounty || divisionSource.length===0} onChange={event => update({ division: event.target.value })}><option value="">{divisionSource.length ? 'Select division' : 'Configure divisions in Admin Settings'}</option>{divisionSource.map(value=><option key={value} value={value}>{value}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">Location</label><select required className={selectClass} value={location} disabled={availableLocations.length === 0} onChange={event => update({ location: event.target.value, subLocation: '' })}><option value="">{availableLocations.length ? 'Select location' : 'No location options configured'}</option>{availableLocations.map(value => <option key={value} value={value}>{value}</option>)}</select></div>
+    <div className="space-y-1"><label className="text-sm font-medium">Sub-location</label><select required className={selectClass} value={subLocation} disabled={!location || availableSubLocations.length === 0} onChange={event => update({ subLocation: event.target.value })}><option value="">{availableSubLocations.length ? 'Select sub-location' : 'No sub-location options configured'}</option>{availableSubLocations.map(value => <option key={value} value={value}>{value}</option>)}</select></div>
     {loadError && <p className="text-xs text-amber-700 sm:col-span-2">The live county directory could not be reached. County names remain available; reconnect to load sub-counties and wards.</p>}
     {(!availableLocations.length || !availableSubLocations.length) && <p className="text-xs text-slate-500 sm:col-span-2">Configure location entries as Ward|Location and sub-location entries as Location|Sub-location in Admin site settings. National county, sub-county and ward choices load from the Kenya administrative directory.</p>}
   </div>;
