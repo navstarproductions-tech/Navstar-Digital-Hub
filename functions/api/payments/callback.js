@@ -21,18 +21,21 @@ async function completeEventTicketOrder(db,serviceRequestId,paid){
  const order=await db.prepare('SELECT id,event_id,ticket_type_id,quantity,status FROM institution_event_ticket_orders WHERE id=? AND service_request_id=?').bind(orderId,serviceRequestId).first();
  if(!order)return null;
  if(!paid){await db.prepare("UPDATE institution_event_ticket_orders SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(orderId).run();return orderId;}
+ let claimed=false;
+ if(order.status!=='paid'){
+  const claim=await db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status!='paid'").bind(orderId).run();
+  claimed=Number(claim.meta?.changes||0)>0;
+ }
  const existing=await db.prepare('SELECT COUNT(*) AS count FROM institution_event_tickets WHERE order_id=?').bind(orderId).first();
  const missing=Math.max(0,Number(order.quantity)-Number(existing?.count||0));
  if(!missing)return orderId;
- const statements=[
-  db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','paid')").bind(orderId)
- ];
- if(order.status!=='paid')statements.push(db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(missing,order.ticket_type_id));
+ const statements=[];
+ if(claimed)statements.push(db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(missing,order.ticket_type_id));
  for(let i=0;i<missing;i++){
   const code='NAV-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
   statements.push(db.prepare("INSERT OR IGNORE INTO institution_event_tickets(id,order_id,event_id,ticket_type_id,ticket_code) VALUES(?,?,?,?,?)").bind(uuid(),orderId,order.event_id,order.ticket_type_id,code));
  }
- await db.batch(statements);return orderId;
+ if(statements.length)await db.batch(statements);return orderId;
 }
 
 export async function onRequestPost({ request, env }) {
