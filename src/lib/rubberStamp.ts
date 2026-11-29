@@ -1,5 +1,5 @@
 export type NavstarStampDesign = {
-  stampEnabled?: boolean; shape?: 'Rectangle'|'Oval'; office_line?: string; institution_name?: string;
+  stampEnabled?: boolean; shape?: 'Rectangle'|'Oval'; office_line?: string; office_line_finance?:string; office_line_academic?:string; office_line_examinations?:string; office_line_admissions?:string; office_line_general?:string; institution_name?: string;
   address_line?: string; status_word?: string; date_label?: string; sign_label?: string;
   signature_url?: string; color_scheme?: string; stamp_color?: string; date_color?: string;
   font_scale?: number; line_spacing?: number; stampOpacity?: number; stampPosition?: string;
@@ -21,9 +21,13 @@ const DEFAULT:Required<Pick<NavstarStampDesign,'shape'|'office_line'|'institutio
 };
 const SCHEMES:Record<string,string>={'Royal Blue':'#1e3a8a','Emerald Green':'#047857',Gold:'#b08a12','Brand Primary':'#1e3a8a'};
 function rgb(hex:string):[number,number,number]{let h=String(hex||'').replace('#','').trim();if(h.length===3)h=h.split('').map(x=>x+x).join('');if(!/^[0-9a-f]{6}$/i.test(h))h='1e3a8a';return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
-export async function fetchStampDesign():Promise<NavstarStampDesign>{
-  try{const r=await fetch('/api/public-stamp');if(!r.ok)return {...DEFAULT};const data=await r.json();return {...DEFAULT,...(data.stamp||{})};}
-  catch{return {...DEFAULT};}
+export type StampOffice='finance'|'academic'|'examinations'|'admissions'|'general';
+export async function fetchStampDesign(office:StampOffice='general'):Promise<NavstarStampDesign>{
+  let saved:NavstarStampDesign={};
+  try{const r=await fetch('/api/public-stamp',{cache:'no-store'});if(r.ok){const data=await r.json();saved=data.stamp||{};}}catch{}
+  const key=({finance:'office_line_finance',academic:'office_line_academic',examinations:'office_line_examinations',admissions:'office_line_admissions',general:'office_line_general'} as const)[office];
+  const officeLine=(saved as any)[key]||saved.office_line||DEFAULT.office_line;
+  return {...DEFAULT,...saved,office_line:officeLine};
 }
 function stampDate(){return new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toUpperCase();}
 async function signatureData(url?:string):Promise<string|null>{if(!url)return null;try{const r=await fetch(url,{mode:'cors'});if(!r.ok)return null;const blob=await r.blob();return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:null);reader.onerror=()=>resolve(null);reader.readAsDataURL(blob);});}catch{return null;}}
