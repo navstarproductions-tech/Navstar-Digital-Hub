@@ -31,8 +31,9 @@ async function completeEventTicketOrder(db,serviceRequestId,paid){
  if(!missing)return orderId;
  const statements=[];
  if(claimed)statements.push(db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(missing,order.ticket_type_id));
- for(let i=0;i<missing;i++){
-  const code='NAV-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+ for(let i=0;i<Number(order.quantity);i++){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(orderId+':'+i));
+  const code='NAV-'+Array.from(new Uint8Array(digest).slice(0,6),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
   statements.push(db.prepare("INSERT OR IGNORE INTO institution_event_tickets(id,order_id,event_id,ticket_type_id,ticket_code) VALUES(?,?,?,?,?)").bind(uuid(),orderId,order.event_id,order.ticket_type_id,code));
  }
  if(statements.length)await db.batch(statements);return orderId;
