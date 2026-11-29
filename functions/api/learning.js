@@ -377,7 +377,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('INSERT INTO course_lessons (id, module_id, title, content, video_url, resource_url, sort_order, estimated_minutes, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, moduleId, title, content, videoUrl || null, resourceUrl || null, Math.max(0, Number(body.sortOrder) || 0), minutes, status, user.id).run();
     await writeAudit(env.DB, user.id, 'lms_lesson_created', 'course_lesson', id);
-    return json({ id, status, title: generatedTitle }, 201);
+    return json({ id, status }, 201);
   }
 
   if (action === 'create_assignment') {
@@ -405,7 +405,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('INSERT INTO course_assignments (id, course_id, module_id, assignment_type, marks_category, title, instructions, due_at, max_points, category_out_of, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, courseId, moduleId, assignmentType, marksCategory, generatedTitle, instructions, dueAt, maxPoints, categoryOutOf, status, user.id).run();
     await writeAudit(env.DB, user.id, assignmentType === 'project' ? 'lms_project_created' : 'lms_assignment_created', 'course_assignment', id);
-    return json({ id, status }, 201);
+    return json({ id, status, title: generatedTitle }, 201);
   }
 
   if (action === 'update_assignment') {
