@@ -21,6 +21,7 @@ async function createParticipantToken(env,meeting,body,user) {
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120);
  const isHost=isPublic&&Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash);
+ if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
  if(password.length<8)return error('Enter the meeting password to continue.');
  if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
