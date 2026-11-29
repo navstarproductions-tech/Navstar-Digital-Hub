@@ -10,6 +10,7 @@ const defaults = {
   sessionTimeoutMinutes: 480,
   locationOptions: [],
   subLocationOptions: [],
+  divisionOptions: [],
 };
 
 export async function onRequestGet({ request, env }) {
@@ -43,6 +44,7 @@ export async function onRequestPut({ request, env }) {
     sessionTimeoutMinutes: timeout,
     locationOptions: cleanOptions(body.locationOptions),
     subLocationOptions: cleanOptions(body.subLocationOptions),
+    divisionOptions: cleanOptions(body.divisionOptions),
   };
   if (settings.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.contactEmail)) return error('Enter a valid contact email.');
   await env.DB.prepare(`INSERT INTO system_state (key, value) VALUES ('site-settings', ?)
