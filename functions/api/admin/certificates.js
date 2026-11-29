@@ -1,3 +1,4 @@
+import { checkGraduationRequirements } from '../../_shared/graduation-requirements.js';
 import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
 
@@ -42,6 +43,8 @@ export async function onRequestPost({ request, env }) {
     ORDER BY e.created_at DESC LIMIT 1
   `).bind(courseId,studentId).first();
   if (!eligible) return error('A certificate requires an accepted enrolment, a recorded Graduated decision and a published report card for this course.',409);
+  const requirementCheck = await checkGraduationRequirements(env.DB,studentId,courseId);
+  if (!requirementCheck.ok) return json({error:'Certificate issuance is blocked because the student no longer meets all active completion requirements.',failedRequirements:requirementCheck.failed,checks:requirementCheck.checks},409);
   const duplicate = await env.DB.prepare('SELECT certificate_no FROM student_certificates WHERE user_id=? AND course_id=?').bind(studentId,courseId).first();
   if (duplicate) return error('A certificate record already exists for this student and course: '+duplicate.certificate_no,409);
   const year = String(new Date().getFullYear());
