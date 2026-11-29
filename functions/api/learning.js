@@ -189,48 +189,410 @@ export async function onRequestPost({ request, env }) {
   if (action === 'approve_assignment_mark') { const access=await requireRole(request,env,['admin','principal']); if(access.response)return access.response; }
   if (action === 'update_assignment') { const access=await requireRole(request,env,['admin','principal','tutor']); if(access.response)return access.response; }
   if (action === 'archive_assignment') { const access=await requireRole(request,env,['admin','principal','tutor']); if(access.response)return access.response; }
-  if (action === 'delete_module') {
-   const failureReference=uuid();
-   try {
-    const moduleId=safeString(body.moduleId,80);
-    if(!moduleId)return error('Select a module to delete.');
-    const module=await env.DB.prepare('SELECT id,course_id,title FROM course_modules WHERE id=?').bind(moduleId).first();
-    if(!module)return error('The selected module was not found.',404);
+  if (action === 'delete_module') { const access=await requireRole(request,env,['admin','principal']); if(access.response)return access.response; }
+  if (['assign_tutor','remove_tutor','assign_module_tutor','remove_module_tutor'].includes(action)) {
+    const access = await requireRole(request, env, ['admin','principal']);
+    if (access.response) return access.response;
+  }
 
-    // Count module-owned records before deleting. Child rows (submissions, exam questions,
-    // attempts, lesson progress and attendance) are removed by their declared FK cascades.
-    const tables=['course_assignments','course_assessments','course_lessons','course_timetable','course_live_classes','student_module_results','student_module_manual_marks','student_module_registrations','module_tutor_assignments','base44_marks_conflicts'];
-    const existingRows=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ("+tables.map(()=>'?').join(',')+",'base44_student_import_map')").bind(...tables).all();
-    const existing=new Set((existingRows.results||[]).map(row=>row.name));
-    const dependencies={};
-    for(const table of tables){
-      if(!existing.has(table)){dependencies[table]=0;continue;}
-      const row=await env.DB.prepare('SELECT COUNT(*) AS n FROM '+table+' WHERE module_id=?').bind(moduleId).first();
-      dependencies[table]=Number(row?.n||0);
+  if (action === 'assign_module_tutor' || action === 'remove_module_tutor') {
+    const moduleId=safeString(body.moduleId,80), tutorUserId=safeString(body.tutorUserId,80);
+    const module=await env.DB.prepare("SELECT id FROM course_modules WHERE id=? AND status!='archived'").bind(moduleId).first();
+    const tutor=await env.DB.prepare("SELECT u.id FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=? AND u.status='active' AND COALESCE(p.portal_role,u.role)='tutor'").bind(tutorUserId).first();
+    if(!module||!tutor)return error('Choose a valid module and active tutor account.');
+    if(action==='assign_module_tutor'){
+      await env.DB.prepare('INSERT OR IGNORE INTO module_tutor_assignments(id,module_id,tutor_user_id,assigned_by) VALUES(?,?,?,?)').bind(uuid(),moduleId,tutorUserId,user.id).run();
+      await writeAudit(env.DB,user.id,'lms_module_tutor_assigned','course_module',moduleId);
+      return json({moduleId,tutorUserId,assigned:true},201);
     }
+    await env.DB.prepare('DELETE FROM module_tutor_assignments WHERE module_id=? AND tutor_user_id=?').bind(moduleId,tutorUserId).run();
+    await writeAudit(env.DB,user.id,'lms_module_tutor_unassigned','course_module',moduleId);
+    return json({moduleId,tutorUserId,assigned:false});
+  }
 
-    const statements=[];
-    if(existing.has('base44_student_import_map')){
-      statements.push(
-       env.DB.prepare("DELETE FROM base44_student_import_map WHERE entity_name='StudentResult' AND destination_id IN (SELECT id FROM student_module_results WHERE module_id=?)").bind(moduleId),
-       env.DB.prepare("DELETE FROM base44_student_import_map WHERE entity_name='Assignment' AND destination_id IN (SELECT id FROM course_assignments WHERE module_id=?)").bind(moduleId),
-       env.DB.prepare("DELETE FROM base44_student_import_map WHERE entity_name='Exam' AND destination_id IN (SELECT id FROM course_assessments WHERE module_id=?)").bind(moduleId),
-       env.DB.prepare("DELETE FROM base44_student_import_map WHERE entity_name='CourseUnit' AND destination_id=?").bind(moduleId)
-      );
+  if (action === 'assign_tutor' || action === 'remove_tutor') {
+    const courseId = safeString(body.courseId, 80);
+    const tutorUserId = safeString(body.tutorUserId, 80);
+    const course = await env.DB.prepare("SELECT id FROM courses WHERE id = ? AND status = 'active'").bind(courseId).first();
+    const tutor = await env.DB.prepare("SELECT u.id FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ? AND u.status = 'active' AND COALESCE(p.portal_role, u.role) = 'tutor'").bind(tutorUserId).first();
+    if (!course || !tutor) return error('Choose an active course and a valid tutor account.');
+    if (action === 'assign_tutor') {
+      await env.DB.prepare('INSERT OR IGNORE INTO course_tutor_assignments (id, course_id, tutor_user_id, assigned_by) VALUES (?, ?, ?, ?)').bind(uuid(), courseId, tutorUserId, user.id).run();
+      await writeAudit(env.DB, user.id, 'lms_tutor_assigned', 'course', courseId);
+      return json({ courseId, tutorUserId, assigned: true }, 201);
     }
-    // These tables use ON DELETE SET NULL in the schema, so explicitly remove the
-    // module-owned records instead of leaving them behind as course-wide records.
-    const deleteOrder=['course_assignments','course_assessments','course_lessons','course_timetable','course_live_classes','student_module_results','student_module_manual_marks','student_module_registrations','module_tutor_assignments','base44_marks_conflicts'];
-    for(const table of deleteOrder)if(existing.has(table))statements.push(env.DB.prepare('DELETE FROM '+table+' WHERE module_id=?').bind(moduleId));
-    statements.push(env.DB.prepare('DELETE FROM course_modules WHERE id=?').bind(moduleId));
-    statements.push(env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'lms_module_deleted_with_linked_data','course_module',JSON.stringify({moduleId,title:module.title,dependencies})));
-    await env.DB.batch(statements);
-    const deletedTotal=Object.values(dependencies).reduce((sum,value)=>sum+Number(value||0),0);
-    return json({moduleId,title:module.title,deleted:true,archived:false,deletedRecords:dependencies,deletedTotal,message:'The module and all module-linked academic records were permanently deleted. Student accounts, enrolments, admission numbers and unrelated modules were not changed.'});
-   } catch(cause) {
-    console.error('Navstar module deletion failed',JSON.stringify({reference:failureReference,message:String(cause?.message||cause),stack:String(cause?.stack||'').slice(0,1800)}));
-    return json({error:'Module deletion failed. The database transaction was not completed; existing records have been preserved.',reference:failureReference,detail:String(cause?.message||'Database operation failed.').slice(0,300)},500);
-   }
+    await env.DB.prepare('DELETE FROM course_tutor_assignments WHERE course_id = ? AND tutor_user_id = ?').bind(courseId, tutorUserId).run();
+    await writeAudit(env.DB, user.id, 'lms_tutor_unassigned', 'course', courseId);
+    return json({ courseId, tutorUserId, assigned: false });
+  }
+
+  if (action === 'bulk_create_modules_multi') {
+    const rows=Array.isArray(body.rows)?body.rows:[];
+    if(rows.length<1||rows.length>100)return error('Upload between 1 and 100 module rows.');
+    const normalized=[];
+    const courseCache=new Map();
+    for(let index=0;index<rows.length;index++){
+      const row=rows[index]||{},courseId=safeString(row.courseId,80),title=safeString(row.title,160);
+      if(!courseId||title.length<2)return error(`Module row ${index+1} needs a valid course and module title. Nothing was imported.`);
+      if(!courseCache.has(courseId)){
+        const course=await env.DB.prepare('SELECT id,status FROM courses WHERE id=?').bind(courseId).first();
+        courseCache.set(courseId,Boolean(course&&(course.status==='active'||fullCourseRoles.includes(user.role))&&await hasCourseAccess(env.DB,user,courseId)));
+      }
+      if(!courseCache.get(courseId))return error(`Module row ${index+1} is assigned to a course that is inactive or not assigned to your account. Nothing was imported.`,403);
+      normalized.push({courseId,title,description:safeString(row.description,4000),status:row.status==='published'?'published':'draft',sortOrder:Number.isSafeInteger(Number(row.sortOrder))?Math.max(0,Math.min(10000,Number(row.sortOrder))):index+1});
+    }
+    const statements=normalized.flatMap(row=>{
+      const id=uuid();
+      return [
+        env.DB.prepare('INSERT INTO course_modules(id,course_id,title,description,sort_order,status,created_by) VALUES(?,?,?,?,?,?,?)').bind(id,row.courseId,row.title,row.description,row.sortOrder,row.status,user.id),
+        env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'lms_module_created','course_module',id)
+      ];
+    });
+    try{await env.DB.batch(statements);}catch(cause){console.error('Navstar multi-course module import failed:',String(cause?.stack||cause));return error('The CSV could not be imported. No modules were changed. Check course mappings and duplicate rows, then try again.',500);}
+    return json({imported:normalized.length,message:`${normalized.length} modules imported into their selected courses.`},201);
+  }
+
+  if (action === 'bulk_create_modules') {
+    const rows = Array.isArray(body.rows) ? body.rows : [];
+    if (rows.length < 1 || rows.length > 100) return error('Upload between 1 and 100 module rows.');
+    const normalized = rows.map((row, index) => ({
+      courseId: safeString(row?.courseId || body.courseId, 80),
+      title: safeString(row?.title, 160),
+      description: safeString(row?.description, 4000),
+      status: row?.status === 'published' ? 'published' : 'draft',
+      sortOrder: Number.isSafeInteger(Number(row?.sortOrder)) ? Math.max(0, Math.min(10000, Number(row.sortOrder))) : index + 1,
+    }));
+    const invalid = normalized.findIndex(row => !row.courseId || row.title.length < 2);
+    if (invalid >= 0) return error(`Module row ${invalid + 1} needs a valid active course association and a title of at least 2 characters. Nothing was imported.`);
+    const courseIds = [...new Set(normalized.map(row => row.courseId))];
+    const activeCourses = await env.DB.prepare(`SELECT id FROM courses WHERE (? IN ('admin','principal') OR status='active') AND id IN (${courseIds.map(() => '?').join(',')})`).bind(user.role,...courseIds).all();
+    const activeIds = new Set((activeCourses.results || []).map(course => course.id));
+    for (const courseId of courseIds) {
+      if (!activeIds.has(courseId) || !(await hasCourseAccess(env.DB, user, courseId))) {
+        return error('One or more CSV rows refer to a course that is inactive or not assigned to your tutor account. Nothing was imported.', 403);
+      }
+    }
+    const ids = normalized.map(() => uuid());
+    const statements = normalized.flatMap((row, index) => [
+      env.DB.prepare('INSERT INTO course_modules (id, course_id, title, description, sort_order, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(ids[index], row.courseId, row.title, row.description, row.sortOrder, row.status, user.id),
+      env.DB.prepare('INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES (?, ?, ?, ?, ?)')
+        .bind(uuid(), user.id, 'lms_module_created', 'course_module', ids[index]),
+    ]);
+    try {
+      await env.DB.batch(statements);
+    } catch (cause) {
+      console.error('Navstar bulk module import failed:', String(cause?.stack || cause));
+      return error('The module import could not be saved. Existing modules were not changed. Check the CSV and try again.', 500);
+    }
+    return json({ imported: ids.length, ids, courses: courseIds.length, message: `${ids.length} modules saved across ${courseIds.length} course(s).` }, 201);
+  }
+
+  if (action === 'update_module') {
+    const moduleId=safeString(body.moduleId,80), title=safeString(body.title,160), description=safeString(body.description,4000), status=['draft','published','archived'].includes(body.status)?body.status:'draft';
+    const module=await env.DB.prepare('SELECT id,course_id FROM course_modules WHERE id=?').bind(moduleId).first();
+    if(!module||!(await hasModuleAccess(env.DB,user,moduleId,module.course_id))||title.length<2)return error('Choose a module assigned to your account and enter a valid title.');
+    if(user.role==='tutor'&&!(await hasModuleAccess(env.DB,user,moduleId,module.course_id)))return error('You can edit only modules assigned to your tutor account.',403);
+    await env.DB.prepare('UPDATE course_modules SET title=?,description=?,status=? WHERE id=?').bind(title,description,status,moduleId).run();
+    await writeAudit(env.DB,user.id,'lms_module_updated','course_module',moduleId);
+    return json({moduleId,saved:true});
+  }
+
+  if (action === 'create_module') {
+    const courseId = safeString(body.courseId, 80);
+    const title = safeString(body.title, 160);
+    const description = safeString(body.description, 4000);
+    const course = await env.DB.prepare('SELECT id,title,status FROM courses WHERE id = ?').bind(courseId).first();
+    if (!course || (course.status !== 'active' && !fullCourseRoles.includes(user.role)) || !(await hasCourseAccess(env.DB,user,courseId)) || title.length < 2) return error('Choose a course available to your account and enter a module title. Administrators may prepare modules before publishing a course.');
+    const status = body.status === 'published' ? 'published' : 'draft';
+    const id = uuid();
+    const order = Number.isSafeInteger(Number(body.sortOrder)) ? Math.max(1, Math.min(10000, Number(body.sortOrder))) : 1;
+    const requestedCode=safeString(body.moduleCode,24).toUpperCase();
+    const moduleCode=requestedCode||await generateModuleCode(env.DB,courseId,course.title);
+    if(await env.DB.prepare('SELECT id FROM course_modules WHERE module_code=?').bind(moduleCode).first())return error('That module code is already in use. Refresh the module list to get the next available code.',409);
+    if(await env.DB.prepare('SELECT id FROM course_modules WHERE course_id=? AND lower(title)=lower(?)').bind(courseId,title).first())return error('A module with this title already exists in the selected course.',409);
+    await env.DB.prepare('INSERT INTO course_modules (id, course_id, title, module_code, description, sort_order, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, courseId, title, moduleCode, description, order, status, user.id).run();
+    await writeAudit(env.DB, user.id, 'lms_module_created', 'course_module', id);
+    return json({ id, moduleCode, status }, 201);
+  }
+
+  if (action === 'create_lesson') {
+    const moduleId = safeString(body.moduleId, 80);
+    const title = safeString(body.title, 160);
+    const content = safeString(body.content, 12000);
+    const videoUrl = safeString(body.videoUrl, 500);
+    const resourceUrl = safeString(body.resourceUrl, 500);
+    const module = await env.DB.prepare("SELECT id,course_id FROM course_modules WHERE id = ? AND status != 'archived'").bind(moduleId).first();
+    if (!module || !(await hasModuleAccess(env.DB,user,moduleId,module.course_id)) || title.length < 2) return error('Choose a module assigned to your account and enter a lesson title.');
+    for (const value of [videoUrl, resourceUrl]) if (value && !/^https:\/\//i.test(value) && !/^\/api\/(?:download|media)\/[a-zA-Z0-9-]+$/.test(value)) return error('Lesson resources must use HTTPS or a saved Navstar document link.');
+    const status = body.status === 'published' ? 'published' : 'draft';
+    const minutes = Number.isSafeInteger(Number(body.estimatedMinutes)) ? Math.max(1, Math.min(1440, Number(body.estimatedMinutes))) : 15;
+    const id = uuid();
+    await env.DB.prepare('INSERT INTO course_lessons (id, module_id, title, content, video_url, resource_url, sort_order, estimated_minutes, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, moduleId, title, content, videoUrl || null, resourceUrl || null, Math.max(0, Number(body.sortOrder) || 0), minutes, status, user.id).run();
+    await writeAudit(env.DB, user.id, 'lms_lesson_created', 'course_lesson', id);
+    return json({ id, status }, 201);
+  }
+
+  if (action === 'create_assignment') {
+    const courseId = safeString(body.courseId, 80);
+    const moduleId = safeString(body.moduleId, 80) || null;
+    const title = safeString(body.title, 160);
+    const instructions = safeString(body.instructions, 6000);
+    const dueAt = safeString(body.dueAt, 40) || null;
+    const maxPoints = Number(body.maxPoints);
+    const course = await env.DB.prepare("SELECT id FROM courses WHERE id = ? AND status = 'active'").bind(courseId).first();
+    if (!course || !(await hasCourseAccess(env.DB,user,courseId)) || title.length < 2 || !Number.isSafeInteger(maxPoints) || maxPoints < 1 || maxPoints > 10000) return error('Enter a valid course, assignment title and maximum score.');
+    if(user.role==='tutor'&&(!moduleId||!(await hasModuleAccess(env.DB,user,moduleId,courseId))))return error('Tutors must attach assignments to a module allocated to them.',403);
+    if (moduleId) {
+      const module = await env.DB.prepare('SELECT id FROM course_modules WHERE id = ? AND course_id = ?').bind(moduleId, courseId).first();
+      if (!module || !(await hasModuleAccess(env.DB,user,moduleId,courseId))) return error('The selected module does not belong to this course or is not allocated to your account.');
+    }
+    if (dueAt && Number.isNaN(Date.parse(dueAt))) return error('Enter a valid assignment deadline.');
+    const status = body.status === 'published' ? 'published' : 'draft';
+    const assignmentType = body.assignmentType === 'project' ? 'project' : 'assignment';
+    const marksCategory = ['CAT','Practical','Final'].includes(String(body.marksCategory)) ? String(body.marksCategory) : 'CAT';
+    const categoryOutOf=Number(body.categoryOutOf??20);if(!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter a valid category maximum greater than zero.');
+    const id = uuid();
+    await env.DB.prepare('INSERT INTO course_assignments (id, course_id, module_id, assignment_type, marks_category, title, instructions, due_at, max_points, category_out_of, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, courseId, moduleId, assignmentType, marksCategory, title, instructions, dueAt, maxPoints, categoryOutOf, status, user.id).run();
+    await writeAudit(env.DB, user.id, assignmentType === 'project' ? 'lms_project_created' : 'lms_assignment_created', 'course_assignment', id);
+    return json({ id, status }, 201);
+  }
+
+  if (action === 'update_assignment') {
+    const assignmentId=safeString(body.assignmentId,80);
+    const title=safeString(body.title,160);
+    const instructions=safeString(body.instructions,6000);
+    const dueAt=safeString(body.dueAt,40)||null;
+    const maxPoints=Number(body.maxPoints);
+    const categoryOutOf=Number(body.categoryOutOf??20);
+    const marksCategory=['CAT','Practical','Final'].includes(String(body.marksCategory))?String(body.marksCategory):'CAT';
+    const status=['draft','published','archived'].includes(body.status)?body.status:'draft';
+    const existing=await env.DB.prepare('SELECT id,course_id,module_id FROM course_assignments WHERE id=?').bind(assignmentId).first();
+    if(!existing||title.length<2||!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!Number.isFinite(categoryOutOf)||categoryOutOf<=0||categoryOutOf>10000)return error('Enter valid assignment details and score limits.');
+    const courseId=safeString(body.courseId,80),moduleId=safeString(body.moduleId,80)||null;
+    const course=await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(courseId).first();
+    if(!course)return error('Choose a valid course for this assignment.');
+    if(!moduleId&&user.role==='tutor')return error('Tutors must keep assignments linked to an allocated module.',403);
+    if(moduleId){const module=await env.DB.prepare('SELECT id FROM course_modules WHERE id=? AND course_id=?').bind(moduleId,courseId).first();if(!module)return error('The selected module does not belong to the selected course.');}
+    if(user.role==='tutor'&&(!existing.module_id||!(await hasModuleAccess(env.DB,user,existing.module_id,existing.course_id))||!moduleId||!(await hasModuleAccess(env.DB,user,moduleId,courseId))))return error('Tutors can edit assignments only within modules allocated to them.',403);
+    if(dueAt&&Number.isNaN(Date.parse(dueAt)))return error('Enter a valid assignment deadline.');
+    await env.DB.prepare(`UPDATE course_assignments SET course_id=?,module_id=?,title=?,instructions=?,due_at=?,max_points=?,category_out_of=?,marks_category=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .bind(courseId,moduleId,title,instructions,dueAt,maxPoints,categoryOutOf,marksCategory,status,assignmentId).run();
+    await writeAudit(env.DB,user.id,'lms_assignment_updated','course_assignment',assignmentId);
+    return json({id:assignmentId,status,saved:true});
+  }
+
+  if (action === 'archive_assignment') {
+    const assignmentId=safeString(body.assignmentId,80);
+    const assignment=await env.DB.prepare('SELECT id,course_id,module_id FROM course_assignments WHERE id=?').bind(assignmentId).first();
+    if(!assignment||!(await hasCourseAccess(env.DB,user,assignment.course_id)))return error('Assignment not found or course access denied.',404);
+    if(user.role==='tutor'&&(!assignment.module_id||!(await hasModuleAccess(env.DB,user,assignment.module_id,assignment.course_id))))return error('Tutors can archive assignments only in modules allocated to them.',403);
+    await env.DB.prepare("UPDATE course_assignments SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(assignmentId).run();
+    await writeAudit(env.DB,user.id,'lms_assignment_archived','course_assignment',assignmentId);
+    return json({id:assignmentId,status:'archived',archived:true,message:'Assignment archived. Existing learner submissions and marks have been preserved.'});
+  }
+
+  if (action === 'mark_lesson') {
+    if (user.role !== 'student') return error('Only learner accounts can update lesson progress.', 403);
+    const lessonId = safeString(body.lessonId, 80);
+    const completed = body.completed === true;
+    const lesson = await env.DB.prepare(`
+      SELECT l.id, m.course_id
+      FROM course_lessons l JOIN course_modules m ON m.id = l.module_id
+      WHERE l.id = ? AND l.status = 'published' AND m.status = 'published'
+    `).bind(lessonId).first();
+    if (!lesson || !(await hasCourseAccess(env.DB, user, lesson.course_id))) return error('This lesson is not available to your account.', 403);
+    await env.DB.prepare(`
+      INSERT INTO course_lesson_progress (id, lesson_id, user_id, completed, completed_at, updated_at)
+      VALUES (?, ?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END, CURRENT_TIMESTAMP)
+      ON CONFLICT(lesson_id,user_id) DO UPDATE SET
+        completed = excluded.completed,
+        completed_at = excluded.completed_at,
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(uuid(), lessonId, user.id, completed ? 1 : 0, completed ? 1 : 0).run();
+    return json({ lessonId, completed });
+  }
+
+  if (action === 'submit_assignment') {
+    if (user.role !== 'student') return error('Only learner accounts can submit assignments.', 403);
+    const assignmentId = safeString(body.assignmentId, 80);
+    const responseText = safeString(body.responseText, 12000);
+    const attachmentUrl = safeString(body.attachmentUrl, 500);
+    if (!responseText && !attachmentUrl) return error('Write your answer or provide a resource link before submitting.');
+    if (attachmentUrl && !/^https:\/\//i.test(attachmentUrl)) return error('Attachment links must use HTTPS.');
+    const assignment = await env.DB.prepare("SELECT id, course_id, module_id FROM course_assignments WHERE id = ? AND status = 'published'").bind(assignmentId).first();
+    if (!assignment || !(await hasCourseAccess(env.DB, user, assignment.course_id))) return error('This assignment is not available to your account.', 403);
+    await env.DB.prepare(`
+      INSERT INTO course_assignment_submissions (id, assignment_id, user_id, response_text, attachment_url, status, approval_status, submitted_at)
+      VALUES (?, ?, ?, ?, ?, 'submitted', 'pending', CURRENT_TIMESTAMP)
+      ON CONFLICT(assignment_id,user_id) DO UPDATE SET
+        response_text = excluded.response_text,
+        attachment_url = excluded.attachment_url,
+        status = 'submitted',
+        points_awarded = NULL,
+        feedback = NULL,
+        graded_by = NULL,
+        graded_at = NULL,
+        approval_status = 'pending', approved_by = NULL, approved_at = NULL,
+        submitted_at = CURRENT_TIMESTAMP
+    `).bind(uuid(), assignmentId, user.id, responseText, attachmentUrl || null).run();
+    if(assignment.module_id)await syncModuleResult(env.DB,user.id,assignment.module_id,user.id);
+    return json({ assignmentId, status: 'submitted' }, 201);
+  }
+
+  if (action === 'bulk_grade_submissions') {
+    const rows = Array.isArray(body.rows) ? body.rows : [];
+    if (rows.length < 1 || rows.length > 100) return error('Upload between 1 and 100 marks rows.');
+    const prepared = [];
+    for (let index = 0; index < rows.length; index += 1) {
+      const submissionId = safeString(rows[index]?.submissionId, 80);
+      const points = Number(rows[index]?.pointsAwarded);
+      const feedback = safeString(rows[index]?.feedback, 4000);
+      const submission = await env.DB.prepare(`
+        SELECT s.id,s.approval_status,a.max_points,a.course_id,a.module_id
+        FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=?
+      `).bind(submissionId).first();
+      if (!submission || !(await hasCourseAccess(env.DB,user,submission.course_id)) || (user.role==='tutor'&&(!submission.module_id||!(await hasModuleAccess(env.DB,user,submission.module_id,submission.course_id))||submission.approval_status==='approved')) || !Number.isSafeInteger(points) || points < 0 || points > submission.max_points) {
+        return error(`Marks row ${index + 1} has an unknown submission, an approved mark, or a score outside the allowed range. Nothing was imported.`);
+      }
+      prepared.push({ submissionId, points, feedback });
+    }
+    const approvalStatus=user.role==='tutor'?'pending':'approved';
+    const statements = prepared.flatMap(row => [
+      env.DB.prepare("UPDATE course_assignment_submissions SET status='graded',points_awarded=?,feedback=?,graded_by=?,graded_at=CURRENT_TIMESTAMP,approval_status=?,approved_by=?,approved_at=CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?")
+        .bind(row.points,row.feedback,user.id,approvalStatus,approvalStatus==='approved'?user.id:null,approvalStatus,row.submissionId),
+      env.DB.prepare('INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES (?, ?, ?, ?, ?)')
+        .bind(uuid(), user.id, 'lms_submission_graded', 'course_assignment_submission', row.submissionId),
+    ]);
+    try { await env.DB.batch(statements); }
+    catch (cause) {
+      console.error('Navstar bulk marks import failed:', String(cause?.stack || cause));
+      return error('The marks import could not be saved. Existing marks were not changed. Check the template and try again.', 500);
+    }
+    if(approvalStatus==='approved')for(const row of prepared){const link=await env.DB.prepare(`SELECT s.user_id,a.module_id FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=?`).bind(row.submissionId).first();if(link?.module_id)await syncModuleResult(env.DB,link.user_id,link.module_id,user.id);}
+    return json({ imported: prepared.length, approvalStatus, message: approvalStatus==='approved'?`${prepared.length} marks saved and published successfully.`:`${prepared.length} tutor marks saved for administrator approval.` }, 200);
+  }
+
+  if(action==='approve_assignment_mark'){
+    const submissionId=safeString(body.submissionId,80);
+    const submission=await env.DB.prepare(`SELECT s.id,s.user_id,a.module_id,a.course_id FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=? AND s.points_awarded IS NOT NULL`).bind(submissionId).first();
+    if(!submission)return error('A tutor-marked assignment submission is required.',404);
+    await env.DB.prepare("UPDATE course_assignment_submissions SET status='graded',approval_status='approved',approved_by=?,approved_at=CURRENT_TIMESTAMP WHERE id=?").bind(user.id,submissionId).run();
+    await writeAudit(env.DB,user.id,'lms_submission_mark_approved','course_assignment_submission',submissionId);
+    if(submission.module_id)await syncModuleResult(env.DB,submission.user_id,submission.module_id,user.id);
+    return json({id:submissionId,approvalStatus:'approved',published:true});
+  }
+
+  if (action === 'grade_submission') {
+    const submissionId = safeString(body.submissionId, 80);
+    const points = Number(body.pointsAwarded);
+    const feedback = safeString(body.feedback, 4000);
+    const submission = await env.DB.prepare(`
+      SELECT s.id,s.approval_status,a.max_points,a.course_id,a.module_id
+      FROM course_assignment_submissions s JOIN course_assignments a ON a.id=s.assignment_id WHERE s.id=?
+    `).bind(submissionId).first();
+    if (!submission || !(await hasCourseAccess(env.DB,user,submission.course_id)) || (user.role==='tutor'&&(!submission.module_id||!(await hasModuleAccess(env.DB,user,submission.module_id,submission.course_id))||submission.approval_status==='approved')) || !Number.isSafeInteger(points) || points < 0 || points > submission.max_points) return error('Enter a valid score for an assigned module. Tutors cannot overwrite an administrator-approved mark.');
+    const approvalStatus=user.role==='tutor'?'pending':'approved';
+    await env.DB.prepare("UPDATE course_assignment_submissions SET status='graded',points_awarded=?,feedback=?,graded_by=?,graded_at=CURRENT_TIMESTAMP,approval_status=?,approved_by=?,approved_at=CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?")
+      .bind(points,feedback,user.id,approvalStatus,approvalStatus==='approved'?user.id:null,approvalStatus,submissionId).run();
+    await writeAudit(env.DB,user.id,'lms_submission_graded','course_assignment_submission',submissionId);
+    if(approvalStatus==='approved'&&submission.module_id)await syncModuleResult(env.DB,(await env.DB.prepare('SELECT user_id FROM course_assignment_submissions WHERE id=?').bind(submissionId).first())?.user_id,submission.module_id,user.id);
+    return json({id:submissionId,status:approvalStatus==='approved'?'graded':'pending_approval',approvalStatus,pointsAwarded:points});
+  }
+
+if (action === 'delete_module') {
+    const failureReference=uuid();
+    try {
+      const moduleId=safeString(body.moduleId,80);
+      if(!moduleId)return error('Select a module to delete.');
+      const module=await env.DB.prepare('SELECT id,course_id,title FROM course_modules WHERE id=?').bind(moduleId).first();
+      if(!module)return error('The selected module was not found.',404);
+
+      // Discover the actual deployed schema instead of assuming every linked table
+      // has a module_id column. This prevents one optional/older table from blocking
+      // the whole module workspace or leaving the module half-deleted.
+      const catalog=(await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()).results||[];
+      const tableNames=new Set(catalog.map(row=>String(row.name)));
+      const columnCache=new Map();
+      const columnsFor=async(table)=>{
+        if(!tableNames.has(table))return new Set();
+        if(!columnCache.has(table)){
+          const info=await env.DB.prepare('PRAGMA table_info("'+table.replace(/"/g,'""')+'")').all();
+          columnCache.set(table,new Set((info.results||[]).map(col=>String(col.name))));
+        }
+        return columnCache.get(table);
+      };
+      const statements=[];
+      const deletedRecords={};
+      const moduleOwned=['course_assignments','course_assessments','course_lessons','course_timetable','course_live_classes','student_module_results','student_module_manual_marks','student_module_registrations','module_tutor_assignments','base44_marks_conflicts'];
+      for(const table of moduleOwned){
+        const cols=await columnsFor(table);
+        if(!cols.has('module_id'))continue;
+        const row=await env.DB.prepare('SELECT COUNT(*) AS n FROM "'+table+'" WHERE module_id=?').bind(moduleId).first();
+        deletedRecords[table]=Number(row?.n||0);
+        if(Number(row?.n||0)>0)statements.push(env.DB.prepare('DELETE FROM "'+table+'" WHERE module_id=?').bind(moduleId));
+      }
+
+      // Remove dependent rows by their real foreign-key column, including exam
+      // questions/attempts, assignment submissions, lesson progress and attendance.
+      const childRelations=[
+        ['course_assignment_submissions','assignment_id','course_assignments'],
+        ['course_assessment_results','assessment_id','course_assessments'],
+        ['assessment_component_marks','assessment_id','course_assessments'],
+        ['exam_runtime_attempts','assessment_id','course_assessments'],
+        ['exam_attempt_questions','assessment_id','course_assessments'],
+        ['exam_attempt_answers','assessment_id','course_assessments'],
+        ['course_lesson_progress','lesson_id','course_lessons'],
+        ['course_attendance','timetable_id','course_timetable']
+      ];
+      for(const [child,foreignKey,parent] of childRelations){
+        const cols=await columnsFor(child),parentCols=await columnsFor(parent);
+        if(!cols.has(foreignKey)||!parentCols.has('module_id')||!tableNames.has(parent))continue;
+        const row=await env.DB.prepare('SELECT COUNT(*) AS n FROM "'+child+'" WHERE "'+foreignKey+'" IN (SELECT id FROM "'+parent+'" WHERE module_id=?)').bind(moduleId).first();
+        deletedRecords[child]=Number(row?.n||0);
+        if(Number(row?.n||0)>0)statements.push(env.DB.prepare('DELETE FROM "'+child+'" WHERE "'+foreignKey+'" IN (SELECT id FROM "'+parent+'" WHERE module_id=?)').bind(moduleId));
+      }
+
+      // Remove source-to-destination mappings for the deleted module and its linked
+      // results, assignments and examinations without touching the source archive.
+      if(tableNames.has('base44_student_import_map')){
+        const mapCols=await columnsFor('base44_student_import_map');
+        if(mapCols.has('entity_name')&&mapCols.has('destination_id')){
+          const mapTargets=[
+            ['CourseUnit','course_modules'],
+            ['StudentResult','student_module_results'],
+            ['Assignment','course_assignments'],
+            ['Exam','course_assessments'],
+            ['MarksConflict','base44_marks_conflicts']
+          ];
+          for(const [entity,table] of mapTargets){
+            const cols=await columnsFor(table);
+            if(!cols.has('id'))continue;
+            const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM base44_student_import_map WHERE entity_name=? AND destination_id IN (SELECT id FROM \""+table+"\" WHERE "+(cols.has('module_id')?"module_id=?":"id=?")+")").bind(entity,moduleId).first();
+            deletedRecords['importMap_'+entity]=Number(count?.n||0);
+            if(Number(count?.n||0)>0)statements.push(env.DB.prepare("DELETE FROM base44_student_import_map WHERE entity_name=? AND destination_id IN (SELECT id FROM \""+table+"\" WHERE "+(cols.has('module_id')?"module_id=?":"id=?")+")").bind(entity,moduleId));
+          }
+        }
+      }
+
+      // Parent deletes run after child deletes. FK cascades take care of any additional
+      // dependent tables not in the explicit compatibility list above.
+      for(const table of ['course_assignments','course_assessments','course_lessons','course_timetable','course_live_classes','student_module_results','student_module_manual_marks','student_module_registrations','module_tutor_assignments','base44_marks_conflicts']){
+        const cols=await columnsFor(table);
+        if(cols.has('module_id'))statements.push(env.DB.prepare('DELETE FROM "'+table+'" WHERE module_id=?').bind(moduleId));
+      }
+      statements.push(env.DB.prepare('DELETE FROM course_modules WHERE id=?').bind(moduleId));
+      statements.push(env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'lms_module_deleted_with_linked_data','course_module',JSON.stringify({moduleId,title:module.title,deletedRecords})));
+      await env.DB.batch(statements);
+      const deletedTotal=Object.values(deletedRecords).reduce((sum,value)=>sum+Number(value||0),0);
+      return json({moduleId,title:module.title,deleted:true,archived:false,deletedRecords,deletedTotal,message:'The module and all module-linked records were permanently deleted. Student accounts, enrolments, admission numbers and unrelated modules were preserved.'});
+    } catch(cause) {
+      console.error('Navstar module deletion failed',JSON.stringify({reference:failureReference,message:String(cause?.message||cause),stack:String(cause?.stack||'').slice(0,1800)}));
+      return json({error:'Module deletion failed. The database transaction was not completed; existing records were preserved.',reference:failureReference,detail:String(cause?.message||'Database operation failed.').slice(0,300)},500);
+    }
   }
 
   return error('Unknown learning action.');
