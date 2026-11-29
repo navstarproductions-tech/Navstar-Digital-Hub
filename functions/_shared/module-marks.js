@@ -58,6 +58,7 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
     assignmentMax[category] += Number(row.maximum || 0);
   }
 
+  const outs = categoryOuts(config, maxima);
   const manualCategories=new Set();
   for(const row of manualRows.results||[]){
     const category=String(row.category);if(!['CAT','Practical','Final'].includes(category))continue;
@@ -65,10 +66,9 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
     // The newest authorised mark wins: a later exam result supersedes an older manual
     // entry, while a later manual correction remains authoritative.
     if(latestExam&&row.updated_at&&String(latestExam)>String(row.updated_at))continue;
-    raw[category]=Number(row.points_awarded||0);maxima[category]=Number(row.max_points||0);manualCategories.add(category);
+    raw[category]=Number(row.points_awarded||0);maxima[category]=Number(outs[category]||row.max_points||0);manualCategories.add(category);
   }
 
-  const outs = categoryOuts(config, maxima);
   const categoryScore = {
     CAT: maxima.CAT > 0 ? raw.CAT / maxima.CAT * outs.CAT : 0,
     Practical: maxima.Practical > 0 ? raw.Practical / maxima.Practical * outs.Practical : 0,
