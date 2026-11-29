@@ -14,6 +14,28 @@ function callbackItems(callback) {
   return Array.isArray(items) ? Object.fromEntries(items.map((item) => [item.Name, item.Value])) : {};
 }
 
+async function completeEventTicketOrder(db,serviceRequestId,paid){
+ const service=await db.prepare('SELECT notes FROM service_requests WHERE id=?').bind(serviceRequestId).first();
+ let notes={};try{notes=JSON.parse(service?.notes||'{}')}catch{}
+ const orderId=safeString(notes.eventTicketOrderId,80);if(!orderId)return null;
+ const order=await db.prepare('SELECT id,event_id,ticket_type_id,quantity,status FROM institution_event_ticket_orders WHERE id=? AND service_request_id=?').bind(orderId,serviceRequestId).first();
+ if(!order)return null;
+ if(!paid){await db.prepare("UPDATE institution_event_ticket_orders SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(orderId).run();return orderId;}
+ const existing=await db.prepare('SELECT COUNT(*) AS count FROM institution_event_tickets WHERE order_id=?').bind(orderId).first();
+ if(Number(existing?.count||0)>=Number(order.quantity)){
+  await db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(orderId).run();return orderId;
+ }
+ const statements=[
+  db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','paid')").bind(orderId),
+  db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(order.quantity,order.ticket_type_id)
+ ];
+ for(let i=0;i<Number(order.quantity);i++){
+  const code='NAV-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+  statements.push(db.prepare("INSERT OR IGNORE INTO institution_event_tickets(id,order_id,event_id,ticket_type_id,ticket_code) VALUES(?,?,?,?,?)").bind(uuid(),orderId,order.event_id,order.ticket_type_id,code));
+ }
+ await db.batch(statements);return orderId;
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.DB || !env.DARAJA_CALLBACK_TOKEN) return error('Callback is not configured.', 503);
   const url = new URL(request.url);
@@ -27,7 +49,7 @@ export async function onRequestPost({ request, env }) {
   if (!checkoutId) return error('Invalid payment callback.');
   const payment = await env.DB.prepare('SELECT id, purpose, reference_id, display_reference, phone, amount, status FROM payments WHERE checkout_request_id = ?').bind(checkoutId).first();
   if (!payment) return error('Payment request not found.', 404);
-  if (payment.status === 'paid' || payment.status === 'failed') return json({ ResultCode: 0, ResultDesc: 'Callback already processed.' });
+  if (payment.status === 'paid' || payment.status === 'failed') { if(payment.status==='paid'&&payment.purpose==='service')await completeEventTicketOrder(env.DB,payment.reference_id,true); return json({ ResultCode: 0, ResultDesc: 'Callback already processed.' }); }
 
   const resultCode = Number(callback.ResultCode);
   const items = callbackItems(callback);
@@ -58,6 +80,7 @@ export async function onRequestPost({ request, env }) {
   } else if (payment.purpose === 'service') {
     await env.DB.prepare('UPDATE service_requests SET status = ? WHERE id = ?')
       .bind(paid ? 'paid' : 'failed', payment.reference_id).run();
+    await completeEventTicketOrder(env.DB,payment.reference_id,paid);
     if (paid) await env.DB.prepare("UPDATE parcels SET delivery_status='ready', updated_at=CURRENT_TIMESTAMP WHERE service_request_id=? AND delivery_status='awaiting_payment' AND amount <= (SELECT COALESCE(SUM(amount),0) FROM payments WHERE purpose='service' AND reference_id=? AND status='paid')")
       .bind(payment.reference_id, payment.reference_id).run();
   }
@@ -86,8 +109,9 @@ export async function onRequestPost({ request, env }) {
       enrollmentDetails = `\n\nAPPLICATION DETAILS\nApplicant: ${row.name}\nApplication reference: ${row.display_ref}\nCourse: ${row.course_title}\nIntake: ${row.preferred_intake || 'As confirmed by Admissions'}\nPublished course fee: KSh ${Number(row.course_fee).toLocaleString('en-KE')}\nTotal confirmed payments: KSh ${paidTotal.toLocaleString('en-KE')}\nOutstanding course balance: KSh ${balanceDue.toLocaleString('en-KE')}\nAdmissions status: ${row.status}`;
     }
   } else if (payment.purpose === 'service') {
-    const row = await env.DB.prepare('SELECT customer_name AS name, email, phone FROM service_requests WHERE id = ?').bind(payment.reference_id).first();
-    if (row) customer = row;
+    const ticketOrder = await env.DB.prepare('SELECT o.buyer_name AS name,o.buyer_email AS email,o.buyer_phone AS phone,o.quantity,o.total_amount,e.title AS event_title,t.name AS ticket_type FROM institution_event_ticket_orders o JOIN institution_posts e ON e.id=o.event_id JOIN institution_event_ticket_types t ON t.id=o.ticket_type_id WHERE o.service_request_id=?').bind(payment.reference_id).first();
+    if(ticketOrder){customer=ticketOrder;const tickets=await env.DB.prepare('SELECT ticket_code FROM institution_event_tickets WHERE order_id=(SELECT id FROM institution_event_ticket_orders WHERE service_request_id=?) ORDER BY created_at').bind(payment.reference_id).all();const codes=(tickets.results||[]).map(row=>row.ticket_code);enrollmentDetails='\\n\\nEVENT TICKETS\\nEvent: '+ticketOrder.event_title+'\\nTicket type: '+ticketOrder.ticket_type+'\\nQuantity: '+ticketOrder.quantity+'\\nTicket codes: '+(codes.join(', ')||'Processing');emailDetails=[{label:'Event',value:ticketOrder.event_title},{label:'Ticket type',value:ticketOrder.ticket_type},{label:'Tickets',value:String(ticketOrder.quantity)},{label:'Ticket codes',value:codes.join(', ')||'Processing'},{label:'Amount paid',value:'KSh '+Number(ticketOrder.total_amount).toLocaleString('en-KE')},{label:'M-Pesa receipt',value:receipt||'Pending'},{label:'Navstar receipt',value:internalReceipt||'Pending'}];}
+    else {const row = await env.DB.prepare('SELECT customer_name AS name, email, phone FROM service_requests WHERE id = ?').bind(payment.reference_id).first();if (row) customer = row;}
   } else if (payment.purpose === 'donation') {
     const row = await env.DB.prepare('SELECT phone FROM donations WHERE id = ?').bind(payment.reference_id).first();
     if (row) customer = { ...customer, phone: row.phone };
@@ -97,7 +121,7 @@ export async function onRequestPost({ request, env }) {
       ? `Thank you for your generous donation of KSh ${payment.amount} to Navstar Digital Hub. Your contribution has been received successfully. Navstar receipt: ${internalReceipt}. M-Pesa receipt: ${receipt}. Reference: ${payment.display_reference || payment.reference_id}. We sincerely appreciate your support.`
       : `Hello ${customer.name || 'Customer'}, your Navstar ${payment.purpose} payment of KSh ${payment.amount} is confirmed.${enrollmentDetails} Navstar receipt: ${internalReceipt}. M-Pesa receipt: ${receipt}. Reference: ${payment.display_reference || payment.reference_id}. Thank you.`
     : `Hello ${customer.name || 'Customer'}, your Navstar ${payment.purpose} payment was not completed. Reason: ${resultDescription}. Reference: ${payment.display_reference || payment.reference_id}. Please try again or contact Navstar support.`;
-  await sendCustomerNotice(env, { email: customer.email, phone: '', subject: paid ? 'Navstar M-Pesa payment confirmed — official fee statement' : 'Navstar payment not completed', message: customerMessage, details: paid && payment.purpose === 'enrollment' ? emailDetails : undefined });
+  await sendCustomerNotice(env, { email: customer.email, phone: '', subject: paid ? 'Navstar M-Pesa payment confirmed — official fee statement' : 'Navstar payment not completed', message: customerMessage, details: paid && emailDetails.length ? emailDetails : undefined });
   if (customer.phone) await sendCustomerNotice(env, { email: '', phone: customer.phone, subject: paid ? 'Navstar payment confirmed' : 'Navstar payment not completed', message: paid
     ? payment.purpose === 'donation'
       ? `Thank you for your generous donation of KSh ${payment.amount} to Navstar Digital Hub. We have received it successfully. Receipt: ${internalReceipt}; M-Pesa: ${receipt}; Reference: ${payment.display_reference || payment.reference_id}. Your support means a lot to us.`
