@@ -19,7 +19,7 @@ export async function onRequestGet({request,env}) {
   if(accessCode){const meeting=await env.DB.prepare("SELECT id,title FROM navstar_meetings WHERE is_public=1 AND lower(replace(meeting_code,'-',''))=? AND status NOT IN ('completed','cancelled')").bind(accessCode).first();if(!meeting)return error('No active public meeting matches that access code.',404);return json({meeting:{id:meeting.id,title:meeting.title,meetingUrl:new URL('/meet/'+encodeURIComponent(meeting.id),request.url).toString()}});}
   const publicMeetingId=safeString(url.searchParams.get('publicMeeting'),80);
   if(publicMeetingId){const meeting=await env.DB.prepare('SELECT id,title,description,is_public,host_name,host_role,host_email,theme,required_fields_json FROM navstar_meetings WHERE id=? AND is_public=1').bind(publicMeetingId).first();if(!meeting)return error('Public meeting not found.',404);return json({meeting:{id:meeting.id,title:meeting.title,description:meeting.description,isPublic:true,hostName:meeting.host_name,hostRole:meeting.host_role,theme:meeting.theme,requiredFields:JSON.parse(meeting.required_fields_json||'[]')}});}
-  if(url.searchParams.get('publicHost')==='1'){const host=await getPublicHost(request,env);return json({authenticated:Boolean(host),host:host?{name:host.name,email:host.email}:null});}
+  if(url.searchParams.get('publicHost')==='1'){const host=await getPublicHost(request,env);const meetings=host?(await env.DB.prepare('SELECT id,title,description,starts_at,ends_at,status,meeting_code,room_name,created_at FROM navstar_meetings WHERE public_host_id=? ORDER BY created_at DESC LIMIT 100').bind(host.id).all()).results||[]:[];return json({authenticated:Boolean(host),host:host?{name:host.name,email:host.email}:null,meetings});}
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
@@ -99,7 +99,9 @@ export async function onRequestPost({request,env}) {
     const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
     return json({created:true,meeting:{id,title,description,host_name:host.name,host_role:hostRole,host_email:host.email,is_public:1,theme,required_fields:requiredFields},meetingUrl,joinCode:meetingCode,hostKey,hostIdentity:'host-'+id},201);
   }
-  const user = await getSession(request,env);
+  const publicHost=await getPublicHost(request,env);
+  const sessionUser=await getSession(request,env);
+  const user=sessionUser|| (publicHost?{id:publicHost.id,name:publicHost.name,email:publicHost.email,role:'public_host'}:null);
   if (!user) return error('Sign in to manage meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
   if (action==='create') {
@@ -139,7 +141,8 @@ export async function onRequestPost({request,env}) {
   if(!meetingId)return error('Meeting ID is required.');
   const meeting=await env.DB.prepare('SELECT id,created_by,status FROM navstar_meetings WHERE id=?').bind(meetingId).first();
   if(!meeting)return error('Meeting not found.',404);
-  if(!(adminRoles.includes(user.role)||meeting.created_by===user.id))return error('Only the organiser or an administrator can manage this meeting.',403);
+  const publicMeetingOwner=Boolean(publicHost&&await env.DB.prepare('SELECT id FROM navstar_meetings WHERE id=? AND public_host_id=?').bind(meetingId,publicHost.id).first());
+  if(!(adminRoles.includes(user.role)||meeting.created_by===user.id||publicMeetingOwner))return error('Only the organiser or an administrator can manage this meeting.',403);
   if(action==='delete'){
     if(!adminRoles.includes(user.role))return error('Only administrators can permanently delete meetings.',403);
     await env.DB.prepare('DELETE FROM navstar_meetings WHERE id=?').bind(meetingId).run();
