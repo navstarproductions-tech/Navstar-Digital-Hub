@@ -58,7 +58,7 @@ export async function onRequestPost({request,env}) {
   if(action==='public_host_register'||action==='public_host_login'){
     if(await rateLimited(env.DB,request,'public-meeting-host-auth',{maximum:8,minutes:15}))return error('Too many attempts. Please wait and try again.',429);
     const name=safeString(body.name,80),email=safeString(body.email,180).toLowerCase(),password=safeString(body.password,128);
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<8)return error('Enter a valid email and a password with at least 8 characters.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return error('Enter a valid email and a password with at least 8 characters.');
     let host;
     if(action==='public_host_register'){
       if(name.length<2)return error('Enter your full name to create your host account.');
