@@ -237,6 +237,8 @@ async function handleQuestionPost({request,env}){
   }
 
   if(assessment.require_admin_approval){const approval=await env.DB.prepare('SELECT status FROM exam_attempt_approvals WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();if(approval?.status!=='approved')return error(approval?.status==='rejected'?'Your examination access was declined. Contact the administrator.':'Your examination attempt is awaiting administrator approval.',403);}
+  const alreadyMarked=await env.DB.prepare("SELECT id FROM course_assessment_results WHERE assessment_id=? AND user_id=? AND raw_points_awarded IS NOT NULL UNION SELECT id FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=? AND status='graded' LIMIT 1").bind(assessmentId,user.id,assessmentId,user.id).first();
+  if(alreadyMarked)return error('A mark has already been recorded for this examination. Your score is available in Results; another attempt is locked. Contact an administrator if an authorised correction or reopening is required.',409);
   const count=await env.DB.prepare('SELECT COUNT(*) AS n FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();
   if(Number(count?.n||0)>=Math.max(1,Number(assessment.max_attempts||1)))return error('You have used all permitted attempts.',409);
   let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}
