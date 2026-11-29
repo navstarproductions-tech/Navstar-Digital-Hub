@@ -73,7 +73,8 @@ export function MeetingRoomPage(){
   }catch(cause){roomRef.current?.disconnect();roomRef.current=null;setError(cause instanceof Error?cause.message:'Could not connect to the meeting.');}
   finally{setBusy(false);}
  };
- const enterFullscreen=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{setError('Fullscreen mode is unavailable in this browser.');}};\n const toggleMic=async()=>{try{const next=!micOn;await roomRef.current?.localParticipant.setMicrophoneEnabled(next);setMicOn(next);}catch{setError('Microphone permission or device is unavailable.');}};
+ const enterFullscreen=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{setError('Fullscreen mode is unavailable in this browser.');}};
+ const toggleMic=async()=>{try{const next=!micOn;await roomRef.current?.localParticipant.setMicrophoneEnabled(next);setMicOn(next);}catch{setError('Microphone permission or device is unavailable.');}};
  const toggleCamera=async()=>{try{const next=!cameraOn;await roomRef.current?.localParticipant.setCameraEnabled(next);setCameraOn(next);}catch{setError('Camera permission or device is unavailable.');}};
  const toggleShare=async()=>{try{const next=!sharing;await roomRef.current?.localParticipant.setScreenShareEnabled(next);setSharing(next);setRevision(v=>v+1);}catch{setError('Screen sharing could not start. Check browser permission.');}};
  const sendChat=async()=>{const text=chatDraft.trim();if(!text||!roomRef.current)return;try{await roomRef.current.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({text,name:roomRef.current.localParticipant.name||displayName})),{reliable:true,topic:'navstar-chat'});setChatMessages(items=>[...items,{name:'You',text,at:new Date().toLocaleTimeString()}]);setChatDraft('');}catch{setError('Your message could not be sent.');}};
