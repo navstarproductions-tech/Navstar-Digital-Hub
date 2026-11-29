@@ -60,7 +60,7 @@ async function getCentralMarksPolicy(db){
 function publishedMaximum(type,settings={}){
  const grading=settings.grading||settings||{},kind=String(type||'').toLowerCase();
  const key=({cat:'catOutOf',test:'catOutOf',practical:'practicalOutOf',exam:'finalOutOf'}[kind]||'finalOutOf');
- const fallback=({cat:30,test:30,practical:20,exam:50}[kind]||50);
+ const fallback=0;
  const snake=key.replace(/[A-Z]/g,m=>'_'+m.toLowerCase()),value=Number(grading[key]??grading[snake]);
  return Number.isFinite(value)&&value>0?value:fallback;
 }
@@ -91,6 +91,13 @@ export async function onRequestGet({request,env}){
   const schemaResponse=await requireAcademicSchema(env.DB);
   if(schemaResponse)return schemaResponse;
   await ensureModuleTutorAssignments(env.DB);
+  if(new URL(request.url).searchParams.get('action')==='grading-policy'){
+    if(!staffRoles.includes(user.role))return error('Only authorised staff can access grading settings.',403);
+    const policy=await getCentralMarksPolicy(env.DB);
+    const g=policy.grading||{};
+    const valid=[Number(g.catOutOf),Number(g.practicalOutOf),Number(g.finalOutOf)].every(v=>Number.isFinite(v)&&v>0)&&Number(g.catOutOf)+Number(g.practicalOutOf)+Number(g.finalOutOf)===100;
+    return json({gradingPolicy:g,configured:valid});
+  }
   if(!['student',...staffRoles].includes(user.role))return error('This account cannot access academic records.',403);
   const ids=await visibleCourseIds(env.DB,user);
   if(!ids.length){
@@ -233,12 +240,16 @@ export async function onRequestPost({request,env}){
   if(action==='save_manual_module_mark'){
     const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
     const moduleId=safeString(body.moduleId,80),studentId=safeString(body.studentId,80),category=safeString(body.category,30);
-    const points=Number(body.pointsAwarded),maximum=Number(body.maxPoints),feedback=safeString(body.feedback,2000);
+    const points=Number(body.pointsAwarded),submittedMaximum=Number(body.maxPoints),feedback=safeString(body.feedback,2000);
     if(!['CAT','Practical','Final'].includes(category))return error('Choose CAT, Practical or Final marks.',400);
     const module=await env.DB.prepare('SELECT id,course_id FROM course_modules WHERE id=? AND status!=\'archived\'').bind(moduleId).first();
     if(!module||!(await requireCourse(env.DB,user,module.course_id))||!(await hasModuleTeachingAccess(env.DB,user,moduleId,module.course_id)))return error('You are not assigned to this module.',403);
+    const policy=await getCentralMarksPolicy(env.DB),configuredMaximum=Number(policy.grading?.[category==='CAT'?'catOutOf':category==='Practical'?'practicalOutOf':'finalOutOf']);
+    if(!Number.isFinite(configuredMaximum)||configuredMaximum<=0||Number(policy.grading?.catOutOf)+Number(policy.grading?.practicalOutOf)+Number(policy.grading?.finalOutOf)!==100)return error('Central CAT, Practical and Final maxima are missing or invalid. Correct Admin Settings before saving marks.',409);
+    if(!Number.isFinite(submittedMaximum)||Math.abs(submittedMaximum-configuredMaximum)>0.000001)return error('The '+category+' maximum is '+configuredMaximum+' according to Admin Settings. Refresh Marks Hub and try again.',409);
+    const maximum=configuredMaximum;
     const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.role='student'").bind(studentId,module.course_id).first();
-    if(!enrolled||!Number.isFinite(points)||!Number.isFinite(maximum)||maximum<=0||points<0||points>maximum)return error('Select an enrolled student and enter a mark within the maximum.',400);
+    if(!enrolled||!Number.isFinite(points)||points<0||points>maximum)return error('Select an enrolled student and enter a mark between 0 and '+maximum+'.',400);
     await env.DB.prepare(`INSERT INTO student_module_manual_marks(id,user_id,course_id,module_id,category,points_awarded,max_points,feedback,marked_by)
       VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,module_id,category) DO UPDATE SET
       points_awarded=excluded.points_awarded,max_points=excluded.max_points,feedback=excluded.feedback,marked_by=excluded.marked_by,updated_at=CURRENT_TIMESTAMP`)
@@ -283,7 +294,7 @@ export async function onRequestPost({request,env}){
       if(!Number.isFinite(Number(body.rawPoints))||Math.abs(Number(body.rawPoints)-raw)>0.001)return error('The practical total does not match the five criterion scores.',409);
     }
     if(!enrolled||!Number.isFinite(raw)||raw<0||raw>rawMaximum)return error('Enter a valid mark for an enrolled student, within the assessment maximum.',409);
-    const policy=await getCentralMarksPolicy(env.DB);const targetMaximum=publishedMaximum(assessment.assessment_type,policy),published=scaledPoints(raw,rawMaximum,targetMaximum);
+    const policy=await getCentralMarksPolicy(env.DB);const targetMaximum=publishedMaximum(assessment.assessment_type,policy);if(!Number.isFinite(targetMaximum)||targetMaximum<=0)return error('The matching CAT, Practical or Final maximum is not configured in Admin Settings. Marks were not saved.',409);const published=scaledPoints(raw,rawMaximum,targetMaximum);
     const statements=[
       env.DB.prepare("INSERT INTO course_assessment_results(id,assessment_id,user_id,points_awarded,feedback,published_at,marked_by,raw_points_awarded,published_max_points,raw_max_points) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(assessment_id,user_id) DO UPDATE SET points_awarded=excluded.points_awarded,feedback=excluded.feedback,published_at=excluded.published_at,marked_by=excluded.marked_by,marked_at=CURRENT_TIMESTAMP,raw_points_awarded=excluded.raw_points_awarded,published_max_points=excluded.published_max_points,raw_max_points=excluded.raw_max_points").bind(uuid(),assessmentId,studentId,published,feedbackText,body.publish===false?null:new Date().toISOString(),user.id,raw,targetMaximum,rawMaximum)
     ];
