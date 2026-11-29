@@ -7,7 +7,7 @@ const admin=['admin','principal'];
 function categoryMaximum(type,settings={}){
  const grading=settings.grading||settings||{},kind=String(type||'').toLowerCase();
  const key=({cat:'catOutOf',test:'catOutOf',practical:'practicalOutOf',exam:'finalOutOf'}[kind]||'finalOutOf');
- const fallback=({cat:30,test:30,practical:20,exam:50}[kind]||50);
+ const fallback=0;
  const snake=key.replace(/[A-Z]/g,m=>'_'+m.toLowerCase()),value=Number(grading[key]??grading[snake]);
  return Number.isFinite(value)&&value>0?value:fallback;
 }
