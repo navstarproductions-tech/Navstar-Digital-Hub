@@ -48,20 +48,19 @@ export async function onRequestPost({request,env}) {
   const action=safeString(body.action,30)||'create';
   if(action==='public_create'){
     if(await rateLimited(env.DB,request,'public-meeting-create',{maximum:4,minutes:60}))return error('Too many public meetings have been created from this connection. Please try again later.',429);
-    const title=safeString(body.title,140),description=safeString(body.description,3000),hostName=safeString(body.hostName,80),hostRole=safeString(body.hostRole,60)||'Host';
+    const title=safeString(body.title,140),description=safeString(body.description,3000),hostName=safeString(body.hostName,80),hostEmail=safeString(body.hostEmail,180).toLowerCase(),hostRole=safeString(body.hostRole,60)||'Host';
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
-    if(title.length<3||hostName.length<2)return error('Enter a meeting title and your host name.');
+    if(title.length<3||hostName.length<2||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(hostEmail))return error('Enter your meeting title, full host name and a valid email address.');
     if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
     if(endsAt&&!datePattern.test(endsAt))return error('Enter a valid meeting end date and time.');
     if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))return error('Meeting end time must be later than its start time.');
-    const password=safeString(body.joinPassword,100).length>=8?safeString(body.joinPassword,100):randomPassword();
-    const hostKey=randomPassword()+randomPassword().slice(0,8),passwordHash=await hashPassword(password),hostHash=await hashPassword(hostKey);
+    const password=randomPassword()+randomPassword(),hostKey=randomPassword()+randomPassword().slice(0,8),passwordHash=await hashPassword(password),hostHash=await hashPassword(hostKey);
     const id=uuid(),roomName='navstar-public-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,52);
-    await env.DB.prepare(`INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme)
-      VALUES(?,?,?,?,?,?,'link',?,?,?,1,?,?,?,?,?)`)
-      .bind(id,title,description,roomName,startsAt||null,endsAt||null,passwordHash.salt,passwordHash.hash,'navstar-public-meeting-host',hostName,hostRole,hostHash.salt,hostHash.hash,theme).run();
+    await env.DB.prepare(`INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme,host_email,audience_type)
+      VALUES(?,?,?,?,?,?,'link',?,?,?,1,?,?,?,?,?,?, 'all')`)
+      .bind(id,title,description,roomName,startsAt||null,endsAt||null,passwordHash.salt,passwordHash.hash,'navstar-public-meeting-host',hostName,hostRole,hostHash.salt,hostHash.hash,theme,hostEmail).run();
     const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
-    return json({created:true,meeting:{id,title,description,host_name:hostName,host_role:hostRole,is_public:1,theme,status:'scheduled'},meetingUrl,joinPassword:password,hostKey,hostIdentity:'host-'+id},201);
+    return json({created:true,meeting:{id,title,description,host_name:hostName,host_role:hostRole,host_email:hostEmail,is_public:1,theme,status:'scheduled'},meetingUrl,hostKey,hostIdentity:'host-'+id},201);
   }
   const user = await getSession(request,env);
   if (!user) return error('Sign in to manage meetings.',401);
@@ -71,6 +70,10 @@ export async function onRequestPost({request,env}) {
     const title=safeString(body.title,140),description=safeString(body.description,3000);
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40);
     const accessType=body.accessType==='invite'?'invite':'link';
+    const audienceType=['course','module'].includes(body.audienceType)?body.audienceType:'all';
+    const audienceCourseId=safeString(body.audienceCourseId,100),audienceModuleId=safeString(body.audienceModuleId,100);
+    if(audienceType==='course'&&!audienceCourseId)return error('Select the course that should access this meeting.');
+    if(audienceType==='module'&&(!audienceCourseId||!audienceModuleId))return error('Select both the course and module for this meeting.');
     if (title.length<3) return error('Enter a meeting title of at least 3 characters.');
     if (startsAt&&!datePattern.test(startsAt)) return error('Enter a valid meeting start date and time.');
     if (endsAt&&!datePattern.test(endsAt)) return error('Enter a valid meeting end date and time.');
@@ -79,8 +82,8 @@ export async function onRequestPost({request,env}) {
     if(accessType==='invite'&&!inviteEmails.length)return error('Add at least one valid invitee email for an invitation-only meeting.');
     const suppliedPassword=safeString(body.joinPassword,100),password=suppliedPassword.length>=8?suppliedPassword:randomPassword();
     const passwordHash=await hashPassword(password),id=uuid(),roomName='navstar-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,60);
-    await env.DB.prepare('INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
-      .bind(id,title,description,roomName,startsAt||null,endsAt||null,accessType,passwordHash.salt,passwordHash.hash,user.id).run();
+    await env.DB.prepare('INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,audience_type,audience_course_id,audience_module_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id,title,description,roomName,startsAt||null,endsAt||null,accessType,passwordHash.salt,passwordHash.hash,user.id,audienceType,audienceCourseId||null,audienceModuleId||null).run();
     if(inviteEmails.length) await env.DB.batch(inviteEmails.map(email=>env.DB.prepare('INSERT OR IGNORE INTO navstar_meeting_invitations(id,meeting_id,email,invited_by) VALUES(?,?,?,?)').bind(uuid(),id,email,user.id)));
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'meeting_created','navstar_meeting',id).run().catch(()=>undefined);
     const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
@@ -100,6 +103,12 @@ export async function onRequestPost({request,env}) {
   const meeting=await env.DB.prepare('SELECT id,created_by,status FROM navstar_meetings WHERE id=?').bind(meetingId).first();
   if(!meeting)return error('Meeting not found.',404);
   if(!(adminRoles.includes(user.role)||meeting.created_by===user.id))return error('Only the organiser or an administrator can manage this meeting.',403);
+  if(action==='delete'){
+    if(!adminRoles.includes(user.role))return error('Only administrators can permanently delete meetings.',403);
+    await env.DB.prepare('DELETE FROM navstar_meetings WHERE id=?').bind(meetingId).run();
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'meeting_deleted','navstar_meeting',meetingId).run().catch(()=>undefined);
+    return json({deleted:true,meetingId});
+  }
   if(action==='end'||action==='cancel'){
     const status=action==='end'?'completed':'cancelled';
     await env.DB.prepare('UPDATE navstar_meetings SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,meetingId).run();
