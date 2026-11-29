@@ -114,15 +114,18 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||j===7,rowFont));
   y=yy;
  });
- const overallGrade=txt(summary.overallGrade||summary.grade||'I'),classification=txt(summary.classification||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>['I','MM'].includes(String(r.grade||'').toUpperCase())||r.result_status==='incomplete');
+ const calculatedMarks=results.map((r:any)=>r.percentage!=null?n(r.percentage):r.max_points!=null&&n(r.max_points)>0?n(r.total_points)/n(r.max_points)*100:null).filter((v:any)=>v!=null&&Number.isFinite(v));
+ const meanScore=summary.mean!=null?n(summary.mean):(calculatedMarks.length?calculatedMarks.reduce((a:number,b:number)=>a+b,0)/calculatedMarks.length:null);
+ const configuredBands=(Array.isArray(snap.grading)?snap.grading:[]).filter((g:any)=>g&&String(g.grade||'').toUpperCase()!=='I'&&Number.isFinite(Number(g.min))&&Number.isFinite(Number(g.max))&&Number(g.min)>=0&&Number(g.max)<=100&&Number(g.max)>=Number(g.min)).sort((a:any,b:any)=>Number(b.max)-Number(a.max));
+ const matchedBand=meanScore==null?null:configuredBands.find((g:any)=>meanScore>=Number(g.min)&&meanScore<=Number(g.max));
+ const overallGrade=txt(summary.overallGrade||summary.grade||matchedBand?.grade||'I'),classification=txt(summary.classification||matchedBand?.classification||matchedBand?.remarks||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>['I','MM'].includes(String(r.grade||'').toUpperCase())||r.result_status==='incomplete');
  if(!transcript){
  // Side-by-side summary and grading tables immediately follow the results.
- const bands=(Array.isArray(snap.grading)?snap.grading:[]).filter((g:any)=>g&&String(g.grade||'').toUpperCase()!=='I'&&Number.isFinite(Number(g.min))&&Number.isFinite(Number(g.max))&&Number(g.min)>=0&&Number(g.max)<=100&&Number(g.max)>=Number(g.min)).sort((a:any,b:any)=>Number(b.max)-Number(a.max));
- const gradeRows=bands.length?bands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
+ const gradeRows=configuredBands.length?configuredBands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
  y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=12,sRow=9.8;
  fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-10,7.2,true,'1 1 1');
  fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-10,7.2,true,'1 1 1');
- const summaryRows=[['Mean Score',summary.mean==null?'—':n(summary.mean).toFixed(1)],['Overall %',summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Fee Paid','KES '+n(summary.paid).toLocaleString('en-KE')],['Balance','KES '+n(summary.balance).toLocaleString('en-KE')]];
+ const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(1)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Fee Paid','KES '+n(summary.paid).toLocaleString('en-KE')],['Balance','KES '+n(summary.balance).toLocaleString('en-KE')]];
  summaryRows.forEach((r,i)=>{const yy=summaryTop-head-(i+1)*sRow;drawCell(summaryX,yy,112,sRow,r[0],false,true,6.1);drawCell(summaryX+112,yy,summaryW-112,sRow,r[1],false,false,6.1);});
  const gradeHeaderY=summaryTop-head-11;
  drawCell(gradeX,gradeHeaderY,43,11,'GRADE',true,true,5.5);drawCell(gradeX+43,gradeHeaderY,174,11,'CLASSIFICATION',true,true,5.5);drawCell(gradeX+217,gradeHeaderY,gradeW-217,11,'RANGE',true,true,5.5);
@@ -170,7 +173,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   text(name+' — '+txt(course.title||report.course_title||'Course'),36,726,12,true);
   text('Adm: '+txt(student.admissionNumber||student.admission_number||'—')+'  |  Ref: '+ref+'  |  Generated: '+generated,36,706,7.3);
   fill(36,692,540,1,'0.82 0.84 0.87');
-  const kpis=[['Overall Percentage',summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%']];
+  const kpis=[['Overall Percentage',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%']];
   kpis.forEach((item,i)=>{const x=36+(i%2)*276,yy=610-Math.floor(i/2)*72;fill(x,yy,264,58,i%2?'0.95 0.97 0.99':'0.96 0.97 0.98');stroke(x,yy,264,58);text(item[0],x+12,yy+39,7.2,true,'0.28 0.35 0.44');text(item[1],x+12,yy+15,12,true,'0.10 0.22 0.38');});
   y=452;
   const outstanding=results.filter((r:any)=>!r.grade||['I','MM'].includes(String(r.grade).toUpperCase())||r.result_status==='incomplete');
