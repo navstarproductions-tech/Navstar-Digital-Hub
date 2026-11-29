@@ -31,7 +31,7 @@ function pdfBlob(report:Report,options:Options,stamp:any={}){
   const pos=String(stamp.stampPosition||'Bottom right'),sx=pos.includes('left')?48:pos.includes('centre')?306-sw/2:564-sw,sy=pos.startsWith('Top')?670:78;
   lines.push(ink+' RG '+ink+' rg 1.8 w');
   if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;lines.push(`${cx-rx} ${cy} m ${cx-rx} ${cy+k*ry} ${cx-k*rx} ${cy+ry} ${cx} ${cy+ry} c ${cx+k*rx} ${cy+ry} ${cx+rx} ${cy+k*ry} ${cx+rx} ${cy} c ${cx+rx} ${cy-k*ry} ${cx+k*rx} ${cy-ry} ${cx} ${cy-ry} c ${cx-k*rx} ${cy-ry} ${cx-rx} ${cy-k*ry} ${cx-rx} ${cy} c S`);}else lines.push(`${sx} ${sy} ${sw} ${sh} re S ${sx+3} ${sy+3} ${sw-6} ${sh-6} re S`);
-  const stampText=(v:string,yy:number,size=7)=>{const value=txt(v).toUpperCase();text(value.slice(0,42),sx+sw/2,yy,size,true,ink);};
+  const stampText=(v:string,yy:number,size=7)=>{const value=txt(v).toUpperCase().slice(0,42),fit=Math.min(size,(sw*.86)/Math.max(1,value.length*.52));text(value,sx+sw*.07,yy,fit,true,ink);};
   stampText(stamp.office_line||'THE OFFICE OF FINANCE',sy+sh-12,6.5);stampText(stamp.institution_name||'NAVSTAR DIGITAL HUB',sy+sh-25,8);
   stampText(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)',sy+sh-37,5.8);
   stampText(stamp.status_word||'VERIFIED',sy+sh-49,7);stampText(new Date().toLocaleDateString('en-KE'),sy+7,5.8);
