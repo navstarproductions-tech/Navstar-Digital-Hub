@@ -48,7 +48,7 @@ async function loadPassportJpeg(url?:string|null):Promise<{hex:string;width:numb
 async function pdfBlob(report:Report,options:Options,stamp:any={}){
  let snap:any={};try{const raw=report.snapshot_json??report.snapshot;snap=typeof raw==='string'?JSON.parse(raw):raw||{};}catch{}
  const student=snap.student||{},course=snap.course||{},modules=Array.isArray(snap.modules)?snap.modules:[],savedResults=Array.isArray(snap.results)?snap.results:[],results=savedResults.length?savedResults:modules.map((m:any)=>({...m,cat_score:null,practical_score:null,exam_score:null,total_points:null,max_points:null,percentage:null,grade:'MM',remarks:'No published marks recorded',result_status:'incomplete'})),summary=snap.summary||{},attendance=snap.attendance||{},completionRequirements=snap.completionRequirements||{},transcript=options.documentType==='transcript',adminCopy=options.adminCopy===true,name=txt(student.name||report.student_name||'Student'),ref=txt(report.report_card_no||'LIVE');
- const pages:string[][]=[];let lines:string[]=[];let y=0;
+ const pages:string[][]=[];let lines:string[]=[];let footerCommands:string[]=[];let y=0;
  const text=(s:string,x:number,yy:number,size=8,bold=false,color='0.12 0.20 0.31')=>lines.push('BT /'+(bold?'B':'R')+' '+size+' Tf '+color+' rg '+x.toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfText(s)+') Tj ET');
  const centered=(s:string,cx:number,yy:number,size=8,bold=false,color='0.12 0.20 0.31')=>{const value=txt(s),approx=value.length*size*(bold?.53:.48);text(value,cx-approx/2,yy,size,bold,color);};
  const fill=(x:number,yy:number,w:number,h:number,c:string)=>lines.push(c+' rg '+x+' '+yy+' '+w+' '+h+' re f');
@@ -224,7 +224,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   stampCommands.push(ink+' RG 0.7 w '+lineStart.toFixed(2)+' '+signY.toFixed(2)+' m '+lineEnd.toFixed(2)+' '+signY.toFixed(2)+' l S');
   if(stampSignature)stampCommands.push('q '+(sw*.34)+' 0 0 '+(sh*.13)+' '+(sx+sw*.33)+' '+(sy+sh*.015)+' cm /Signature Do Q');
  }
- footer();pages.push(lines);
+ const footerStart=lines.length;footer();footerCommands=lines.splice(footerStart);pages.push(lines);
  if(adminCopy){
   // Page two is a separate admin-only continuation: no letterhead, QR, logo, watermark or stamp.
   start(true);text('ADMIN COPY — INTERNAL USE ONLY (NOT ISSUED TO STUDENTS)',36,752,11,true,'0.65 0.08 0.08');
@@ -251,16 +251,28 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  if(signature)signatureId=obj('<< /Type /XObject /Subtype /Image /Width '+signature.width+' /Height '+signature.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+(signature.hex.length+1)+' >>\nstream\n'+signature.hex+'>\nendstream');
  pages.forEach((p,i)=>{
   let stream=p.join('\n');
-  if(i===0&&logo){const box=66,lx=40,ly=706;stream='q /GS1 gs 520 0 0 520 46 136 cm /Logo Do Q\nq /GS1 gs BT /B 34 Tf 0.78 0.82 0.86 rg 0.20 Tc 105 430 Td (VALIDATED RESULTS) Tj ET Q\n'+stream+'\nq '+box+' 0 0 '+box+' '+lx+' '+ly+' cm /Logo Do Q\n';}
-  if(i===0&&qr){stream+='\n1 1 1 rg 508 704 70 70 re f\n0.82 0.86 0.91 RG 0.45 w 508 704 70 70 re S\nq 66 0 0 66 510 706 cm /Qr Do Q\n';}
-  if(i===0&&qr)stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 698 Td (SCAN TO VERIFY) Tj ET\n';
-  if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q\n';}
-  if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
-  // Keep the established vertical anchors: the letterhead remains in the upper page area,
-  // while the footer and seal stay attached to the bottom edge. Only fit the 612 pt layout
-  // horizontally to A4 width; do not scale or translate the y-axis (which made both bars float).
-  const a4WidthScale=595.276/612;
-  stream='q '+a4WidthScale.toFixed(6)+' 0 0 1 0 0 cm\n'+stream+'\nQ';
+  // A4 is 49.89 pt taller than the former Letter canvas. Move the report content
+  // upward as one layout so the letterhead touches the top margin and all internal
+  // spacing remains unchanged. Draw the footer and official seal separately so they
+  // remain anchored to the physical bottom edge.
+  const a4WidthScale=595.276/612,a4TopOffset=841.89-792;
+  stream='q '+a4WidthScale.toFixed(6)+' 0 0 1 0 0 cm\nq 1 0 0 1 0 '+a4TopOffset.toFixed(3)+' cm\n'+stream+'\nQ';
+  if(i===0&&logo){
+   stream+='\nq /GS1 gs 520 0 0 520 46 '+(136+a4TopOffset/2).toFixed(2)+' cm /Logo Do Q';
+   stream+='\nq /GS1 gs BT /B 34 Tf 0.78 0.82 0.86 rg 0.20 Tc 105 '+(430+a4TopOffset/2).toFixed(2)+' Td (VALIDATED RESULTS) Tj ET Q';
+   stream+='\nq 66 0 0 66 40 '+(706+a4TopOffset).toFixed(2)+' cm /Logo Do Q';
+  }
+  if(i===0&&qr){
+   stream+='\n1 1 1 rg 508 '+(704+a4TopOffset).toFixed(2)+' 70 70 re f';
+   stream+='\n0.82 0.86 0.91 RG 0.45 w 508 '+(704+a4TopOffset).toFixed(2)+' 70 70 re S';
+   stream+='\nq 66 0 0 66 510 '+(706+a4TopOffset).toFixed(2)+' cm /Qr Do Q';
+   stream+='\nBT /B 5.1 Tf 1 1 1 rg 520 '+(698+a4TopOffset).toFixed(2)+' Td (SCAN TO VERIFY) Tj ET';
+  }
+  if(i===0&&passport){const boxX=photoX+1,boxY=photoY+1+a4TopOffset,boxW=photoW-2,boxH=photoH-2;stream+='\nq '+boxX+' '+boxY+' '+boxW+' '+boxH+' re W n '+boxW+' 0 0 '+boxH+' '+boxX+' '+boxY+' cm /Passport Do Q';}
+  // Close the horizontal A4 fit transform before adding bottom-anchored items.
+  stream+='\nQ';
+  if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n');
+  if(i===0&&footerCommands.length)stream+='\n'+footerCommands.join('\n');
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
  });
  objs[catalog-1]='<< /Type /Catalog /Pages '+pageTree+' 0 R >>';objs[pageTree-1]='<< /Type /Pages /Kids ['+pageIds.map(i=>i+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
