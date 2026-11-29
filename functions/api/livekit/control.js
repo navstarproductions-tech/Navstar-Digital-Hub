@@ -45,12 +45,12 @@ export async function onRequestPost({request,env}){
   const identity=safeString(body.identity,100);
   if(!identity)return error('Participant identity is required.');
   if(action==='remove')await lk(env,meeting.room_name,'RemoveParticipant',{room:meeting.room_name,identity});
-  else if(action==='mute'||action==='unmute'){
+  else if(action==='mute'||action==='unmute'||action==='video_off'){
    const listed=await lk(env,meeting.room_name,'ListParticipants',{room:meeting.room_name});
    const person=(listed.participants||[]).find(p=>p.identity===identity);
    if(!person)return error('Participant is no longer in the meeting.',404);
-   const audio=(person.tracks||[]).filter(t=>t.type==='AUDIO'||t.type===0);
-   for(const track of audio)await lk(env,meeting.room_name,'MutePublishedTrack',{room:meeting.room_name,identity,track_sid:track.sid,muted:action==='mute'});
+   const tracks=(person.tracks||[]).filter(t=>action==='video_off'?(t.type==='VIDEO'||t.type===1):(t.type==='AUDIO'||t.type===0));
+   for(const track of tracks)await lk(env,meeting.room_name,'MutePublishedTrack',{room:meeting.room_name,identity,track_sid:track.sid,muted:action==='mute'||action==='video_off'});
   }else return error('Unsupported host control.');
   return json({updated:true,action,identity});
  }catch(cause){return error(cause instanceof Error?cause.message:'LiveKit host control failed.',502);}
