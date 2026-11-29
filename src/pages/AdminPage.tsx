@@ -1420,7 +1420,7 @@ export function AdminPage() {
           {active === 'learning' && selectedSubtab !== 'Tests & Exams' && (selectedSubtab === 'Teaching Staff' ? <TutorSpecialisationWorkspace courses={courses} mode="profiles"/> : selectedSubtab === 'Auto-Assign Modules' ? <TutorSpecialisationWorkspace courses={courses} mode="autoassign"/> : ['Module Codes','Auto-Generate Module Codes'].includes(selectedSubtab) ? <CourseCodeManagementWorkspace mode="modules"/> : <LearningAdminSubtab subtab={selectedSubtab || 'View Modules'} courses={courses}/>)}
 
           {active === 'attendance' && <AcademicAttendanceWorkspace subtab={selectedSubtab || 'Attendance Register'}/>}
-          {active === 'scholarships' && <ScholarshipManagementWorkspace courses={courses}/ >}
+          {active === 'scholarships' && <ScholarshipManagementWorkspace courses={courses} subtab={selectedSubtab || 'Scholarship Register'}/ >}
           {active === 'certificates' && <CertificateAdminTabs selectedTab={selectedSubtab || 'Dashboard'} />}
           {active === 'online-forms' && <OnlineFormsWorkspace subtab={selectedSubtab || 'Form Builder'}/>}
           {active === 'news-updates' && <InstitutionContentWorkspace type="news"/>}
