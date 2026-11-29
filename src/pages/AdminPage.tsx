@@ -158,7 +158,7 @@ const sectionSubtabs: Record<Section, AdminSubtab[]> = {
   'student-projects': makeTabs(['All Projects','Submit Project','Review & Approve Projects','Project Showcase'],'student-projects'),
   scholarships: makeTabs(['Scholarship Register','Discount Applications','Approve Discounts','Award History'],'scholarships'),
   certificates: makeTabs(['Dashboard','Merit List — Promote to Complete','Graduation List — Complete → Graduate','Graduate Serial Processing','Certificate Management','Document Access Control','Certificate Templates','Academic Documents','Student Records','Examination Records','QR Auth Center','Digital Signatures','Reports & Analytics','Audit Logs','Certificate Settings'],'certificates'),
-  alumni: makeTabs(['Alumni Directory','Graduate Records','Alumni Updates','Alumni Events'],'alumni'),
+  alumni: makeTabs(['Alumni Directory','Graduate Records','Graduate Documents','Alumni Updates','Alumni Events'],'alumni'),
   'report-cards': [],
   'auto-reports': makeTabs(['Document Generator','Report Templates','Bulk Generate','Generated Documents'],'auto-reports'),
   'student-status': [],
@@ -1432,7 +1432,7 @@ export function AdminPage() {
           </section>}
           {(active === 'online-classes' || active === 'eclass-meetings') && <LiveClassesWorkspace/>}
           {active === 'support-tickets' && <SupportTicketsWorkspace/>}
-          {active === 'alumni' && <AlumniWorkspace/>}
+          {active === 'alumni' && <AlumniWorkspace selectedTab={selectedSubtab || 'Alumni Directory'}/ >}
           {active === 'student-projects' && <StudentProjectsWorkspace/>}
           {active === 'maintenance' && <MaintenanceWorkspace onOpenSettings={()=>{setSettingsTab('complete');setActive('settings');setExpandedSection('settings');setSelectedSubtab('Maintenance Mode');}}/>}
           {active === 'auto-reports' && <AdminReportsWorkspace/>}
