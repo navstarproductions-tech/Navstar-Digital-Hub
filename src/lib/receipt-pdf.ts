@@ -21,7 +21,7 @@ function addLogo(d:PdfDoc,logo:string|null,x:number,y:number,w:number,h:number){
 function addLogoWatermark(d:PdfDoc,logo:string|null,C:PdfCtor){
  if(!logo)return;
  try{
-  const state=(C as any).GState;
+  const state=(d as any).GState;
   if(state&&(d as any).setGState&&(d as any).saveGraphicsState){
    (d as any).saveGraphicsState();(d as any).setGState(new state({opacity:0.065}));
    addLogo(d,logo,58,105,148,148);
