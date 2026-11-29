@@ -85,6 +85,15 @@ export async function onRequestPost({request,env}) {
     const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
     return json({created:true,meeting:{id,title,description,room_name:roomName,starts_at:startsAt||null,ends_at:endsAt||null,status:'scheduled',access_type:accessType,organiser_name:user.name,is_organiser:1},meetingUrl,joinPassword:password,passwordGenerated:suppliedPassword.length<8,invitedCount:inviteEmails.length},201);
   }
+  if(action==='set_role_permission'){
+    if(!adminRoles.includes(user.role))return error('Only administrators can change meeting role permissions.',403);
+    const role=safeString(body.role,60);
+    if(!role||typeof body.canCreate!=='boolean'||typeof body.canJoin!=='boolean')return error('Choose a role and valid create/join permissions.');
+    await env.DB.prepare(`INSERT INTO navstar_meeting_role_permissions(role,can_create,can_join,updated_by,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(role) DO UPDATE SET can_create=excluded.can_create,can_join=excluded.can_join,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP`).bind(role,body.canCreate?1:0,body.canJoin?1:0,user.id).run();
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'meeting_role_permission_updated','meeting_role',role).run().catch(()=>undefined);
+    return json({updated:true,role,canCreate:body.canCreate,canJoin:body.canJoin});
+  }
   const meetingId=safeString(body.meetingId,80);
   if(!meetingId)return error('Meeting ID is required.');
   const meeting=await env.DB.prepare('SELECT id,created_by,status FROM navstar_meetings WHERE id=?').bind(meetingId).first();
