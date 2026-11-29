@@ -198,8 +198,9 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await readJson(request, 262144); } catch { return error('Invalid request body.'); }
   const requestReference=uuid();
+  let action='unknown';
   try {
-  const action = safeString(body.action, 40);
+  action = safeString(body.action, 40) || 'unknown';
 
   if (['create_module','bulk_create_modules','bulk_create_modules_multi'].includes(action)) {
     const access=await requireRole(request,env,['admin','principal']);
@@ -640,5 +641,5 @@ if (action === 'delete_module') {
   }
 
   return error('Unknown learning action.');
-  } catch(cause) { console.error('Navstar learning API failed',JSON.stringify({reference:requestReference,message:String(cause?.message||cause),stack:String(cause?.stack||'').slice(0,1800)})); return json({error:'The service could not save this change. Existing records have not been deleted.',reference:requestReference,detail:String(cause?.message||'Database operation failed.').slice(0,300)},500); }
+  } catch(cause) { const detail=String(cause?.message||'Database operation failed.').slice(0,300); console.error('Navstar learning API failed',JSON.stringify({reference:requestReference,action,message:detail,stack:String(cause?.stack||'').slice(0,1800)})); return json({error:'The service could not save this change. Existing records have not been deleted.',reference:requestReference,action,detail},500); }
 }
