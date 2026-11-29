@@ -11,6 +11,12 @@ type AuditRecord = { id: string; action: string; entity_type: string; entity_id:
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
 const title = 'text-lg font-extrabold text-slate-950';
 const muted = 'text-sm text-slate-500';
+const graduationRequirementOptions = [
+  {key:'accepted_enrolment',label:'Accepted enrolment for this course',locked:true},
+  {key:'published_module_results',label:'All module results published'},
+  {key:'fees_cleared',label:'All course fees fully paid'},
+  {key:'published_report_card',label:'Published report card available'}
+];
 
 const tabs = [
   'Dashboard','Merit List — Promote to Complete','Graduation List — Complete → Graduate',
@@ -29,6 +35,7 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [filter,setFilter] = useState('');
+  const [newRequirementKey,setNewRequirementKey] = useState('published_module_results');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -74,6 +81,15 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
     } catch(e) { setError(e instanceof Error?e.message:'Certificate settings could not be saved.'); }
     finally { setBusy(''); }
   };
+
+  const graduationRequirements = Array.isArray(settings.graduationRequirements) ? settings.graduationRequirements : graduationRequirementOptions;
+  const addGraduationRequirement = () => {
+    const option = graduationRequirementOptions.find(item=>item.key===newRequirementKey);
+    if (!option || graduationRequirements.some((item:any)=>item.key===option.key)) return;
+    setSettings((current:any)=>({...current,graduationRequirements:[...(Array.isArray(current.graduationRequirements)?current.graduationRequirements:[]),{...option,enabled:true}]}));
+  };
+  const updateGraduationRequirement = (key:string,enabled:boolean) => setSettings((current:any)=>({...current,graduationRequirements:(Array.isArray(current.graduationRequirements)?current.graduationRequirements:graduationRequirementOptions).map((item:any)=>item.key===key?{...item,enabled}:item)}));
+  const removeGraduationRequirement = (key:string) => setSettings((current:any)=>({...current,graduationRequirements:(Array.isArray(current.graduationRequirements)?current.graduationRequirements:graduationRequirementOptions).filter((item:any)=>item.key!==key||item.locked)}));
 
   const visibleGraduates = useMemo(()=>academic.graduation.filter(r=>[r.student_name,r.course_title,r.status].join(' ').toLowerCase().includes(filter.toLowerCase())),[academic.graduation,filter]);
   const eligible = academic.graduation.filter(r=>r.status==='eligible');
@@ -164,6 +180,7 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
 
     {selectedTab==='Certificate Settings'&&<>
       <Header heading="Certificate Settings" description="Control default certificate presentation and which official details appear on newly printed documents. Design artwork and wording remain in Certificate Templates."/>
+      <div className={panel}><h3 className="font-bold">Completion & graduation requirements</h3><p className={muted+' mt-1'}>These active checks are enforced before a student can be moved to Complete and again before a certificate can be issued. You can enable, disable, add or remove optional checks.</p><div className="mt-4 space-y-3">{graduationRequirements.map((item:any)=><div key={item.key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><label className="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={item.key==='accepted_enrolment'||item.enabled!==false} disabled={item.key==='accepted_enrolment'||!!item.locked} onChange={e=>updateGraduationRequirement(item.key,e.target.checked)} className="h-4 w-4 accent-blue-800"/><span>{item.label}</span></label>{item.key==='accepted_enrolment'?<span className="text-xs font-bold text-slate-500">Always required</span>:<Button size="sm" variant="outline" onClick={()=>removeGraduationRequirement(item.key)}>Remove</Button>}</div>)}</div><div className="mt-4 flex flex-wrap gap-2"><select value={newRequirementKey} onChange={e=>setNewRequirementKey(e.target.value)} className="h-10 min-w-[240px] flex-1 rounded-lg border bg-white px-3 text-sm">{graduationRequirementOptions.filter(option=>!graduationRequirements.some((item:any)=>item.key===option.key)).map(option=><option key={option.key} value={option.key}>{option.label}</option>)}</select><Button size="sm" variant="outline" disabled={!graduationRequirementOptions.some(option=>!graduationRequirements.some((item:any)=>item.key===option.key))} onClick={addGraduationRequirement}>Add requirement</Button></div></div>
       <div className={panel}><div className="grid gap-4 sm:grid-cols-2"><label className="space-y-1 text-sm font-semibold">Default page orientation<select value={settings.orientation||'landscape'} onChange={e=>setSettings(s=>({...s,orientation:e.target.value}))} className="h-10 w-full rounded-lg border bg-white px-3"><option value="landscape">A4 Landscape</option><option value="portrait">A4 Portrait</option></select></label><div className="space-y-3">{[['showLogo','Show institution logo'],['showSeal','Show official seal'],['showCertificateNumber','Show permanent serial number'],['showVerificationUrl','Show public verification URL'],['showIssueDate','Show issue date'],['showStudentId','Show student ID']].map(([key,label])=><label key={String(key)} className="flex items-center justify-between gap-3 text-sm"><span>{label}</span><input type="checkbox" checked={settings[String(key)]!==false} onChange={e=>setSettings(s=>({...s,[String(key)]:e.target.checked}))} className="h-4 w-4 accent-blue-800"/></label>)}</div></div><Button className="mt-5" disabled={busy==='settings'} onClick={()=>void saveSettings()}>{busy==='settings'?'Saving…':'Save certificate settings'}</Button></div>
     </>}
     {loading&&<p className="text-xs text-slate-500">Loading live certificate and academic records…</p>}
