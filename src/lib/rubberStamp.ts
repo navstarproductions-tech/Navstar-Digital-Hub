@@ -21,12 +21,12 @@ const DEFAULT:Required<Pick<NavstarStampDesign,'shape'|'office_line'|'institutio
 };
 const SCHEMES:Record<string,string>={'Royal Blue':'#1e3a8a','Emerald Green':'#047857',Gold:'#b08a12','Brand Primary':'#1e3a8a'};
 function rgb(hex:string):[number,number,number]{let h=String(hex||'').replace('#','').trim();if(h.length===3)h=h.split('').map(x=>x+x).join('');if(!/^[0-9a-f]{6}$/i.test(h))h='1e3a8a';return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
-export type StampOffice='finance'|'academic'|'examinations'|'admissions'|'general';
+export type StampOffice='finance'|'admin'|'principal'|'academic'|'exams'|'examinations'|'admissions'|'general';
 export async function fetchStampDesign(office:StampOffice='general'):Promise<NavstarStampDesign>{
   let saved:NavstarStampDesign={};
   try{const r=await fetch('/api/public-stamp',{cache:'no-store'});if(r.ok){const data=await r.json();saved=data.stamp||{};}}catch{}
-  const key=({finance:'office_line_finance',academic:'office_line_academic',examinations:'office_line_examinations',admissions:'office_line_admissions',general:'office_line_general'} as const)[office];
-  const officeDefaults:Record<StampOffice,string>={finance:'THE OFFICE OF FINANCE',academic:'THE OFFICE OF ACADEMIC AFFAIRS',examinations:'THE OFFICE OF EXAMINATIONS',admissions:'THE OFFICE OF ADMISSIONS',general:'THE OFFICE OF ADMINISTRATION'};
+  const key=({finance:'office_line_finance',admin:'office_line_admin',principal:'office_line_principal',academic:'office_line_academic',exams:'office_line_exams',examinations:'office_line_examinations',admissions:'office_line_admissions',general:'office_line_general'} as const)[office];
+  const officeDefaults:Record<StampOffice,string>={finance:'OFFICE OF FINANCE',admin:'OFFICE OF THE ADMINISTRATOR',principal:'OFFICE OF THE PRINCIPAL',academic:'OFFICE OF ACADEMIC AFFAIRS',exams:'OFFICE OF EXAMINATIONS',examinations:'OFFICE OF EXAMINATIONS',admissions:'OFFICE OF ADMISSIONS',general:'OFFICE OF ADMINISTRATION'};
   const officeLine=(saved as any)[key]||officeDefaults[office]||saved.office_line||DEFAULT.office_line;
   return {...DEFAULT,...saved,office_line:officeLine};
 }
