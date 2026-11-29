@@ -8,7 +8,7 @@ export async function onRequestGet({ env }) {
     const all = JSON.parse(row.value);
     const saved = all?.['rubber-stamp'] || {};
     const allowed = [
-      'stampEnabled','shape','office_line','institution_name','address_line','status_word',
+      'stampEnabled','shape','office_line','office_line_finance','office_line_academic','office_line_examinations','office_line_admissions','office_line_general','institution_name','address_line',
       'date_label','sign_label','signature_url','color_scheme','stamp_color','date_color',
       'font_scale','line_spacing','stampOpacity','stampPosition','stampWidthMm','stampMarginMm'
     ];
