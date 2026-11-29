@@ -115,8 +115,9 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||j===7,rowFont));
   y=yy;
  });
+ const overallGrade=txt(summary.overallGrade||summary.grade||'I'),classification=txt(summary.classification||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>['I','MM'].includes(String(r.grade||'').toUpperCase())||r.result_status==='incomplete');
+ if(!transcript){
  // Side-by-side summary and grading tables immediately follow the results.
- const overallGrade=txt(summary.overallGrade||summary.grade||'I'),classification=txt(summary.classification||'Incomplete'),incomplete=overallGrade.toUpperCase()==='I'||classification.toLowerCase()==='incomplete'||results.some((r:any)=>String(r.grade||'').toUpperCase()==='I');
  const bands=(Array.isArray(snap.grading)?snap.grading:[]).filter((g:any)=>g&&String(g.grade||'').toUpperCase()!=='I'&&Number.isFinite(Number(g.min))&&Number.isFinite(Number(g.max))&&Number(g.min)>=0&&Number(g.max)<=100&&Number(g.max)>=Number(g.min)).sort((a:any,b:any)=>Number(b.max)-Number(a.max));
  const gradeRows=bands.length?bands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
  y-=11;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=15,sRow=11.8;
@@ -140,6 +141,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  };
  comment('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentsTop);
  comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',commentsTop-commentH-4);
+ }
  // Authenticity statement is part of the printed footer; the QR links to the public record check.
  text('Digitally issued by Navstar Digital Hub. Check this reference against the QR code and official online record.',36,34,5.8,false,'0.30 0.35 0.42');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
