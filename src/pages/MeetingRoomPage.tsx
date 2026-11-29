@@ -58,7 +58,7 @@ export function MeetingRoomPage(){
  useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
  const join=async()=>{
   if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}
-  if(meeting?.isPublic&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setError('Enter a valid email address to join this public meeting.');return;}
+  if(meeting?.isPublic&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError('Enter a valid email address to join this public meeting.');return;}
   for(const field of requiredFields){if(!String(details[field]||'').trim()){setError('Complete all additional details requested by the host.');return;}}
   setBusy(true);setError('');
   try{
