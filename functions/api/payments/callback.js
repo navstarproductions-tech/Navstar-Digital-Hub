@@ -22,14 +22,13 @@ async function completeEventTicketOrder(db,serviceRequestId,paid){
  if(!order)return null;
  if(!paid){await db.prepare("UPDATE institution_event_ticket_orders SET status='failed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(orderId).run();return orderId;}
  const existing=await db.prepare('SELECT COUNT(*) AS count FROM institution_event_tickets WHERE order_id=?').bind(orderId).first();
- if(Number(existing?.count||0)>=Number(order.quantity)){
-  await db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(orderId).run();return orderId;
- }
+ const missing=Math.max(0,Number(order.quantity)-Number(existing?.count||0));
+ if(!missing)return orderId;
  const statements=[
-  db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','paid')").bind(orderId),
-  db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(order.quantity,order.ticket_type_id)
+  db.prepare("UPDATE institution_event_ticket_orders SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('pending','paid')").bind(orderId)
  ];
- for(let i=0;i<Number(order.quantity);i++){
+ if(order.status!=='paid')statements.push(db.prepare('UPDATE institution_event_ticket_types SET sold_count=sold_count+?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(missing,order.ticket_type_id));
+ for(let i=0;i<missing;i++){
   const code='NAV-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
   statements.push(db.prepare("INSERT OR IGNORE INTO institution_event_tickets(id,order_id,event_id,ticket_type_id,ticket_code) VALUES(?,?,?,?,?)").bind(uuid(),orderId,order.event_id,order.ticket_type_id,code));
  }
