@@ -85,5 +85,5 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
   statements.push(db.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
     .bind(uuid(),actorId,'course_permanently_deleted_with_dependents','course',JSON.stringify({courseId,title:course.title,deletedRecords:summary})));
   await db.batch(statements);
-  return { result:json({id:courseId,title:course.title,deleted:true,deletedRecords:summary,deletedTotal:Object.values(summary).reduce((sum,n)=>sum+n,0),message:'Course and its linked course-owned records were permanently deleted. Student accounts and unrelated courses were preserved.'}) };
+  return { result:json({id:courseId,title:course.title,deleted:true,deletedRecords:summary,deletedTotal:Object.entries(summary).reduce((sum,[table,n])=>sum+(table==='courses'?0:n),0),message:'Course and its linked course-owned records were permanently deleted. Student accounts and unrelated courses were preserved.'}) };
 }
