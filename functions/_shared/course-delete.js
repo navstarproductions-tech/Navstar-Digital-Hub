@@ -29,9 +29,13 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
   const depths = new Map();
   const addScope = (table, expression, depth) => {
     if (!tableSet.has(table) || !expression || ['users','user_profiles'].includes(table)) return false;
-    if (scopes.has(table)) return false;
+    if (scopes.has(table)) {
+      const nextDepth=Math.min(tables.length,depth);
+      if(nextDepth>(depths.get(table)||0)){depths.set(table,nextDepth);return true;}
+      return false;
+    }
     scopes.set(table, expression);
-    depths.set(table, depth);
+    depths.set(table, Math.min(tables.length,depth));
     return true;
   };
 
@@ -50,7 +54,7 @@ export async function permanentlyDeleteCourse(db, courseId, actorId) {
     const result=await db.prepare('PRAGMA foreign_key_list("'+child.replace(/"/g,'""')+'")').all();
     for (const fk of result.results||[]) {
       const parent=String(fk.table||''), childColumn=String(fk.from||''), parentColumn=String(fk.to||'id');
-      if (tableSet.has(parent) && childColumn && parentColumn) relations.push({child,parent,childColumn,parentColumn});
+      if (tableSet.has(parent) && child!==parent && childColumn && parentColumn) relations.push({child,parent,childColumn,parentColumn});
     }
   }
   for(let pass=0;pass<tables.length;pass++){
