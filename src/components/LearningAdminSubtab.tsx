@@ -53,7 +53,7 @@ export function LearningAdminSubtab({subtab,courses:catalogue}:Props){
   if(!unwanted.length)return;
   void (async()=>{
    setBusy(true);setFailure('');setMessage('');
-   let archived=0,deleted=0,failed=0;
+   let deleted=0,failed=0;
    for(const module of unwanted){
     try{
      const response=await fetch('/api/learning',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete_module',moduleId:module.id})});
