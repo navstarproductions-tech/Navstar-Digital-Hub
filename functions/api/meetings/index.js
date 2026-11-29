@@ -40,7 +40,7 @@ export async function onRequestGet({request,env}) {
     rolePermissions=(roles.results||[]).filter(x=>!adminRoles.includes(x.role)).map(x=>({role:x.role,canCreate:byRole.has(x.role)?Number(byRole.get(x.role).can_create)===1:true,canJoin:byRole.has(x.role)?Number(byRole.get(x.role).can_join)===1:true}));
   }
   const courseRows=await env.DB.prepare("SELECT id,title FROM courses WHERE status='active' ORDER BY title").all().catch(()=>({results:[]}));
-  const moduleRows=await env.DB.prepare('SELECT id,title,course_id FROM modules ORDER BY title').all().catch(()=>({results:[]}));
+  const moduleRows=await env.DB.prepare('SELECT id,title,course_id FROM course_modules WHERE status!='archived' ORDER BY title').all().catch(()=>({results:[]}));
   return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions,courses:courseRows.results||[],modules:moduleRows.results||[]});
 }
 
