@@ -160,8 +160,6 @@ export async function onRequestPost({request,env}){
   const intakeCalendar=(await env.DB.prepare('SELECT intake_name,year,start_date,end_date,enrollment_open_date,enrollment_close_date FROM academic_intakes ORDER BY start_date').all()).results||[];
   const derivedIntake=resolveIntakeForDate(student.source_enrollment_date||student.created_at,intakeCalendar,student.admission_number)||'Unassigned Intake';
   const period=clean(student.preferred_intake,60)&&student.preferred_intake!=='Unassigned Intake'?clean(student.preferred_intake,60):derivedIntake;
-  if(period!=='Unassigned Intake')await env.DB.prepare("UPDATE enrollments SET preferred_intake=? WHERE id=? AND (preferred_intake IS NULL OR trim(preferred_intake)='' OR preferred_intake='Unassigned Intake')").bind(period,student.enrollment_id).run().catch(e=>console.error('Optional intake repair during report-card generation failed',e));
-  try{await syncStudentModuleResults(env.DB,studentId,courseId,user.id);}catch(e){console.error('Optional module-result synchronization during report-card generation failed',e);}
   const course=await env.DB.prepare('SELECT id,title,course_code FROM courses WHERE id=?').bind(courseId).first();
   const sortRow=await env.DB.prepare("SELECT value FROM system_state WHERE key='admin-configuration'").first();let sortConfig={};try{sortConfig=JSON.parse(sortRow?.value||'{}')}catch{}
   const moduleOrderSql=sortConfig['report-card-layout']?.moduleSort==='code'?'m.module_code,m.title':'m.sort_order,m.title';
