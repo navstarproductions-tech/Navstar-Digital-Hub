@@ -3,7 +3,7 @@ type Exam={id:string;title:string;course_id:string;course_title?:string;module_t
 type Question={id:string;questionText:string;questionType:string;options:string[];points:number};
 export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:any[]}){
  const [examId,setExamId]=useState(''),[questions,setQuestions]=useState<Question[]>([]),[answers,setAnswers]=useState<Record<string,any>>({}),[attempt,setAttempt]=useState(''),[attemptNumber,setAttemptNumber]=useState(0),[expires,setExpires]=useState(''),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[remaining,setRemaining]=useState(''),[security,setSecurity]=useState<Record<string,boolean>>({});
- const submittingRef=useRef(false),autoSubmitRef=useRef(false);
+ const submittingRef=useRef(false),autoSubmitRef=useRef(false),cameraStreamRef=useRef<MediaStream|null>(null),videoRef=useRef<HTMLVideoElement|null>(null),locationRef=useRef<{latitude:number;longitude:number;accuracy:number}|null>(null);\n const [cameraReady,setCameraReady]=useState(false),[locationReady,setLocationReady]=useState(false);
  const selected=exams.find(x=>x.id===examId),question=questions[index];
  const selectedAttempts=selected?attempts.filter(item=>item.assessment_id===selected.id):[];
  const activeAttempt=selectedAttempts.find(item=>item.status==='in_progress');
@@ -18,6 +18,14 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
  const start=async()=>{
   if(!selected)return;setBusy(true);setError('');setMessage('');
   try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('This browser cannot request camera access. Use a supported browser.');
+   const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+   cameraStreamRef.current=stream;setCameraReady(true);
+   const location=await new Promise<{latitude:number;longitude:number;accuracy:number}>((resolve,reject)=>{
+    if(!navigator.geolocation)return reject(new Error('Location is unavailable in this browser.'));
+    navigator.geolocation.getCurrentPosition(pos=>resolve({latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy}),err=>reject(new Error(err.code===1?'Location permission was denied. Enable location permission to proceed.':'Unable to verify location. Please retry.')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+   });
+   locationRef.current=location;setLocationReady(true);
    const preflight=await fetch('/api/exam-questions?assessmentId='+encodeURIComponent(selected.id),{credentials:'same-origin',cache:'no-store'});
    const paper=await preflight.json();if(!preflight.ok)throw new Error(paper.error||'Question paper unavailable.');
    if(Number(paper.questionCount||0)<1)throw new Error('This examination has no questions yet. Contact your tutor or administrator.');
@@ -26,8 +34,8 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    const qr=await fetch('/api/exam-questions?assessmentId='+encodeURIComponent(selected.id)+'&attemptId='+encodeURIComponent(sj.attemptId),{credentials:'same-origin',cache:'no-store'});
    const qj=await qr.json();if(!qr.ok)throw new Error(qj.error||'The examination could not be resumed.');
    setQuestions(qj.questions||[]);setSecurity(qj.securitySettings||{});setAttempt(sj.attemptId);setAttemptNumber(Number(sj.attemptNumber||1));setExpires(sj.expiresAt);setIndex(0);setAnswers(qj.savedAnswers||{});autoSubmitRef.current=false;submittingRef.current=false;
-   setMessage(sj.resumed?'Your previous examination attempt has been restored. Continue from where you left off.':'Your examination has started. Your answers are saved automatically as you work.');
-  }catch(e){setError(e instanceof Error?e.message:'Unable to start examination.');}finally{setBusy(false);}
+   setMessage(sj.resumed?'Your previous examination attempt has been restored. Camera and location checks were completed.':'Your examination has started. Camera is active and location verification completed; answers autosave.');
+  }catch(e){cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;setError(e instanceof Error?e.message:'Unable to start examination.');}finally{setBusy(false);}
  };
  const submit=async()=>{
   if(!selected||!attempt||submittingRef.current)return;submittingRef.current=true;setBusy(true);setError('');
@@ -35,7 +43,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    const r=await fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'submit_runtime',assessmentId:selected.id,attemptId:attempt,answers:questions.map(q=>({questionId:q.id,answer:answers[q.id]??null}))})});
    const j=await r.json();if(!r.ok)throw new Error(j.error||'Answers could not be submitted.');
    setMessage((j.autoMarked?'Submitted. Objective score: '+j.objectiveScore+'.':'Submitted. Objective items were auto-marked; written answers require tutor/admin marking.')+(j.negativeDeductions>0?' Negative-mark deduction: '+j.negativeDeductions+'.':''));
-   setAttempt('');setExpires('');setQuestions([]);setAnswers({});setAttemptNumber(0);
+   setAttempt('');setExpires('');setQuestions([]);setAnswers({});setAttemptNumber(0);cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;
   }catch(e){setError(e instanceof Error?e.message:'Submission failed.');}
   finally{setBusy(false);submittingRef.current=false;}
  };
@@ -46,6 +54,9 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
   return()=>{live=false;window.clearTimeout(timer);};
  },[answers,attempt,selected?.id,questions]);
  useEffect(()=>{if(!attempt||!expires||!remaining)return;const ms=Date.parse(expires)-Date.now();if(ms<=3000&&!autoSubmitRef.current&&!submittingRef.current){autoSubmitRef.current=true;setMessage('Time is almost over. Navstar is submitting your saved answers automatically.');void submit();}},[remaining,attempt,expires]);
+ useEffect(()=>{if(!attempt||!selected)return;const send=(eventType:string)=>{const location=locationRef.current;void fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_exam_room_telemetry',assessmentId:selected.id,attemptId:attempt,currentQuestionIndex:index,answeredCount:questions.filter(q=>answers[q.id]!==undefined&&answers[q.id]!==null&&answers[q.id]!=='').length,cameraStatus:cameraReady?'granted':'unavailable',locationStatus:locationReady?'granted':'unavailable',latitude:location?.latitude,longitude:location?.longitude,locationAccuracyM:location?.accuracy,eventType})}).catch(()=>undefined);};send('heartbeat');const timer=window.setInterval(()=>send('heartbeat'),10000);return()=>window.clearInterval(timer);},[attempt,selected?.id,index,answers,questions,cameraReady,locationReady]);
+ useEffect(()=>{if(videoRef.current&&cameraStreamRef.current)videoRef.current.srcObject=cameraStreamRef.current;},[cameraReady,attempt]);
+ useEffect(()=>()=>{cameraStreamRef.current?.getTracks().forEach(t=>t.stop());},[]);
  const violation=(kind:string)=>{if(!attempt||!selected)return;void fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report_violation',assessmentId:selected.id,attemptId:attempt,kind})}).catch(()=>undefined);};
  useEffect(()=>{
   if(!attempt)return;
@@ -78,7 +89,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-semibold text-slate-500">Attempts used: {selectedAttempts.length} / {attemptLimit}{activeAttempt?' · A saved attempt is in progress':''}</p><button disabled={busy||!selected||isClosed||(isUpcoming&&!activeAttempt)||(attemptsExhausted&&!activeAttempt)||(approvalPending&&!activeAttempt)} onClick={()=>void start()} className="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy?'Preparing exam…':isClosed?'Examination closed':activeAttempt?'Resume examination':approvalRejected?'Access declined':approvalPending?'Awaiting approval':isUpcoming?'Not yet open':attemptsExhausted?'No attempts remaining':'Start examination'}</button></div>
   </div>:<div className="space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-950 p-3 text-white"><div><b>{selected?.title}</b><p className="text-xs text-blue-200">Attempt {attemptNumber} · {index+1} of {questions.length} questions</p></div><span className="font-mono text-sm">Time remaining: {remaining}</span></div>
-   {question?<div className="space-y-4 rounded-xl border p-4"><div className="flex justify-between text-xs font-bold text-slate-500"><span>Question {index+1} of {questions.length}</span><span>{question.points} mark(s)</span></div><h4 className="text-base font-bold text-slate-900">{question.questionText}</h4>
+   {cameraReady&&<div className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-emerald-900"><video ref={videoRef} autoPlay muted playsInline className="h-20 w-28 rounded object-cover"/><div className="text-xs"><b>Exam camera active</b><p>Camera access is local to this exam session; this site does not stream video to tutors.</p><p>Location check: {locationReady?'completed':'pending'}</p></div></div>}\n   {question?<div className="space-y-4 rounded-xl border p-4"><div className="flex justify-between text-xs font-bold text-slate-500"><span>Question {index+1} of {questions.length}</span><span>{question.points} mark(s)</span></div><h4 className="text-base font-bold text-slate-900">{question.questionText}</h4>
     {['single_choice','true_false'].includes(question.questionType)?<div className="space-y-2">{question.options.map((option,optionIndex)=><label key={option} className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm hover:bg-blue-50"><input type="radio" name={question.id} checked={answers[question.id]===option} onChange={()=>saveAnswer(question.id,option)}/><b className="text-xs text-slate-500">{String.fromCharCode(65+optionIndex)}.</b>{option}</label>)}</div>:question.questionType==='multiple_choice'?<div className="space-y-2">{question.options.map((option,optionIndex)=><label key={option} className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm hover:bg-blue-50"><input type="checkbox" checked={(answers[question.id]||[]).includes(option)} onChange={e=>saveAnswer(question.id,e.target.checked?[...(answers[question.id]||[]),option]:(answers[question.id]||[]).filter((x:string)=>x!==option))}/><b className="text-xs text-slate-500">{String.fromCharCode(65+optionIndex)}.</b>{option}</label>)}</div>:<textarea className="w-full rounded-lg border px-3 py-2 text-sm" rows={question.questionType==='essay'?8:3} value={answers[question.id]||''} onChange={e=>saveAnswer(question.id,e.target.value)} placeholder="Type your answer here"/>}
    </div>:<p className="rounded-lg border p-4 text-sm">No questions have been added to this examination yet. Contact your tutor.</p>}
    <div className="flex flex-wrap justify-between gap-2"><button disabled={index===0} onClick={()=>setIndex(v=>Math.max(0,v-1))} className="rounded-lg border px-4 py-2 text-sm font-bold">Previous</button><div className="flex flex-wrap gap-2">{index<questions.length-1&&<button onClick={()=>setIndex(v=>Math.min(questions.length-1,v+1))} className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white">Next question</button>}<button disabled={busy||!questions.length} onClick={()=>void submit()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy?'Submitting…':'Submit examination'}</button></div></div>
