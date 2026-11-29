@@ -2,7 +2,6 @@ import { useEffect,useRef,useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 declare global { interface Window { LivekitClient?: any } }
-
 function loadLiveKit():Promise<any>{
  if(window.LivekitClient)return Promise.resolve(window.LivekitClient);
  return new Promise((resolve,reject)=>{
@@ -14,14 +13,23 @@ function loadLiveKit():Promise<any>{
   document.head.appendChild(script);
  });
 }
-
 export function MeetingRoomPage(){
  const {id=''}=useParams();
  const [displayName,setDisplayName]=useState(''),[password,setPassword]=useState('');
  const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[error,setError]=useState('');
  const [meeting,setMeeting]=useState<any>(null),[participants,setParticipants]=useState<string[]>([]);
  const [micOn,setMicOn]=useState(true),[cameraOn,setCameraOn]=useState(true),[sharing,setSharing]=useState(false),[revision,setRevision]=useState(0);
+ const [canManageMinutes,setCanManageMinutes]=useState(false),[transcribing,setTranscribing]=useState(false),[minutesBusy,setMinutesBusy]=useState(false),[minutes,setMinutes]=useState(''),[minutesNotice,setMinutesNotice]=useState('');
  const roomRef=useRef<any>(null),videoGridRef=useRef<HTMLDivElement>(null),audioRef=useRef<HTMLDivElement>(null);
+ const audioContextRef=useRef<AudioContext|null>(null),audioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null),audioSourcesRef=useRef<Set<string>>(new Set()),recorderRef=useRef<MediaRecorder|null>(null),uploadsRef=useRef<Promise<void>[]>([]);
+ const addAudioSources=()=>{
+  const room=roomRef.current,context=audioContextRef.current,destination=audioDestinationRef.current;if(!room||!context||!destination)return;
+  const people=[room.localParticipant,...Array.from(room.remoteParticipants.values())];
+  for(const person of people)for(const publication of person.trackPublications.values()){
+   const track=publication.track,mediaTrack=track?.mediaStreamTrack;if(track?.kind!=='audio'||!mediaTrack||audioSourcesRef.current.has(mediaTrack.id))continue;
+   try{const source=context.createMediaStreamSource(new MediaStream([mediaTrack]));source.connect(destination);audioSourcesRef.current.add(mediaTrack.id);}catch{}
+  }
+ };
  const attachTracks=()=>{
   const room=roomRef.current,grid=videoGridRef.current,audio=audioRef.current;if(!room||!grid||!audio)return;
   grid.innerHTML='';audio.innerHTML='';
@@ -32,30 +40,25 @@ export function MeetingRoomPage(){
    let hasVideo=false;
    for(const publication of person.trackPublications.values()){
     const track=publication.track;if(!track)continue;
-    if(track.kind==='video'){
-     const element=track.attach();element.className='h-full min-h-48 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;
-    }else if(track.kind==='audio'){
-     const element=track.attach();element.autoplay=true;audio.appendChild(element);void element.play?.().catch(()=>{});
-    }
+    if(track.kind==='video'){const element=track.attach();element.className='h-full min-h-48 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;}
+    else if(track.kind==='audio'){const element=track.attach();element.autoplay=true;audio.appendChild(element);void element.play?.().catch(()=>{});}
    }
    if(hasVideo){card.appendChild(name);grid.appendChild(card);}
   }
-  const names=people.map((p:any)=>p.name||p.identity||'Participant');setParticipants(names);
+  setParticipants(people.map((p:any)=>p.name||p.identity||'Participant'));
  };
- useEffect(()=>{if(connected)attachTracks();},[connected,revision]);
- useEffect(()=>()=>{void roomRef.current?.disconnect();roomRef.current=null;},[]);
+ useEffect(()=>{if(connected){attachTracks();addAudioSources();}},[connected,revision]);
+ useEffect(()=>()=>{recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
  const join=async()=>{
   if(!id||password.length<8||displayName.trim().length<2){setError('Enter your name and the meeting password (at least 8 characters).');return;}
   setBusy(true);setError('');
   try{
    const response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,password,displayName})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not join the meeting.');
-   const sdk=await loadLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true});
-   roomRef.current=room;
-   const refresh=()=>setRevision(v=>v+1);
-   room.on(sdk.RoomEvent.TrackSubscribed,refresh).on(sdk.RoomEvent.TrackUnsubscribed,refresh).on(sdk.RoomEvent.ParticipantConnected,refresh).on(sdk.RoomEvent.ParticipantDisconnected,refresh).on(sdk.RoomEvent.LocalTrackPublished,refresh).on(sdk.RoomEvent.LocalTrackUnpublished,refresh).on(sdk.RoomEvent.Disconnected,()=>{setConnected(false);setSharing(false);});
-   await room.connect(data.serverUrl,data.participantToken);
-   setMeeting(data.meeting);setConnected(true);
+   const sdk=await loadLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true});roomRef.current=room;
+   const refresh=()=>{setRevision(v=>v+1);if(recorderRef.current)addAudioSources();};
+   room.on(sdk.RoomEvent.TrackSubscribed,refresh).on(sdk.RoomEvent.TrackUnsubscribed,refresh).on(sdk.RoomEvent.ParticipantConnected,refresh).on(sdk.RoomEvent.ParticipantDisconnected,refresh).on(sdk.RoomEvent.LocalTrackPublished,refresh).on(sdk.RoomEvent.LocalTrackUnpublished,refresh).on(sdk.RoomEvent.Disconnected,()=>{setConnected(false);setSharing(false);setTranscribing(false);});
+   await room.connect(data.serverUrl,data.participantToken);setMeeting(data.meeting);setCanManageMinutes(Boolean(data.canManageMinutes));setConnected(true);
    try{await room.localParticipant.setMicrophoneEnabled(true);setMicOn(true);}catch{setMicOn(false);}
    try{await room.localParticipant.setCameraEnabled(true);setCameraOn(true);}catch{setCameraOn(false);}
    refresh();
@@ -65,27 +68,47 @@ export function MeetingRoomPage(){
  const toggleMic=async()=>{try{const next=!micOn;await roomRef.current?.localParticipant.setMicrophoneEnabled(next);setMicOn(next);}catch{setError('Microphone permission or device is unavailable.');}};
  const toggleCamera=async()=>{try{const next=!cameraOn;await roomRef.current?.localParticipant.setCameraEnabled(next);setCameraOn(next);}catch{setError('Camera permission or device is unavailable.');}};
  const toggleShare=async()=>{try{const next=!sharing;await roomRef.current?.localParticipant.setScreenShareEnabled(next);setSharing(next);setRevision(v=>v+1);}catch{setError('Screen sharing could not start. Check browser permission.');}};
- const leave=async()=>{await roomRef.current?.disconnect();roomRef.current=null;setConnected(false);setSharing(false);setParticipants([]);};
- return <main className="min-h-screen bg-slate-950 px-3 py-6 text-white sm:px-6">
-  <div className="mx-auto max-w-7xl space-y-5">
-   <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-900 bg-gradient-to-r from-[#071a35] via-blue-950 to-[#16477e] p-5">
-    <div><p className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">NAVSTAR DIGITAL HUB · LIVE ROOM</p><h1 className="mt-1 text-2xl font-black">{meeting?.title||'Secure online meeting'}</h1><p className="mt-1 text-sm text-blue-100">{meeting?.courseTitle||'Password-protected video classroom'} · {connected?'Connected':'Join with your meeting credentials'}</p></div>
-    <a href="/" className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold text-white">Navstar home</a>
-   </header>
-   {error&&<p role="alert" className="rounded-lg border border-rose-800 bg-rose-950 p-3 text-sm text-rose-100">{error}</p>}
-   {!connected?<section className="mx-auto max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-xl"><h2 className="text-xl font-bold">Join meeting</h2><p className="mt-2 text-sm leading-6 text-slate-300">Enter the name participants should see and the password shared by the meeting organiser.</p><label className="mt-5 block text-sm font-semibold">Your display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={80} autoComplete="name" className="mt-2 h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-white"/></label><label className="mt-4 block text-sm font-semibold">Meeting password<input value={password} onChange={e=>setPassword(e.target.value)} type="password" autoComplete="current-password" className="mt-2 h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-white"/></label><button onClick={()=>void join()} disabled={busy||password.length<8||displayName.trim().length<2} className="mt-5 w-full rounded-lg bg-cyan-600 px-4 py-3 font-bold text-white hover:bg-cyan-500 disabled:opacity-50">{busy?'Connecting…':'Join meeting'}</button><p className="mt-4 text-xs leading-5 text-slate-400">Your browser will ask for microphone and camera permission. You can turn either off after joining.</p></section>:
-   <>
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-300">You are in the meeting</p><p className="text-xs text-slate-400">{participants.length} participant{participants.length===1?'':'s'} connected</p></div><button onClick={()=>void leave()} className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-bold hover:bg-rose-600">Leave meeting</button></div>
-    <div ref={videoGridRef} className="grid min-h-64 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"/>
-    <div ref={audioRef} className="hidden"/>
-    <nav className="sticky bottom-3 flex flex-wrap justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/95 p-3 shadow-xl backdrop-blur">
-     <button onClick={()=>void toggleMic()} className={`rounded-xl px-4 py-3 text-sm font-bold ${micOn?'bg-slate-700':'bg-rose-700'}`}>{micOn?'Mute microphone':'Unmute microphone'}</button>
-     <button onClick={()=>void toggleCamera()} className={`rounded-xl px-4 py-3 text-sm font-bold ${cameraOn?'bg-slate-700':'bg-rose-700'}`}>{cameraOn?'Turn camera off':'Turn camera on'}</button>
-     <button onClick={()=>void toggleShare()} className={`rounded-xl px-4 py-3 text-sm font-bold ${sharing?'bg-cyan-700':'bg-slate-700'}`}>{sharing?'Stop presenting':'Share screen / present'}</button>
-    </nav>
-    <section className="rounded-xl border border-slate-700 bg-slate-900 p-4"><h3 className="font-bold">Meeting participants</h3><div className="mt-2 flex flex-wrap gap-2">{participants.map(name=><span key={name} className="rounded-full bg-slate-800 px-3 py-1 text-xs">{name}</span>)}</div></section>
-   </>}
-   <p className="text-center text-xs text-slate-500">Navstar Digital Hub · Secure live classroom and meeting space</p>
-  </div>
- </main>;
+ const uploadAudio=async(blob:Blob)=>{
+  const form=new FormData();form.append('meetingId',id);form.append('audio',blob,'meeting-segment.webm');
+  const response=await fetch('/api/livekit/transcribe',{method:'POST',credentials:'same-origin',body:form});const result=await response.json();if(!response.ok)throw new Error(result.error||'A meeting audio segment could not be transcribed.');
+ };
+ const startMinutesCapture=async()=>{
+  setError('');setMinutesNotice('');
+  try{
+   const Context=window.AudioContext;if(!Context||!window.MediaRecorder)throw new Error('This browser does not support live AI minutes capture. Use a current version of Chrome or Edge.');
+   const context=new Context(),destination=context.createMediaStreamDestination();await context.resume();audioContextRef.current=context;audioDestinationRef.current=destination;audioSourcesRef.current.clear();addAudioSources();
+   const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
+   const recorder=new MediaRecorder(destination.stream,{mimeType:mime});recorderRef.current=recorder;uploadsRef.current=[];
+   recorder.ondataavailable=event=>{if(event.data.size>0){const task=uploadAudio(event.data).catch(cause=>{setError(cause instanceof Error?cause.message:'Audio transcription failed.');});uploadsRef.current.push(task);}};
+   recorder.start(12000);setTranscribing(true);setMinutesNotice('AI minutes capture is active. Audio is sent in short temporary segments for transcription; Navstar does not save audio recordings.');
+  }catch(cause){setError(cause instanceof Error?cause.message:'AI minutes capture could not start.');}
+ };
+ const stopAndGenerateMinutes=async()=>{
+  setMinutesBusy(true);setError('');setMinutesNotice('Finishing transcription and generating minutes…');
+  try{
+   const recorder=recorderRef.current;
+   if(recorder&&recorder.state!=='inactive')await new Promise<void>(resolve=>{recorder.addEventListener('stop',()=>resolve(),{once:true});recorder.stop();});
+   recorderRef.current=null;setTranscribing(false);await Promise.all(uploadsRef.current);
+   const response=await fetch('/api/livekit/minutes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id})});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||'AI minutes could not be generated.');
+   setMinutes(result.minutes||'');setMinutesNotice('AI minutes generated. Review the content and correct any names or details that were unclear.');
+   await audioContextRef.current?.close();audioContextRef.current=null;audioDestinationRef.current=null;audioSourcesRef.current.clear();
+  }catch(cause){setError(cause instanceof Error?cause.message:'AI minutes could not be generated.');setMinutesNotice('');}
+  finally{setMinutesBusy(false);}
+ };
+ const leave=async()=>{if(transcribing)await stopAndGenerateMinutes();await roomRef.current?.disconnect();roomRef.current=null;setConnected(false);setSharing(false);setParticipants([]);};
+ const copyMinutes=async()=>{try{await navigator.clipboard.writeText(minutes);setMinutesNotice('Minutes copied to clipboard.');}catch{setMinutesNotice('Clipboard access was blocked by the browser.');}};
+ return <main className="min-h-screen bg-slate-950 px-3 py-6 text-white sm:px-6"><div className="mx-auto max-w-7xl space-y-5">
+  <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-900 bg-gradient-to-r from-[#071a35] via-blue-950 to-[#16477e] p-5"><div><p className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">NAVSTAR DIGITAL HUB · LIVE ROOM</p><h1 className="mt-1 text-2xl font-black">{meeting?.title||'Secure online meeting'}</h1><p className="mt-1 text-sm text-blue-100">{meeting?.courseTitle||'Password-protected video classroom'} · {connected?'Connected':'Join with your meeting credentials'}</p></div><a href="/" className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold text-white">Navstar home</a></header>
+  {error&&<p role="alert" className="rounded-lg border border-rose-800 bg-rose-950 p-3 text-sm text-rose-100">{error}</p>}
+  {!connected?<section className="mx-auto max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-xl"><h2 className="text-xl font-bold">Join meeting</h2><p className="mt-2 text-sm leading-6 text-slate-300">Enter the name participants should see and the password shared by the meeting organiser.</p><label className="mt-5 block text-sm font-semibold">Your display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={80} autoComplete="name" className="mt-2 h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-white"/></label><label className="mt-4 block text-sm font-semibold">Meeting password<input value={password} onChange={e=>setPassword(e.target.value)} type="password" autoComplete="current-password" className="mt-2 h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 text-white"/></label><button onClick={()=>void join()} disabled={busy||password.length<8||displayName.trim().length<2} className="mt-5 w-full rounded-lg bg-cyan-600 px-4 py-3 font-bold text-white hover:bg-cyan-500 disabled:opacity-50">{busy?'Connecting…':'Join meeting'}</button><p className="mt-4 text-xs leading-5 text-slate-400">Your browser will ask for microphone and camera permission. You can turn either off after joining.</p></section>:
+  <>
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-300">You are in the meeting</p><p className="text-xs text-slate-400">{participants.length} participant{participants.length===1?'':'s'} connected</p></div><button onClick={()=>void leave()} className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-bold hover:bg-rose-600">Leave meeting</button></div>
+   <div ref={videoGridRef} className="grid min-h-64 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"/><div ref={audioRef} className="hidden"/>
+   <nav className="sticky bottom-3 flex flex-wrap justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/95 p-3 shadow-xl backdrop-blur"><button onClick={()=>void toggleMic()} className={`rounded-xl px-4 py-3 text-sm font-bold ${micOn?'bg-slate-700':'bg-rose-700'}`}>{micOn?'Mute microphone':'Unmute microphone'}</button><button onClick={()=>void toggleCamera()} className={`rounded-xl px-4 py-3 text-sm font-bold ${cameraOn?'bg-slate-700':'bg-rose-700'}`}>{cameraOn?'Turn camera off':'Turn camera on'}</button><button onClick={()=>void toggleShare()} className={`rounded-xl px-4 py-3 text-sm font-bold ${sharing?'bg-cyan-700':'bg-slate-700'}`}>{sharing?'Stop presenting':'Share screen / present'}</button></nav>
+   <section className="rounded-xl border border-slate-700 bg-slate-900 p-4"><h3 className="font-bold">Meeting participants</h3><div className="mt-2 flex flex-wrap gap-2">{participants.map(name=><span key={name} className="rounded-full bg-slate-800 px-3 py-1 text-xs">{name}</span>)}</div></section>
+   {canManageMinutes&&<section className="space-y-3 rounded-xl border border-cyan-900 bg-slate-900 p-4"><div><h3 className="font-bold">AI meeting minutes</h3><p className="mt-1 text-xs leading-5 text-slate-300">Capture the room's mixed audio in short temporary segments, transcribe with Cloudflare Workers AI, then generate structured minutes. Navstar does not store audio recordings; only transcript text and generated minutes are retained.</p></div>{!transcribing?<button disabled={minutesBusy} onClick={()=>void startMinutesCapture()} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-bold hover:bg-cyan-600 disabled:opacity-50">Start AI minutes capture</button>:<div className="flex flex-wrap items-center gap-3"><span className="rounded-full bg-rose-900 px-3 py-1 text-xs font-bold text-rose-100">TRANSCRIPTION ACTIVE</span><button disabled={minutesBusy} onClick={()=>void stopAndGenerateMinutes()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold hover:bg-emerald-600">Stop & generate minutes</button></div>}{minutesNotice&&<p role="status" className="text-xs text-cyan-200">{minutesNotice}</p>}{minutes&&<div className="space-y-2"><div className="flex items-center justify-between gap-3"><h4 className="font-semibold">Generated meeting minutes</h4><button onClick={()=>void copyMinutes()} className="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold">Copy minutes</button></div><pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 text-sm leading-6 text-slate-200">{minutes}</pre></div>}</section>}
+  </>}
+  <p className="text-center text-xs text-slate-500">Navstar Digital Hub · Secure live classroom and meeting space</p>
+ </div></main>;
 }
