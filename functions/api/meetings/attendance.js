@@ -17,7 +17,7 @@ export async function onRequestGet({request,env}){
  const url=new URL(request.url),meetingId=safeString(url.searchParams.get('meetingId'),80),hostKey=safeString(request.headers.get('x-navstar-host-key'),120);
  if(!meetingId)return error('Meeting ID is required.');
  const auth=await access(env,request,meetingId,hostKey);if(auth.error)return auth.error;
- const rows=await env.DB.prepare(`SELECT identity,display_name,participant_role,is_host,first_joined_at,last_joined_at,last_left_at,total_minutes
+ const rows=await env.DB.prepare(`SELECT identity,display_name,participant_role,participant_email,participant_details_json,is_host,first_joined_at,last_joined_at,last_left_at,total_minutes
   FROM navstar_meeting_participants WHERE meeting_id=? ORDER BY is_host DESC,first_joined_at ASC`).bind(meetingId).all();
  return json({attendees:rows.results||[],count:(rows.results||[]).length});
 }
