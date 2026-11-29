@@ -30,6 +30,14 @@ async function createParticipantToken(env,meeting,body,user) {
  if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
  if(user&&!isPublic){
   if(user.role==='student'){const lifecycle=await env.DB.prepare('SELECT lifecycle_status FROM user_profiles WHERE user_id=?').bind(user.id).first().catch(()=>null);if(lifecycle&&lifecycle.lifecycle_status!=='active')return error('Your student lifecycle status does not currently permit joining live meetings.',403);}
+  if(!['admin','principal'].includes(user.role)&&meeting.audience_type==='course'){
+   const allowedAudience=user.role==='student'?await env.DB.prepare("SELECT id FROM enrollments WHERE course_id=? AND lower(email)=lower(?) AND status='accepted' LIMIT 1").bind(meeting.audience_course_id,user.email).first():user.role==='tutor'?await env.DB.prepare('SELECT id FROM course_tutor_assignments WHERE course_id=? AND tutor_user_id=? LIMIT 1').bind(meeting.audience_course_id,user.id).first():null;
+   if(!allowedAudience)return error('This meeting is limited to members of the selected course.',403);
+  }
+  if(!['admin','principal'].includes(user.role)&&meeting.audience_type==='module'){
+   const allowedAudience=user.role==='student'?await env.DB.prepare("SELECT id FROM enrollments WHERE course_id=? AND lower(email)=lower(?) AND status='accepted' LIMIT 1").bind(meeting.audience_course_id,user.email).first():user.role==='tutor'?await env.DB.prepare('SELECT id FROM module_tutor_assignments WHERE module_id=? AND tutor_user_id=? LIMIT 1').bind(meeting.audience_module_id,user.id).first():null;
+   if(!allowedAudience)return error('This meeting is limited to members assigned to the selected module.',403);
+  }
   const permission=await env.DB.prepare('SELECT can_join FROM navstar_meeting_role_permissions WHERE role=?').bind(user.role).first().catch(()=>null);
   if(permission&&Number(permission.can_join)!==1&&!['admin','principal'].includes(user.role))return error('Your account is not currently allowed to join meetings.',403);
   if(meeting.access_type==='invite'&&meeting.created_by!==user.id&&!['admin','principal'].includes(user.role)){
