@@ -1364,6 +1364,7 @@ export function AdminPage() {
             applications={applications as { id?: string; full_name?: string; course_id?: string; status?: string; payment_status?: string; created_at?: string; preferred_intake?: string }[]}
             courses={courses}
             users={portalUsers}
+            userName={user.name}
             onNavigate={(section, subtab) => {
               setExpandedSection(section);
               setActive(section);
