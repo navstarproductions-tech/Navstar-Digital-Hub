@@ -29,7 +29,7 @@ async function courseAccess(db,user,courseId){
     return Boolean(moduleRow);
   }
   if(user.role==='student'){
-    const row=await db.prepare("SELECT e.id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) WHERE e.course_id=? AND e.email=? COLLATE NOCASE AND e.status='accepted' AND u.status='active' AND u.role='student' LIMIT 1").bind(courseId,user.email).first();
+    const row=await db.prepare("SELECT e.id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) WHERE e.course_id=? AND e.email=? COLLATE NOCASE undefined AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated')) LIMIT 1").bind(courseId,user.email).first();
     return Boolean(row);
   }
   return false;
@@ -106,7 +106,7 @@ export async function onRequestGet({request,env}){
   }
   const marks=ids.map(()=>'?').join(',');
   const courses=(await env.DB.prepare(`SELECT id,title FROM courses WHERE id IN (${marks}) ORDER BY title`).bind(...ids).all()).results||[];
-  const learners=user.role==='student'?[]:(await env.DB.prepare(`SELECT DISTINCT u.id,u.name,u.email,e.course_id,c.title AS course_title FROM users u LEFT JOIN user_profiles up ON up.user_id=u.id JOIN enrollments e ON lower(e.email)=lower(u.email) JOIN courses c ON c.id=e.course_id WHERE e.status='accepted' AND u.status='active' AND e.course_id IN (${marks}) ORDER BY u.name`).bind(...ids).all()).results||[];
+  const learners=user.role==='student'?[]:(await env.DB.prepare(`SELECT DISTINCT u.id,u.name,u.email,e.course_id,c.title AS course_title FROM users u LEFT JOIN user_profiles up ON up.user_id=u.id JOIN enrollments e ON lower(e.email)=lower(u.email) JOIN courses c ON c.id=e.course_id WHERE e.status='accepted' AND u.status='active' AND e.course_id IN (${marks}) AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated')) ORDER BY u.name`).bind(...ids).all()).results||[];
   const timetable=(await env.DB.prepare(`SELECT t.*,c.title AS course_title,m.title AS module_title,m.module_code AS module_code FROM course_timetable t JOIN courses c ON c.id=t.course_id LEFT JOIN course_modules m ON m.id=t.module_id WHERE t.course_id IN (${marks}) ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=t.module_id AND mt.tutor_user_id=?)':''} ORDER BY t.starts_at`).bind(...ids,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
   const liveClasses=(await env.DB.prepare(`SELECT l.*,c.title AS course_title,m.title AS module_title,m.module_code AS module_code FROM course_live_classes l JOIN courses c ON c.id=l.course_id LEFT JOIN course_modules m ON m.id=l.module_id WHERE l.course_id IN (${marks}) ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=l.module_id AND mt.tutor_user_id=?)':''} ORDER BY l.starts_at DESC`).bind(...ids,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
   const scholarships=(await env.DB.prepare(`SELECT s.*,c.title AS course_title,a.id AS application_id,a.status AS application_status FROM course_scholarships s LEFT JOIN courses c ON c.id=s.course_id LEFT JOIN scholarship_applications a ON a.scholarship_id=s.id AND a.user_id=? WHERE (s.course_id IS NULL OR s.course_id IN (${marks})) AND s.status!='draft' ORDER BY s.deadline`).bind(user.id,...ids).all()).results||[];
@@ -188,7 +188,7 @@ export async function onRequestPost({request,env}){
     if(!['approved','rejected','pending'].includes(status))return error('Choose approved, rejected or pending.');
     const assessment=await env.DB.prepare('SELECT id,course_id,module_id FROM course_assessments WHERE id=?').bind(assessmentId).first();
     if(!assessment||!(await requireCourse(env.DB,user,assessment.course_id))||!(await hasModuleTeachingAccess(env.DB,user,assessment.module_id,assessment.course_id)))return error('Assessment access denied for this module.',403);
-    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.status='active' AND u.role='student'").bind(studentId,assessment.course_id).first();
+    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? undefined").bind(studentId,assessment.course_id).first();
     if(!enrolled)return error('Student is not enrolled in this course.',404);
     await env.DB.prepare('INSERT INTO exam_attempt_approvals(id,assessment_id,user_id,status,reviewed_by,reviewed_at,note) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP,?) ON CONFLICT(assessment_id,user_id) DO UPDATE SET status=excluded.status,reviewed_by=excluded.reviewed_by,reviewed_at=CURRENT_TIMESTAMP,note=excluded.note').bind(uuid(),assessmentId,studentId,status,user.id,safeString(body.note,500)).run();
     return json({saved:true,status});
@@ -248,7 +248,7 @@ export async function onRequestPost({request,env}){
     if(!Number.isFinite(configuredMaximum)||configuredMaximum<=0||Number(policy.grading?.catOutOf)+Number(policy.grading?.practicalOutOf)+Number(policy.grading?.finalOutOf)!==100)return error('Central CAT, Practical and Final maxima are missing or invalid. Correct Admin Settings before saving marks.',409);
     if(!Number.isFinite(submittedMaximum)||Math.abs(submittedMaximum-configuredMaximum)>0.000001)return error('The '+category+' maximum is '+configuredMaximum+' according to Admin Settings. Refresh Marks Hub and try again.',409);
     const maximum=configuredMaximum;
-    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.status='active' AND u.role='student'").bind(studentId,module.course_id).first();
+    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? undefined").bind(studentId,module.course_id).first();
     if(!enrolled||!Number.isFinite(points)||points<0||points>maximum)return error('Select an enrolled student and enter a mark between 0 and '+maximum+'.',400);
     await env.DB.prepare(`INSERT INTO student_module_manual_marks(id,user_id,course_id,module_id,category,points_awarded,max_points,feedback,marked_by)
       VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,module_id,category) DO UPDATE SET
@@ -273,7 +273,7 @@ export async function onRequestPost({request,env}){
     const assessmentId=safeString(body.assessmentId,80),studentId=safeString(body.studentId,80),feedbackText=safeString(body.feedback,3000);
     const assessment=await env.DB.prepare('SELECT id,course_id,module_id,assessment_type,max_points FROM course_assessments WHERE id=?').bind(assessmentId).first();
     if(!assessment||!(await requireCourse(env.DB,user,assessment.course_id))||!(await hasModuleTeachingAccess(env.DB,user,assessment.module_id,assessment.course_id)))return error('Assessment access denied for this module.',403);
-    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.status='active' AND u.role='student'").bind(studentId,assessment.course_id).first();
+    const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? undefined").bind(studentId,assessment.course_id).first();
     let raw=Number(body.rawPoints);
     let rawMaximum=Number(assessment.max_points)>0?Number(assessment.max_points):100;
     const componentRows=[];
@@ -494,7 +494,7 @@ export async function onRequestPost({request,env}){
     if(!['present','late','absent','excused'].includes(status))return error('Choose a valid attendance status.');
     const session=await env.DB.prepare('SELECT id,course_id FROM course_timetable WHERE id=?').bind(timetableId).first();
     if(!session||!(await requireCourse(env.DB,user,session.course_id)))return error('Timetable session is not available to your account.',403);
-    const student=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.status='active' AND u.role='student' LIMIT 1").bind(studentId,session.course_id).first();
+    const student=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? undefined LIMIT 1").bind(studentId,session.course_id).first();
     if(!student)return error('The selected student is not enrolled in this course.',409);
     await env.DB.prepare('INSERT INTO course_attendance(id,timetable_id,student_user_id,status,marked_by) VALUES(?,?,?,?,?) ON CONFLICT(timetable_id,student_user_id) DO UPDATE SET status=excluded.status,marked_by=excluded.marked_by,marked_at=CURRENT_TIMESTAMP').bind(uuid(),timetableId,studentId,status,user.id).run();
     return json({saved:true});
