@@ -7,11 +7,14 @@ const staffRoles = ['admin', 'tutor', 'principal'];
 const fullCourseRoles = ['admin', 'principal'];
 
 async function generateModuleCode(db,courseId,courseTitle){
-  const rows=(await db.prepare('SELECT module_code,sort_order FROM course_modules WHERE course_id=?').bind(courseId).all()).results||[];
+  // Module codes are globally unique, not merely unique inside one course.
+  const rows=(await db.prepare('SELECT module_code,sort_order FROM course_modules').all()).results||[];
+  const courseRows=rows.filter(row=>String(row.course_id||'')===String(courseId));
   const prefix=String(courseTitle||'NAV').trim().split(/\s+/).filter(Boolean).map(word=>word[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)||'MOD';
-  let max=rows.reduce((n,row)=>Math.max(n,Number(String(row.module_code||'').replace(/\D/g,''))||0,Number(row.sort_order)||0),0);
+  let max=courseRows.reduce((n,row)=>Math.max(n,Number(String(row.module_code||'').replace(/\D/g,''))||0,Number(row.sort_order)||0),0);
+  const used=new Set(rows.map(row=>String(row.module_code||'').trim().toUpperCase()).filter(Boolean));
   let candidate='';
-  do{max++;candidate=prefix+String(max).padStart(3,'0');}while(rows.some(row=>String(row.module_code||'').toUpperCase()===candidate));
+  do{max++;candidate=prefix+String(max).padStart(3,'0');}while(used.has(candidate));
   return candidate;
 }
 async function ensureModuleTutorAssignments(db){
@@ -250,26 +253,34 @@ export async function onRequestPost({ request, env }) {
     const rows=Array.isArray(body.rows)?body.rows:[];
     if(rows.length<1||rows.length>100)return error('Upload between 1 and 100 module rows.');
     const normalized=[];
-    const courseCache=new Map();
+    const courseCache=new Map(),seen=new Set();
     for(let index=0;index<rows.length;index++){
       const row=rows[index]||{},courseId=safeString(row.courseId,80),title=safeString(row.title,160);
       if(!courseId||title.length<2)return error(`Module row ${index+1} needs a valid course and module title. Nothing was imported.`);
       if(!courseCache.has(courseId)){
-        const course=await env.DB.prepare('SELECT id,status FROM courses WHERE id=?').bind(courseId).first();
-        courseCache.set(courseId,Boolean(course&&(course.status==='active'||fullCourseRoles.includes(user.role))&&await hasCourseAccess(env.DB,user,courseId)));
+        const course=await env.DB.prepare('SELECT id,status,title FROM courses WHERE id=?').bind(courseId).first();
+        courseCache.set(courseId,course&&(course.status==='active'||fullCourseRoles.includes(user.role))&&await hasCourseAccess(env.DB,user,courseId)?course:null);
       }
       if(!courseCache.get(courseId))return error(`Module row ${index+1} is assigned to a course that is inactive or not assigned to your account. Nothing was imported.`,403);
-      normalized.push({courseId,title,description:safeString(row.description,4000),status:row.status==='published'?'published':'draft',sortOrder:Number.isSafeInteger(Number(row.sortOrder))?Math.max(0,Math.min(10000,Number(row.sortOrder))):index+1});
+      const key=courseId+'|'+title.trim().toLocaleLowerCase();
+      if(seen.has(key))continue;
+      seen.add(key);
+      normalized.push({courseId,courseTitle:courseCache.get(courseId).title,title,description:safeString(row.description,4000),status:row.status==='published'?'published':'draft',sortOrder:Number.isSafeInteger(Number(row.sortOrder))?Math.max(0,Math.min(10000,Number(row.sortOrder))):index+1});
     }
-    const statements=normalized.flatMap(row=>{
-      const id=uuid();
-      return [
-        env.DB.prepare('INSERT INTO course_modules(id,course_id,title,description,sort_order,status,created_by) VALUES(?,?,?,?,?,?,?)').bind(id,row.courseId,row.title,row.description,row.sortOrder,row.status,user.id),
-        env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'lms_module_created','course_module',id)
-      ];
-    });
-    try{await env.DB.batch(statements);}catch(cause){console.error('Navstar multi-course module import failed:',String(cause?.stack||cause));return error('The CSV could not be imported. No modules were changed. Check course mappings and duplicate rows, then try again.',500);}
-    return json({imported:normalized.length,message:`${normalized.length} modules imported into their selected courses.`},201);
+    let imported=0,matched=0;
+    try{
+      for(const row of normalized){
+        const existing=await env.DB.prepare('SELECT id,module_code FROM course_modules WHERE course_id=? AND lower(trim(title))=lower(trim(?)) ORDER BY created_at ASC,id ASC LIMIT 1').bind(row.courseId,row.title).first();
+        if(existing){
+          await env.DB.prepare('UPDATE course_modules SET description=CASE WHEN ?<>\'\' THEN ? ELSE description END,status=?,sort_order=? WHERE id=?').bind(row.description,row.description,row.status,row.sortOrder,existing.id).run();
+          matched++;continue;
+        }
+        const id=uuid(),moduleCode=await generateModuleCode(env.DB,row.courseId,row.courseTitle);
+        await env.DB.prepare('INSERT INTO course_modules(id,course_id,title,module_code,description,sort_order,status,created_by) VALUES(?,?,?,?,?,?,?,?)').bind(id,row.courseId,row.title,moduleCode,row.description,row.sortOrder,row.status,user.id).run();
+        await writeAudit(env.DB,user.id,'lms_module_created','course_module',id);imported++;
+      }
+    }catch(cause){console.error('Navstar multi-course module import failed:',String(cause?.stack||cause));return error('The module CSV could not be saved. Duplicate course/module rows are now matched to existing records; existing academic links were preserved. Retry after refreshing the module catalogue.',500);}
+    return json({imported,matched,duplicatesSkipped:rows.length-normalized.length,message:`${imported} new modules created, ${matched} existing modules matched, and ${rows.length-normalized.length} duplicate CSV rows skipped.`},201);
   }
 
   if (action === 'bulk_create_modules') {
@@ -327,10 +338,23 @@ export async function onRequestPost({ request, env }) {
     const status = body.status === 'published' ? 'published' : 'draft';
     const id = uuid();
     const order = Number.isSafeInteger(Number(body.sortOrder)) ? Math.max(1, Math.min(10000, Number(body.sortOrder))) : 1;
+    const existing=await env.DB.prepare('SELECT id,module_code,status FROM course_modules WHERE course_id=? AND lower(trim(title))=lower(trim(?)) ORDER BY created_at ASC,id ASC LIMIT 1').bind(courseId,title).first();
+    if(existing){
+      const moduleCode=String(existing.module_code||'');
+      const requestedCode=safeString(body.moduleCode,24).toUpperCase();
+      if(requestedCode&&requestedCode!==moduleCode){
+        const codeOwner=await env.DB.prepare('SELECT id FROM course_modules WHERE upper(module_code)=? AND id!=?').bind(requestedCode,existing.id).first();
+        if(codeOwner)return error('That module code is already assigned to another module. Use a different code.',409);
+      }
+      await env.DB.prepare('UPDATE course_modules SET description=CASE WHEN ?<>\'\' THEN ? ELSE description END,status=?,module_code=CASE WHEN ?<>\'\' THEN ? ELSE module_code END WHERE id=?')
+        .bind(description,description,status,requestedCode,requestedCode,existing.id).run();
+      await writeAudit(env.DB,user.id,'lms_module_reused_existing','course_module',existing.id);
+      return json({id:existing.id,moduleCode:requestedCode||moduleCode,status,alreadyExists:true,saved:true});
+    }
     const requestedCode=safeString(body.moduleCode,24).toUpperCase();
     const moduleCode=requestedCode||await generateModuleCode(env.DB,courseId,course.title);
-    if(await env.DB.prepare('SELECT id FROM course_modules WHERE module_code=?').bind(moduleCode).first())return error('That module code is already in use. Refresh the module list to get the next available code.',409);
-    if(await env.DB.prepare('SELECT id FROM course_modules WHERE course_id=? AND lower(title)=lower(?)').bind(courseId,title).first())return error('A module with this title already exists in the selected course.',409);
+    const codeOwner=await env.DB.prepare('SELECT id FROM course_modules WHERE upper(module_code)=?').bind(moduleCode).first();
+    if(codeOwner)return error('That module code is already assigned to another module. Refresh the module list or choose another code.',409);
     await env.DB.prepare('INSERT INTO course_modules (id, course_id, title, module_code, description, sort_order, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, courseId, title, moduleCode, description, order, status, user.id).run();
     await writeAudit(env.DB, user.id, 'lms_module_created', 'course_module', id);
