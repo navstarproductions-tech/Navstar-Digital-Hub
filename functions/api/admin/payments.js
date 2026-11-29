@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   const ledger=new URL(request.url).searchParams.get('ledger')==='fees'?'fees':'business';
   const where=ledger==='fees'?"WHERE p.purpose='enrollment'":"WHERE p.purpose IN ('service','donation')";
   try {
-    const [rows, totals, balance, c2bRows, c2bTotals, enrollmentBalances] = await Promise.all([
+    const [rows, totals, balance, c2bRows, c2bTotals, enrollmentBalances, awards] = await Promise.all([
       env.DB.prepare(`
         SELECT p.id, p.purpose, p.display_reference, p.internal_receipt_number AS receipt_number,
           p.receipt_number AS mpesa_receipt, p.amount, p.phone, p.status, p.admin_status,
@@ -53,17 +53,21 @@ export async function onRequestGet({ request, env }) {
           c.title AS course_title,c.price AS catalogue_fee,u.status AS account_status,
           COALESCE((SELECT SUM(efi.amount) FROM enrollment_fee_items efi WHERE efi.enrollment_id=e.id),c.price,0) AS total_due,
           COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.purpose='enrollment' AND p.reference_id=e.id AND p.status='paid'),0)
-          + COALESCE((SELECT SUM(t.amount) FROM mpesa_c2b_transactions t WHERE t.bill_reference=e.display_ref),0) AS total_paid
+          + COALESCE((SELECT SUM(t.amount) FROM mpesa_c2b_transactions t WHERE t.bill_reference=e.display_ref),0) AS total_paid,
+          COALESCE((SELECT SUM(sa.amount) FROM scholarship_awards sa WHERE sa.enrollment_id=e.id AND sa.status='awarded'),0) AS awarded_amount
         FROM enrollments e JOIN courses c ON c.id=e.course_id
         LEFT JOIN users u ON lower(u.email)=lower(e.email)
         WHERE e.status='accepted'
         ORDER BY c.title,e.full_name
-      `).all()
+      `).all(),
+      env.DB.prepare(`SELECT sa.id,sa.enrollment_id,sa.user_id,sa.course_id,sa.scholarship_id,sa.application_id,sa.amount,sa.status,sa.awarded_at,sa.email_status,sa.email_error,u.name AS student_name,u.email,c.title AS course_title,s.title AS award_title
+        FROM scholarship_awards sa JOIN users u ON u.id=sa.user_id JOIN courses c ON c.id=sa.course_id JOIN course_scholarships s ON s.id=sa.scholarship_id
+        WHERE sa.status='awarded' ORDER BY sa.awarded_at DESC LIMIT 500`).all()
     ]);
     const directPaybill = (c2bRows.results || []).filter(row => ledger === 'business' || Boolean(row.enrollment_id)).map(row => ({ ...row, id: 'c2b:' + row.id, purpose: ledger === 'fees' ? 'enrollment' : 'paybill', source: 'paybill', payer_name: row.payer_name || row.matched_student || 'M-Pesa payer', phone: row.msisdn, display_reference: row.enrollment_reference || row.bill_reference, receipt_number: row.transaction_id, mpesa_receipt: row.transaction_id, created_at: row.received_at, updated_at: row.received_at, status: 'paid', admin_status: 'confirmed', description: ledger === 'fees' ? 'Direct PayBill · student fee' : 'Direct PayBill · ' + (row.bill_reference || 'No account reference') }));
     const combined = [...(rows.results || []), ...directPaybill].sort((a,b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 500);
         const mergedTotals = { ...(totals || {}), transaction_count: Number(totals?.transaction_count || 0) + (ledger === 'business' ? Number(c2bTotals?.transaction_count || 0) : directPaybill.length), mpesa_received: Number(totals?.mpesa_received || 0) + (ledger === 'business' ? Number(c2bTotals?.mpesa_received || 0) : directPaybill.reduce((sum, item) => sum + Number(item.amount || 0), 0)) };
-    return json({ ledger, payments: combined, enrollments: ledger==='fees'?(enrollmentBalances.results||[]).map(row=>({...row,total_due:Number(row.total_due||0),total_paid:Number(row.total_paid||0),balance:Math.max(0,Number(row.total_due||0)-Number(row.total_paid||0))})):[], totals: mergedTotals, directPaybillCount: ledger === 'business' ? Number(c2bTotals?.transaction_count || 0) : 0, mpesaBalance: ledger==='business'?(balance || null):null });
+    return json({ ledger, payments: combined, enrollments: ledger==='fees'?(enrollmentBalances.results||[]).map(row=>({...row,total_due:Number(row.total_due||0),total_paid:Number(row.total_paid||0),awarded_amount:Number(row.awarded_amount||0),balance:Math.max(0,Number(row.total_due||0)-Number(row.awarded_amount||0)-Number(row.total_paid||0))})):[], awards:ledger==='fees'?(awards.results||[]):[], totals: mergedTotals, directPaybillCount: ledger === 'business' ? Number(c2bTotals?.transaction_count || 0) : 0, mpesaBalance: ledger==='business'?(balance || null):null });
   } catch (cause) {
     console.error('Admin payment register failed:', String(cause?.message || cause));
     return error('The payment register is not ready. Confirm that the latest database migrations have been applied.', 503);
