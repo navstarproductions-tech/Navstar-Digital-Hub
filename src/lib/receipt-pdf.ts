@@ -123,7 +123,7 @@ async function drawPayment(root:ParentNode,filename:string,C:PdfCtor,logo:string
 async function create(source:HTMLElement|string,filename:string):Promise<void>{
  const C=await getPdf(),parsed=typeof source==='string'?new DOMParser().parseFromString(source,'text/html'):null,root:ParentNode=parsed?.body||source as HTMLElement;
  const logoUrl=root.querySelector('img[alt*="logo" i]')?.getAttribute('src')||'/Navstar_Official_Logo.jpg',qrUrl=root.querySelector('img[alt*="QR" i],img.qr')?.getAttribute('src');
- const [logo,qr,stamp]=await Promise.all([dataUrl(logoUrl),dataUrl(qrUrl),fetchStampDesign()]);
+ const [logo,qr,stamp]=await Promise.all([dataUrl(logoUrl),dataUrl(qrUrl),fetchStampDesign('finance')]);
  if(el(root,'.letterhead,.head'))await drawDonation(root,filename,C,logo,qr,stamp);else await drawPayment(root,filename,C,logo,qr,stamp);
 }
 /** Draws a fixed, clean Navstar receipt layout directly into PDF; no HTML canvas or print dialog. */
