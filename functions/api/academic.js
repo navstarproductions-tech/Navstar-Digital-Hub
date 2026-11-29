@@ -1,5 +1,5 @@
 import { checkGraduationRequirements } from '../_shared/graduation-requirements.js';
-import { getSession, requireRole } from '../_shared/auth.js';
+import { getSession, requireRole, hashPassword } from '../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../_shared/http.js';
 import { syncModuleResult, syncStudentModuleResults } from '../_shared/module-marks.js';
 
@@ -108,7 +108,7 @@ export async function onRequestGet({request,env}){
   const courses=(await env.DB.prepare(`SELECT id,title FROM courses WHERE id IN (${marks}) ORDER BY title`).bind(...ids).all()).results||[];
   const learners=user.role==='student'?[]:(await env.DB.prepare(`SELECT DISTINCT u.id,u.name,u.email,e.course_id,c.title AS course_title FROM users u LEFT JOIN user_profiles up ON up.user_id=u.id JOIN enrollments e ON lower(e.email)=lower(u.email) JOIN courses c ON c.id=e.course_id WHERE e.status='accepted' AND u.status='active' AND e.course_id IN (${marks}) AND NOT EXISTS (SELECT 1 FROM student_graduation_records gr WHERE gr.user_id=u.id AND gr.course_id=e.course_id AND gr.status IN ('eligible','completed','graduated')) ORDER BY u.name`).bind(...ids).all()).results||[];
   const timetable=(await env.DB.prepare(`SELECT t.*,c.title AS course_title,m.title AS module_title,m.module_code AS module_code FROM course_timetable t JOIN courses c ON c.id=t.course_id LEFT JOIN course_modules m ON m.id=t.module_id WHERE t.course_id IN (${marks}) ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=t.module_id AND mt.tutor_user_id=?)':''} ORDER BY t.starts_at`).bind(...ids,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
-  const liveClasses=(await env.DB.prepare(`SELECT l.*,c.title AS course_title,m.title AS module_title,m.module_code AS module_code FROM course_live_classes l JOIN courses c ON c.id=l.course_id LEFT JOIN course_modules m ON m.id=l.module_id WHERE l.course_id IN (${marks}) ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=l.module_id AND mt.tutor_user_id=?)':''} ORDER BY l.starts_at DESC`).bind(...ids,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
+  const liveClasses=(await env.DB.prepare(`SELECT l.id,l.course_id,l.module_id,l.title,l.meeting_url,l.starts_at,l.ends_at,l.status,l.created_at,c.title AS course_title,m.title AS module_title,m.module_code AS module_code FROM course_live_classes l JOIN courses c ON c.id=l.course_id LEFT JOIN course_modules m ON m.id=l.module_id WHERE l.course_id IN (${marks}) ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=l.module_id AND mt.tutor_user_id=?)':''} ORDER BY l.starts_at DESC`).bind(...ids,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
   const scholarships=(await env.DB.prepare(`SELECT s.*,c.title AS course_title,a.id AS application_id,a.status AS application_status FROM course_scholarships s LEFT JOIN courses c ON c.id=s.course_id LEFT JOIN scholarship_applications a ON a.scholarship_id=s.id AND a.user_id=? WHERE (s.course_id IS NULL OR s.course_id IN (${marks})) AND s.status!='draft' ORDER BY s.deadline`).bind(user.id,...ids).all()).results||[];
   const moduleRegistrations=user.role==='student'?(await env.DB.prepare(`SELECT r.*,m.title AS module_title,m.module_code AS module_code,c.title AS course_title FROM student_module_registrations r JOIN course_modules m ON m.id=r.module_id JOIN courses c ON c.id=r.course_id WHERE r.user_id=? ORDER BY c.title,m.sort_order`).bind(user.id).all()).results||[]:[];
   const attendance=user.role==='student'?(await env.DB.prepare(`SELECT a.*,t.title AS session_title,t.starts_at,c.title AS course_title FROM course_attendance a JOIN course_timetable t ON t.id=a.timetable_id JOIN courses c ON c.id=t.course_id WHERE a.student_user_id=? ORDER BY a.marked_at DESC`).bind(user.id).all()).results||[]:(await env.DB.prepare(`SELECT a.*,t.title AS session_title,t.starts_at,c.title AS course_title,u.name AS student_name FROM course_attendance a JOIN course_timetable t ON t.id=a.timetable_id JOIN courses c ON c.id=t.course_id JOIN users u ON u.id=a.student_user_id WHERE t.course_id IN (${marks}) ORDER BY a.marked_at DESC LIMIT 500`).bind(...ids).all()).results||[];
@@ -498,9 +498,12 @@ export async function onRequestPost({request,env}){
     if(action==='create_timetable'){
       await env.DB.prepare('INSERT INTO course_timetable(id,course_id,module_id,title,starts_at,ends_at,venue,meeting_url,created_by) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,title,startsAt,endsAt,safeString(body.venue,160),safeString(body.meetingUrl,500)||null,user.id).run();
     }else if(action==='create_live_class'){
-      const meetingUrl=safeString(body.meetingUrl,500);
-      if(!/^https:\/\//i.test(meetingUrl))return error('Use a secure HTTPS meeting link.');
-      await env.DB.prepare('INSERT INTO course_live_classes(id,course_id,module_id,title,meeting_url,starts_at,ends_at,created_by) VALUES(?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,title,meetingUrl,startsAt,endsAt||null,user.id).run();
+      const joinPassword=safeString(body.joinPassword,100);
+      if(joinPassword.length<8)return error('Set a meeting password of at least 8 characters.');
+      const roomName='navstar-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,64);
+      const password=await hashPassword(joinPassword);
+      const meetingUrl=new URL('/meetings/'+encodeURIComponent(id),request.url).toString();
+      await env.DB.prepare('INSERT INTO course_live_classes(id,course_id,module_id,title,meeting_url,starts_at,ends_at,created_by,room_name,join_password_salt,join_password_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,title,meetingUrl,startsAt,endsAt||null,user.id,roomName,password.salt,password.hash).run();
     }else{
       const maxPoints=Number(body.maxPoints),type=safeString(body.assessmentType,20)||'test',categoryOutOf=Number(body.categoryOutOf??0),marksCategory=type==='practical'?'Practical':type==='cat'||type==='test'?'CAT':'Final';
       if(!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!['test','exam','practical','cat'].includes(type)||!Number.isFinite(categoryOutOf)||categoryOutOf<0||categoryOutOf>10000)return error('Choose a valid assessment type and maximum score.');
@@ -511,7 +514,7 @@ export async function onRequestPost({request,env}){
       await env.DB.prepare('INSERT INTO course_assessments(id,course_id,module_id,title,assessment_type,marks_category,category_out_of,description,instructions,starts_at,due_at,max_points,status,created_by,duration_minutes,pass_mark,max_attempts,require_full_fee_payment,require_assignment_submission,allow_result_review,shuffle_questions,disable_copy_paste,strict_time_limit,require_admin_approval,question_selection_mode,question_count,shuffle_options) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,generatedTitle,type,marksCategory,categoryOutOf,safeString(body.description,3000),safeString(body.instructions,5000),startsAt,endsAt,maxPoints,'published',user.id,duration,passMark,attempts,body.requireFullFeePayment?1:0,body.requireAssignmentSubmission?1:0,body.allowResultReview===false?0:1,body.shuffleQuestions?1:0,body.disableCopyPaste?1:0,body.strictTimeLimit===false?0:1,body.requireAdminApproval?1:0,selectionMode,questionCount,body.shuffleOptions===false?0:1).run();
     }
     await audit(action,'course',courseId);
-    return json({id,created:true},201);
+    return json({id,created:true,...(action==='create_live_class'?{meetingUrl:new URL('/meetings/'+encodeURIComponent(id),request.url).toString(),roomName:'navstar-'+id}:{})},201);
   }
 
   if(action==='mark_attendance'){
