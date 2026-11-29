@@ -89,16 +89,18 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  fill(photoX,photoY,photoW,photoH,'1 1 1');stroke(photoX,photoY,photoW,photoH,'0.34 0.44 0.56',.8);
  y=photoY-8;
  // Results table: merged centred heading, larger readable rows, complete grid, one TOTAL column only.
- const left=36,fullW=540,titleH=14,colH=15;
+ const left=36,fullW=540,titleH=19,colH=17;
  fill(left,y-titleH,fullW,titleH,'0.10 0.22 0.38');stroke(left,y-titleH,fullW,titleH,'0.83 0.65 0.22',.65);
- centered(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-11,8.2,true,'1 1 1');
+ centered(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',306,y-13,12,true,'1 1 1');
  y-=titleH;
  const widths=transcript?[26,70,344,100]:[24,52,154,44,48,48,48,42,80];
  const headers=transcript?['#','CODE','MODULE / UNIT','GRADE']:['#','CODE','MODULE / UNIT','CAT','PRAC','FINAL','TOTAL','GRADE','REMARKS'];
  const starts:number[]=[];let xx=left;widths.forEach(w=>{starts.push(xx);xx+=w;});
+ const cellLines=(value:any,maxChars:number)=>{const words=txt(value)||'—',parts=words.split(' '),out:string[]=[];let current='';for(const word of parts){if(word.length>maxChars){if(current){out.push(current);current='';}for(let p=0;p<word.length;p+=maxChars)out.push(word.slice(p,p+maxChars));continue;}const next=current?current+' '+word:word;if(next.length>maxChars&&current){out.push(current);current=word;}else current=next;}if(current)out.push(current);return out;};
  const drawCell=(x:number,yy:number,w:number,h:number,value:any,head=false,bold=false,size=6.4)=>{
   fill(x,yy,w,h,head?'0.88 0.92 0.96':'1 1 1');stroke(x,yy,w,h,'0.55 0.63 0.72',.48);
-  fitText(value,x+3,yy+h/2-2,w-6,size,head||bold,head?'0.10 0.22 0.38':'0.12 0.20 0.31');
+  const wrapped=cellLines(value,Math.max(3,Math.floor((w-7)/(size*.49)))),lineH=size+1,blockH=wrapped.length*lineH;
+  wrapped.forEach((part,i)=>text(part,x+3,yy+(h+blockH)/2-lineH*(i+1)+1,size,head||bold,head?'0.10 0.22 0.38':'0.12 0.20 0.31'));
  };
  for(let j=0;j<headers.length;j++)drawCell(starts[j],y-colH,widths[j],colH,headers[j],true,true,6.2);
  y-=colH;
@@ -106,7 +108,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const rowFont=results.length>28?6.2:results.length>20?6.8:7.4;
  const rowData=results.length?results:[{title:'No module records returned',grade:'—'}];
  rowData.forEach((r:any,i:number)=>{
-  const yy=y-bodyRowH, pct=r.percentage!=null?n(r.percentage):r.max_points?n(r.total_points)/n(r.max_points)*100:null;
+  const pct=r.percentage!=null?n(r.percentage):r.max_points?n(r.total_points)/n(r.max_points)*100:null;
   const vals=transcript?[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||'Module',r.grade||'I']:[String(i+1),r.code||r.module_code||'—',r.title||r.module_name||r.module_title||'Module',r.cat_score==null?'MM':n(r.cat_score).toFixed(1),r.practical_score==null?'MM':n(r.practical_score).toFixed(1),r.exam_score==null?'MM':n(r.exam_score).toFixed(1),r.total_points==null?'—':n(r.total_points).toFixed(1),r.grade||'I',r.remarks||'—'];
   vals.forEach((v,j)=>drawCell(starts[j],yy,widths[j],bodyRowH,v,false,j===0||j===7,rowFont));
   y=yy;
@@ -119,12 +121,12 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  if(!transcript){
  // Side-by-side summary and grading tables immediately follow the results.
  const gradeRows=configuredBands.length?configuredBands:[{grade:'A',classification:'Distinction',min:80,max:100},{grade:'B+',classification:'Credit (High)',min:70,max:79},{grade:'B',classification:'Credit (Low)',min:60,max:69},{grade:'C',classification:'Pass',min:50,max:59},{grade:'D',classification:'Referral',min:40,max:49},{grade:'F',classification:'Fail',min:0,max:39}];
- y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=13,sRow=10.8;
- fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-10,7.2,true,'1 1 1');
- fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-10,7.2,true,'1 1 1');
+ y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=19,sRow=12;
+ fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-13,12,true,'1 1 1');
+ fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-13,12,true,'1 1 1');
  const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(1)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
- summaryRows.forEach((r,i)=>{const yy=summaryTop-head-(i+1)*sRow;drawCell(summaryX,yy,112,sRow,r[0],false,true,6.6);drawCell(summaryX+112,yy,summaryW-112,sRow,r[1],false,false,6.6);});
- const gradeHeaderY=summaryTop-head-11;
+ let summaryY=summaryTop-head;summaryRows.forEach((r)=>{const fz=6.4,linesNeeded=Math.max(cellLines(r[0],Math.floor(105/(fz*.49))).length,cellLines(r[1],Math.floor((summaryW-119)/(fz*.49))).length),rh=Math.max(sRow,linesNeeded*(fz+1)+4),yy=summaryY-rh;drawCell(summaryX,yy,112,rh,r[0],false,true,fz);drawCell(summaryX+112,yy,summaryW-112,rh,r[1],false,false,fz);summaryY=yy;});
+ const gradeHeaderY=summaryY-2-11;
  drawCell(gradeX,gradeHeaderY,43,11,'GRADE',true,true,5.5);drawCell(gradeX+43,gradeHeaderY,174,11,'CLASSIFICATION',true,true,5.5);drawCell(gradeX+217,gradeHeaderY,gradeW-217,11,'RANGE',true,true,5.5);
  const gRow=gradeRows.length>7?8.5:9.2;
  gradeRows.forEach((g:any,i:number)=>{const yy=gradeHeaderY-(i+1)*gRow;drawCell(gradeX,yy,43,gRow,g.grade,false,true,6.0);drawCell(gradeX+43,yy,174,gRow,g.classification||g.remarks||'',false,false,6.0);drawCell(gradeX+217,yy,gradeW-217,gRow,Number(g.min)+'–'+Number(g.max)+'%',false,false,6.0);});
@@ -151,7 +153,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const comment=(label:string,wrapped:string[],top:number)=>{
   const boxH=headH+9+wrapped.length*lineH+5,bottom=top-boxH;
   fill(commentX,bottom,commentW,boxH,'0.98 0.99 1');stroke(commentX,bottom,commentW,boxH,'0.62 0.69 0.77',.65);
-  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-10,8.5,true,'1 1 1');
+  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-13,12,true,'1 1 1');
   wrapped.forEach((part,i)=>text(part,commentX+9,top-headH-11-(i*lineH),textFont,false));
   return bottom;
  };
@@ -192,7 +194,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   y=452;
   const outstanding=results.filter((r:any)=>!r.grade||['I','MM'].includes(String(r.grade).toUpperCase())||r.result_status==='incomplete');
   const outstandingText=outstanding.map((r:any)=>txt(r.title||r.module_name||r.module_title||'Unit')+' ('+txt(r.grade||'I')+')').join(', ')||'None';
-  const adminSection=(label:string,value:string,accent='0.10 0.22 0.38')=>{const clean=txt(value||'Not recorded.'),max=118,wrapped:string[]=[];for(let i=0;i<clean.length;i+=max)wrapped.push(clean.slice(i,i+max));const h=Math.max(45,29+wrapped.length*11),headH=17;fill(36,y-h,540,h,'0.99 0.99 1');stroke(36,y-h,540,h,'0.62 0.69 0.77',.55);fill(36,y-headH,540,headH,accent);centered(label,306,y-12,7.4,true,'1 1 1');wrapped.forEach((v,i)=>text(v,48,y-headH-13-i*11,7.1));y-=h+9;};
+  const adminSection=(label:string,value:string,accent='0.10 0.22 0.38')=>{const clean=txt(value||'Not recorded.'),max=118,wrapped:string[]=[];for(let i=0;i<clean.length;i+=max)wrapped.push(clean.slice(i,i+max));const h=Math.max(45,29+wrapped.length*11),headH=17;fill(36,y-h,540,h,'0.99 0.99 1');stroke(36,y-h,540,h,'0.62 0.69 0.77',.55);fill(36,y-headH,540,headH,accent);centered(label,306,y-12,12,true,'1 1 1');wrapped.forEach((v,i)=>text(v,48,y-headH-13-i*11,7.1));y-=h+9;};
   adminSection('UNITS WITH OUTSTANDING MARKS',outstandingText,'0.68 0.08 0.08');
   const recommendation=snap.recommendation||('NOT RECOMMENDED FOR GRADUATION — Marks are not complete ('+outstanding.length+' incomplete units present). Overall '+(summary.overallPercentage==null?(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%')+'. Units will be graded once the outstanding marks are entered.');
   adminSection('GRADUATION RECOMMENDATION',recommendation,'0.68 0.08 0.08');
