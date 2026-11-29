@@ -202,7 +202,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const principalBottom=comment('PRINCIPAL COMMENT',principalLines,tutorBottom-5);
  const recommendationBottom=comment('GRADUATION RECOMMENDATION',recommendationLines,principalBottom-5);
  // Dedicated, aligned signing spaces for the tutor and principal.
- const signTop=recommendationBottom-7,signGap=12,signW=(commentW-signGap)/2,signH=28,signY=signTop-signH;
+ const signTop=recommendationBottom-7,signH=28,signY=signTop-signH;
  [[commentX,'ADMINISTRATOR / PRINCIPAL SIGNATURE']].forEach(([sx,label]:any)=>{
   fill(sx,signY,commentW,signH,'1 1 1');stroke(sx,signY,commentW,signH,'0.62 0.69 0.77',.65);
   text(label,sx+7,signY+19,6.2,true,'0.10 0.22 0.38');
