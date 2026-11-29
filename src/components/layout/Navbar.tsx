@@ -11,6 +11,7 @@ const navigation = [
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Courses', to: '/courses' },
   { label: 'Meetings', to: '/meetings' },
+  { label: 'Host a Meeting', to: '/meet' },
   { label: 'About', to: '/about' },
   { label: 'Forum', to: '/forum' },
   { label: 'News & Events', to: '/news' },
