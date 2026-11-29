@@ -18,10 +18,11 @@ async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
  return input+'.'+base64url(signature);
 }
 async function createParticipantToken(env,meeting,body,user,request) {
- const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant',participantEmail=(safeString(body.email,180)||safeString(user?.email,180)).toLowerCase();
+ const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120),publicHost= isPublic ? await getPublicHost(request,env) : null;
  const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
+ const participantEmail=(safeString(body.email,180)||safeString(user?.email,180)||(isHost?publicHost?.email:'')).toLowerCase();
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
  if(!isPublic&&!user)return error('Sign in through your Navstar portal to join this institutional meeting.',401);
  if(!isPublic&&user&&password.length>=8&&!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
