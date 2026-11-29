@@ -62,7 +62,7 @@ export function MeetingRoomPage(){
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not join the meeting.');
    const sdk=await loadLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true});roomRef.current=room;
    const refresh=()=>{setRevision(v=>v+1);if(recorderRef.current)addAudioSources();};
-   room.on(sdk.RoomEvent.TrackSubscribed,refresh).on(sdk.RoomEvent.TrackUnsubscribed,refresh).on(sdk.RoomEvent.ParticipantConnected,refresh).on(sdk.RoomEvent.ParticipantDisconnected,refresh).on(sdk.RoomEvent.LocalTrackPublished,refresh).on(sdk.RoomEvent.LocalTrackUnpublished,refresh).on(sdk.RoomEvent.Disconnected,()=>{setConnected(false);setSharing(false);setTranscribing(false);});
+   room.on(sdk.RoomEvent.TrackSubscribed,refresh).on(sdk.RoomEvent.TrackUnsubscribed,refresh).on(sdk.RoomEvent.ParticipantConnected,()=>{refresh();void refreshAttendance();}).on(sdk.RoomEvent.ParticipantDisconnected,()=>{refresh();void refreshAttendance();}).on(sdk.RoomEvent.LocalTrackPublished,refresh).on(sdk.RoomEvent.LocalTrackUnpublished,refresh).on(sdk.RoomEvent.Disconnected,()=>{setConnected(false);setSharing(false);setTranscribing(false);});
    await room.connect(data.serverUrl,data.participantToken);setMeeting(data.meeting);setCanManageMinutes(Boolean(data.canManageMinutes));setIsHost(Boolean(data.isHost));setConnected(true);
    const attendanceUrl='/api/meetings/attendance?meetingId='+encodeURIComponent(id)+(hostKey?'&hostKey='+encodeURIComponent(hostKey):'');
    if(data.canManageMinutes){const ar=await fetch(attendanceUrl,{credentials:'same-origin',cache:'no-store'});const ad=await ar.json();if(ar.ok)setAttendees(ad.attendees||[]);}
