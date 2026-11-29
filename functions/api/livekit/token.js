@@ -17,13 +17,13 @@ async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
  return input+'.'+base64url(signature);
 }
 async function createParticipantToken(env,meeting,body,user) {
- const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
+ const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant',participantEmail=safeString(body.email,180).toLowerCase();
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120);
  const isHost=isPublic&&Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash);
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
- if(password.length<8)return error('Enter the meeting password to continue.');
- if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
+ if(!isPublic){if(password.length<8)return error('Enter the meeting password to continue.');if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);}
+ if(isPublic&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(participantEmail))return error('Enter a valid email address to identify yourself in this public meeting.');
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
  if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
@@ -40,9 +40,9 @@ async function createParticipantToken(env,meeting,body,user) {
  const serverUrl=String(env.LIVEKIT_URL).trim().replace(/^https:/i,'wss:').replace(/^http:/i,'ws:').replace(/\/$/,'');
  if(!/^wss:\/\//i.test(serverUrl))return error('LIVEKIT_URL must be a secure wss:// address.',503);
  const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName,isHost);
- await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host)
-  VALUES(?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
-  .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0).run();
+ await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host,participant_email)
+  VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,participant_email=excluded.participant_email,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
+  .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0,participantEmail).run();
  if(meeting.status==='scheduled')await env.DB.prepare("UPDATE navstar_meetings SET status='live',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'").bind(meeting.id).run();
  return json({serverUrl,participantToken:token,canManageMinutes:Boolean(isHost||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))),isHost,meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.is_public?'Public meeting':(meeting.host_name||'Navstar meeting'),startsAt:meeting.starts_at,endsAt:meeting.ends_at,theme:meeting.theme||'navstar-blue',isPublic:isPublic,isUniversal:true},participant:{identity,name:participantName,role:participantRole}});
 }
