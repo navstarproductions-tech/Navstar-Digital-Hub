@@ -104,8 +104,6 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   };
   commentBox('TUTOR COMMENT',snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.');
   commentBox('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.');
-  if(y<90){footer();pages.push(lines);start();text('ACADEMIC REPORT FORM — COMMENTS',48,690,12,true);y=660;}
-  text('GRADUATION RECOMMENDATION',48,y,7.5,true);y-=13;text(txt(snap.recommendation||'Pending academic review').slice(0,110),48,y,7.2,true);y-=20;
  }
  text('This document is issued by Navstar Digital Hub. Alteration renders it invalid.',48,60,7,false,'0.35 0.40 0.45');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
