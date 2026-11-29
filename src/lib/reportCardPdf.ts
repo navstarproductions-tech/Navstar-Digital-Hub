@@ -192,7 +192,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   let stream=p.join('\n');
   if(i===0&&logo)stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq 82 0 0 58 38 708 cm /Logo Do Q\n';
   if(i===0&&qr)stream+='\nq 62 0 0 62 512 706 cm /Qr Do Q\n';
-  if(i===0&&qr)stream+='\nBT /B 5.5 Tf 1 1 1 rg 515 698 Td (SCAN TO VERIFY) Tj ET\n';
+  if(i===0&&qr)stream+='\nBT /B 5.5 Tf 0.10 0.22 0.38 rg 523 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const pw=Math.min(96,photoW-14,photoH*passport.width/passport.height),ph=Math.min(62,photoH-20,pw*passport.height/passport.width),px=photoX+(photoW-pw)/2,py=photoY+(photoH-ph)/2-3;stream+='\nq '+pw+' 0 0 '+ph+' '+px+' '+py+' cm /Passport Do Q\n';}
   if(i===0&&stampCommands.length)stream+='\n'+stampCommands.join('\n')+'\n';
   contentIds.push(obj('<< /Length '+new TextEncoder().encode(stream).length+' >>\nstream\n'+stream+'\nendstream'));pageIds.push(obj(''));
