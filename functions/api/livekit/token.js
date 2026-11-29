@@ -42,7 +42,7 @@ async function createParticipantToken(env,meeting,body,user) {
   VALUES(?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
   .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0).run();
  if(meeting.status==='scheduled')await env.DB.prepare("UPDATE navstar_meetings SET status='live',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'").bind(meeting.id).run();
- return json({serverUrl,participantToken:token,canManageMinutes:Boolean(isHost||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))),isHost,meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.is_public?'Public meeting':(meeting.host_name||'Navstar meeting'),startsAt:meeting.starts_at,endsAt:meeting.ends_at,theme:meeting.theme||'navstar-blue',isPublic:isPublic},participant:{identity,name:participantName,role:participantRole}});
+ return json({serverUrl,participantToken:token,canManageMinutes:Boolean(isHost||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))),isHost,meeting:{id:meeting.id,title:meeting.title,courseTitle:meeting.is_public?'Public meeting':(meeting.host_name||'Navstar meeting'),startsAt:meeting.starts_at,endsAt:meeting.ends_at,theme:meeting.theme||'navstar-blue',isPublic:isPublic,isUniversal:true},participant:{identity,name:participantName,role:participantRole}});
 }
 export async function onRequestPost({request,env}) {
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
