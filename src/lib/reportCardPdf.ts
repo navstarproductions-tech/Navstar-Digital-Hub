@@ -59,17 +59,40 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const generated=new Date(report.issued_at||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  text(transcript?'ACADEMIC TRANSCRIPT':'ACADEMIC REPORT FORM',48,694,14,true);
  text((transcript?'Transcript No: ':'Report Card No: ')+ref,48,676,8.5,true);text('Generated: '+generated,330,676,7.5);
- // A structured two-column identity table with the student's portrait alongside.
+ // Four-column student particulars: two label columns and two value columns.
+ // The passport area is a separate, balanced merged block on the right.
  const info=[['Student Name',name],['Reg. / Adm No',student.admissionNumber||student.admission_number||'—'],['Course / Programme',course.title||report.course_title||'—'],['Student ID',student.studentId||student.student_id||student.id||'—'],['Intake / Term',student.intake||report.period_label||'—'],['National ID',student.nationalId||student.national_id||student.id_number||'—'],['Gender',student.gender||'—'],['Date of Birth',student.dateOfBirth||student.date_of_birth||student.dob||'—']];
- const ix=48,iy=648,iw=420,rowH=25,colW=210;
- text('STUDENT PARTICULARS',ix,iy+8,8,true);fill(ix,iy-13,iw,18,'0.10 0.22 0.38');text('PARTICULAR',ix+8,iy-7,7,true,'1 1 1');text('DETAILS',ix+colW+8,iy-7,7,true,'1 1 1');
- info.forEach((item,i)=>{const row=Math.floor(i/2),col=i%2,x=ix+col*colW,yy=iy-31-row*rowH;if(i%2===0)fill(x,yy-5,colW,rowH,'0.96 0.97 0.98');lines.push('0.72 0.77 0.82 RG 0.45 w '+x+' '+(yy-5)+' '+colW+' '+rowH+' re S');text(txt(item[0]),x+7,yy+5,6.5,true);text(txt(item[1]).slice(0,36),x+7,yy-5,7);});
- // Passport portrait is deliberately in its own framed area and never overlaps student details.
- lines.push('0.72 0.77 0.82 RG 0.8 w 482 533 82 115 re S');text('STUDENT PHOTO',490,520,6.2,true,'0.35 0.40 0.45');
- y=506;
- text(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',48,490,9,true);fill(48,468,516,17,'0.10 0.22 0.38');
+ const tx=48,top=642,tableW=405,headH=18,rowH=26;
+ const widths=[72,130,72,131],xs=[tx,tx+72,tx+202,tx+274];
+ const frameX=466,frameY=518,frameW=98,frameH=128;
+ text('STUDENT PARTICULARS',tx,top+10,8,true);
+ // Outer table bounds and strong heading cells.
+ fill(tx,top-headH,tableW,headH,'0.10 0.22 0.38');
+ lines.push('0.48 0.57 0.67 RG 0.75 w '+tx+' '+(top-headH-4*rowH)+' '+tableW+' '+(headH+4*rowH)+' re S');
+ ['PARTICULAR','DETAILS','PARTICULAR','DETAILS'].forEach((label,i)=>text(label,xs[i]+5,top-12,6.4,true,'1 1 1'));
+ for(let i=0;i<4;i++)lines.push('0.66 0.72 0.80 RG 0.5 w '+xs[i]+' '+(top-headH-4*rowH)+' m '+xs[i]+' '+top+' l S');
+ lines.push('0.66 0.72 0.80 RG 0.5 w '+(tx+tableW)+' '+(top-headH-4*rowH)+' m '+(tx+tableW)+' '+top+' l S');
+ const cellLines=(value:any,maxChars:number)=>{const words=txt(value).split(' '),out:string[]=[];let line='';for(const word of words){if((line+' '+word).trim().length>maxChars&&line){out.push(line);line=word;}else line=(line+' '+word).trim();}if(line)out.push(line);return out.length?out:['—'];};
+ info.forEach((item,i)=>{
+  const row=Math.floor(i/2),pair=i%2,yy=top-headH-(row+1)*rowH,x=tx+pair*202,labelX=x,valueX=x+72,labelW=72,valueW=pair===0?130:131;
+  fill(labelX,yy,labelW,rowH,row%2?'0.91 0.94 0.97':'0.87 0.91 0.95');
+  fill(valueX,yy,valueW,rowH,row%2?'1 1 1':'0.98 0.99 1');
+  lines.push('0.66 0.72 0.80 RG 0.45 w '+labelX+' '+yy+' '+(labelW+valueW)+' '+rowH+' re S');
+  lines.push('0.66 0.72 0.80 RG 0.45 w '+valueX+' '+yy+' m '+valueX+' '+(yy+rowH)+' l S');
+  const labels=cellLines(item[0],19),values=cellLines(item[1],pair===0?34:34);
+  labels.slice(0,2).forEach((line,j)=>text(line,labelX+5,yy+rowH-9-j*7,6.0,true,'0.12 0.22 0.36'));
+  values.slice(0,2).forEach((line,j)=>text(line,valueX+5,yy+rowH-9-j*7,6.5,false,'0.12 0.20 0.31'));
+ });
+ // Passport frame is aligned to the exact height of the particulars table.
+ lines.push('0.48 0.57 0.67 RG 0.9 w '+frameX+' '+frameY+' '+frameW+' '+frameH+' re S');
+ lines.push('0.83 0.87 0.91 RG 0.45 w '+(frameX+3)+' '+(frameY+3)+' '+(frameW-6)+' '+(frameH-6)+' re S');
+ text('PASSPORT PHOTO',frameX+16,frameY+frameH-13,6.2,true,'0.28 0.36 0.46');
+ if(!snap.student?.profilePhotoUrl)text('PHOTO NOT',frameX+28,frameY+60,6.2,true,'0.48 0.52 0.57');
+ if(!snap.student?.profilePhotoUrl)text('AVAILABLE',frameX+23,frameY+50,6.2,true,'0.48 0.52 0.57');
+ y=top-headH-4*rowH-22;
+ text(transcript?'ACADEMIC HISTORY — GRADES':'ACADEMIC PERFORMANCE — UNIT MARKS',48,488,9,true);fill(48,466,516,17,'0.10 0.22 0.38');
  const columns=transcript?[[50,'#'],[95,'CODE'],[160,'MODULE / UNIT'],[480,'GRADE']]:[[50,'#'],[72,'CODE'],[115,'MODULE'],[294,'CAT'],[326,'PRAC'],[358,'FINAL'],[390,'TOTAL'],[432,'%'],[475,'GRADE'],[510,'REMARKS']];
- columns.forEach(([x,h])=>text(String(h),Number(x),474,7,true,'1 1 1'));y=449;
+ columns.forEach(([x,h])=>text(String(h),Number(x),472,7,true,'1 1 1'));y=447;
  if(!results.length){text('No module records were returned for this course.',56,y,8,false,'0.55 0.18 0.12');y-=22;}else results.forEach((r:any,i:number)=>{if(y<96){footer();pages.push(lines);start();text((transcript?'ACADEMIC TRANSCRIPT':'REPORT CARD')+' — CONTINUED',48,712,11,true);fill(48,674,516,17,'0.10 0.22 0.38');columns.forEach(([x,h])=>text(String(h),Number(x),680,7,true,'1 1 1'));y=655;}if(i%2===0)fill(48,y-5,516,17,'0.94 0.96 0.98');lines.push('0.78 0.82 0.86 RG 0.35 w 48 '+(y-5)+' 516 17 re S');const pct=r.percentage!=null?n(r.percentage):r.max_points? n(r.total_points)/n(r.max_points)*100:null;const vals=transcript?[String(i+1),txt(r.code||r.module_code||'—').slice(0,12),txt(r.title||r.module_name||'Module').slice(0,44),txt(r.grade||'I')]:[String(i+1),txt(r.code||r.module_code||'—').slice(0,9),txt(r.title||r.module_name||'Module').slice(0,27),r.cat_score==null?'MM':n(r.cat_score).toFixed(1),r.practical_score==null?'MM':n(r.practical_score).toFixed(1),r.exam_score==null?'MM':n(r.exam_score).toFixed(1),r.total_points==null?'—':n(r.total_points).toFixed(1),pct==null?'—':pct.toFixed(1),txt(r.grade||'I'),txt(r.remarks||'—').slice(0,20)];vals.forEach((v,j)=>text(String(v),Number(columns[j][0]),y,transcript?6.7:5.8,j===vals.length-1));y-=18;});
  fill(48,y-7,516,1,'0.75 0.79 0.83');y-=24;text('UNITS: '+results.length,48,y,9,true);text('MEAN SCORE: '+(summary.mean==null?'—':n(summary.mean).toFixed(1)+'%'),330,y,9,true);y-=25;
  if(!transcript){
