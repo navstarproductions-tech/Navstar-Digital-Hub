@@ -244,7 +244,8 @@ async function handleQuestionPost({request,env}){
   ]);
   // A manually entered mark consumes one attempt when no runtime attempt exists.
   // Retakes remain available while the configured maximum still has capacity.
-  const usedAttempts=Math.max(Number(count?.n||0),recordedResult||manualMark?1:0);
+  const runtimeAttempts=Number(count?.n||0);
+  const usedAttempts=runtimeAttempts+(manualMark?1:(recordedResult&&runtimeAttempts===0?1:0));
   const attemptLimit=Math.max(1,Number(assessment.max_attempts||1));
   if(usedAttempts>=attemptLimit)return error('You have used all permitted attempts. Your existing mark remains saved; contact an authorised tutor or administrator for an approved reopening.',409);
   let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}
