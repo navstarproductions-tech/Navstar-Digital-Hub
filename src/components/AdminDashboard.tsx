@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, CircleDollarSign, FileText, GraduationCap, Plus, Users, Wallet } from 'lucide-react';
 
 type DashboardApplication = {
@@ -18,6 +19,7 @@ type Props = {
   courses: DashboardCourse[];
   users: DashboardUser[];
   onNavigate: (section: string, subtab?: string) => void;
+  userName: string;
 };
 
 const number = (value: unknown) => {
@@ -27,13 +29,23 @@ const number = (value: unknown) => {
 const money = (value: unknown) => new Intl.NumberFormat('en-KE', { maximumFractionDigits: 0 }).format(number(value));
 const monthLabel = (date: Date) => date.toLocaleDateString('en-KE', { month: 'short' });
 
-export function AdminDashboard({ metrics, applications, courses, users, onNavigate }: Props) {
+export function AdminDashboard({ metrics, applications, courses, users, onNavigate, userName }: Props) {
+  const [clockNow, setClockNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const eatParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(clockNow);
+  const eatHour = Number(eatParts.find(part => part.type === 'hour')?.value || 0);
+  const liveTime = eatParts.map(part => part.value).join('');
+  const greeting = eatHour >= 5 && eatHour < 12 ? 'Good morning' : eatHour >= 12 && eatHour < 16 ? 'Good afternoon' : eatHour >= 16 && eatHour < 20 ? 'Good evening' : 'Good night';
+  const firstName = userName.trim().split(' ')[0] || 'Administrator';
   const activeStudents = metrics.students !== undefined ? number(metrics.students) : users.filter(user => user.role === 'student' && user.status === 'active').length;
   const staffCount = metrics.employees !== undefined ? number(metrics.employees) : users.filter(user => user.role !== 'student' && user.status === 'active').length;
   const pendingApplications = metrics.applications !== undefined ? number(metrics.applications) : applications.filter(item => ['submitted', 'under_review'].includes(String(item.status))).length;
   const pendingFees = metrics.pendingFeeApplications !== undefined ? number(metrics.pendingFeeApplications) : applications.filter(item => ['unpaid', 'pending'].includes(String(item.payment_status))).length;
   const revenue = number(metrics.verifiedPayments);
-  const now = new Date();
+  const now = clockNow;
   const months = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
     return { key: date.toISOString().slice(0, 7), label: monthLabel(date) };
@@ -82,7 +94,7 @@ export function AdminDashboard({ metrics, applications, courses, users, onNaviga
       <img src="/navstar-admin-hero.webp" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#061631]/95 via-[#08275a]/85 to-[#08275a]/25" />
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="max-w-2xl"><p className="text-[11px] font-black uppercase tracking-[.28em] text-amber-300">NAVSTAR DIGITAL HUB</p><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Welcome back, SIMIYU <span aria-hidden="true">👋</span></h1><p className="mt-2 text-sm font-medium text-blue-100">{new Intl.DateTimeFormat('en-KE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' }).format(new Date())}</p><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-white/75">HOME OF TECHNOCRATS · Learn · Create · Innovate · Grow</p></div>
+        <div className="max-w-2xl"><p className="text-[11px] font-black uppercase tracking-[.28em] text-amber-300">NAVSTAR DIGITAL HUB</p><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{greeting}, {firstName} <span aria-hidden="true">👋</span></h1><p className="mt-2 text-sm font-medium text-blue-100">{new Intl.DateTimeFormat('en-KE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' }).format(clockNow)}</p><div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-cyan-200/25 bg-black/20 px-3 py-2"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /><time className="font-mono text-2xl font-black tabular-nums tracking-wider text-white sm:text-3xl" dateTime={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(clockNow).replace(' ', 'T')}>{liveTime}</time><span className="text-[10px] font-bold uppercase tracking-widest text-cyan-100">EAT · Live</span></div><p className="mt-3 text-xs font-bold uppercase tracking-[.18em] text-white/75">HOME OF TECHNOCRATS · Learn · Create · Innovate · Grow</p></div>
         <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur-md"><img src="/navstar-logo.webp" alt="Navstar Digital Hub" className="h-12 w-12 rounded-xl bg-white object-contain p-1" /><div><p className="text-xs font-bold text-white">Administrator workspace</p><p className="mt-1 text-[11px] text-blue-100">Live system overview</p></div></div>
       </div>
     </section>
