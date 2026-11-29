@@ -9,6 +9,8 @@ import { readApiResponse } from '@/lib/api';
 const staffRoles = ['admin', 'tutor', 'admissions', 'principal', 'finance'];
 const allowedRoles = ['student', ...staffRoles];
 type StaffPreview = { name: string; role: string; department: string; jobTitle: string; emailMasked?: string; phoneMasked?: string; hasEmail?: boolean; hasPhone?: boolean; profilePicture?: string; photoUrl?: string; avatarUrl?: string };
+const decodePasskeyBytes=(value:string)=>{const s=value.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(raw,ch=>ch.charCodeAt(0));};
+const encodePasskeyBytes=(value:ArrayBuffer)=>{const bytes=new Uint8Array(value);let raw='';for(const byte of bytes)raw+=String.fromCharCode(byte);return btoa(raw).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');};
 const loginBackgrounds: Record<string, string> = {
   student: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=85',
   admin: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85',
@@ -86,6 +88,29 @@ export function LoginPage() {
       navigate(result.user.mustChangePassword ? '/change-password' : destination(fallback), { replace: true });
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Sign-in could not be completed.'); }
     finally { setLoading(false); }
+  };
+
+  const signInWithPasskey = async (emailValue:string) => {
+    const email=emailValue.trim().toLowerCase();
+    if(!email.includes('@')){setStatus('Enter your registered email address first.');return;}
+    setLoading(true);setStatus('');
+    try{
+      if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use your password or a supported device.');
+      const optionsResponse=await fetch('/api/auth/passkey/options',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'authenticate',email})});
+      const optionsData=await optionsResponse.json();if(!optionsResponse.ok)throw new Error(optionsData.error||'Passkey sign-in could not start.');
+      const publicKey=optionsData.options;
+      publicKey.challenge=decodePasskeyBytes(publicKey.challenge);
+      publicKey.allowCredentials=(publicKey.allowCredentials||[]).map((item:any)=>({...item,id:decodePasskeyBytes(item.id)}));
+      const credential=await navigator.credentials.get({publicKey}) as PublicKeyCredential|null;
+      if(!credential)throw new Error('Passkey sign-in was cancelled.');
+      const response=credential.response as AuthenticatorAssertionResponse;
+      const verifyResponse=await fetch('/api/auth/passkey/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'authenticate',challengeId:optionsData.challengeId,credential:{id:credential.id,rawId:encodePasskeyBytes(credential.rawId),response:{clientDataJSON:encodePasskeyBytes(response.clientDataJSON),authenticatorData:encodePasskeyBytes(response.authenticatorData),signature:encodePasskeyBytes(response.signature),userHandle:response.userHandle?encodePasskeyBytes(response.userHandle):null}}})});
+      const result=await verifyResponse.json();if(!verifyResponse.ok||!result.user)throw new Error(result.error||'Passkey could not be verified.');
+      try{localStorage.setItem('navstar:lastRole',result.user.role);}catch{/* Optional routing preference only. */}
+      const fallback=result.user.mustChangePassword?'/change-password':result.user.role==='admin'?'/admin':result.user.role==='student'?'/student-portal':`/portals/${result.user.role}`;
+      navigate(result.user.mustChangePassword?fallback:destination(fallback),{replace:true});
+    }catch(error){setStatus(error instanceof Error?error.message:'Passkey sign-in failed.');}
+    finally{setLoading(false);}
   };
 
   const lookupStaff = async (event: FormEvent<HTMLFormElement>) => {
@@ -238,12 +263,14 @@ export function LoginPage() {
               <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Student email address</Label><Input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
               <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
               <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
+              <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
             </form>
           ) : useEmailLogin ? (
             <form onSubmit={signInWithEmail} className="mt-3 space-y-3">
               <div className="space-y-2"><Label htmlFor="staff-email" className="font-bold text-slate-200">Registered email address</Label><Input id="staff-email" name="email" type="email" autoComplete="username" required placeholder="staff@example.com" className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
               <div className="space-y-2"><Label htmlFor="staff-password" className="font-bold text-slate-200">Password</Label><Input id="staff-password" name="password" type="password" autoComplete="current-password" required placeholder="Enter your password" className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
               <Button type="submit" disabled={loading} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? 'Signing in…' : `Sign in to ${roleLabel} Portal`}</Button>
+              <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-10 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
               <button type="button" onClick={() => { setUseEmailLogin(false); setStatus(''); }} className="w-full text-xs font-semibold text-cyan-300 hover:text-white">Use Staff ID and National ID verification instead</button>
             </form>
           ) : !staffPreview ? (
