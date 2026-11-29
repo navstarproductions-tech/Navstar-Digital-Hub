@@ -291,6 +291,29 @@ async function handleQuestionPost({request,env}){
   await env.DB.prepare("UPDATE exam_runtime_attempts SET last_activity_at=CURRENT_TIMESTAMP WHERE id=?").bind(attemptId).run();
   return json({saved:statements.length});
  }
+ if(action==='update_exam_room_telemetry'){
+  if(user.role!=='student')return error('Only students can update their examination session.',403);
+  const attemptId=safeString(body.attemptId,80);
+  const attempt=await env.DB.prepare("SELECT id,assessment_id,user_id,served_question_ids_json,expires_at FROM exam_runtime_attempts WHERE id=? AND assessment_id=? AND user_id=? AND status='in_progress'").bind(attemptId,assessmentId,user.id).first();
+  if(!attempt)return error('Active examination session not found.',404);
+  if(Date.parse(attempt.expires_at)<=Date.now())return error('This examination session has expired.',409);
+  let served=[];try{served=JSON.parse(attempt.served_question_ids_json||'[]')}catch{served=[];}
+  const index=Math.max(0,Math.min(Number(body.currentQuestionIndex)||0,Math.max(0,served.length-1)));
+  const answered=Math.max(0,Math.min(Number(body.answeredCount)||0,served.length));
+  const camera=['granted','denied','unavailable','not_requested'].includes(body.cameraStatus)?body.cameraStatus:'not_requested';
+  const location=['granted','denied','unavailable','not_requested'].includes(body.locationStatus)?body.locationStatus:'not_requested';
+  const accuracy=Number(body.locationAccuracyM),lat=Number(body.latitude),lon=Number(body.longitude);
+  const approximateLat=Number.isFinite(lat)?Math.round(lat*1000)/1000:null,approximateLon=Number.isFinite(lon)?Math.round(lon*1000)/1000:null;
+  const eventType=safeString(body.eventType,40);
+  const allowedEvents=['preflight_completed','camera_denied','camera_unavailable','location_denied','location_unavailable','tab_hidden','window_blur','fullscreen_exit','network_lost','network_restored','heartbeat'];
+  await env.DB.prepare('UPDATE exam_runtime_attempts SET current_question_index=?,answered_count=?,heartbeat_at=CURRENT_TIMESTAMP,last_activity_at=CURRENT_TIMESTAMP,camera_status=?,location_status=?,location_accuracy_m=?,location_lat_approx=?,location_lon_approx=? WHERE id=?')
+   .bind(index,answered,camera,location,Number.isFinite(accuracy)&&accuracy>=0?Math.min(accuracy,100000):null,approximateLat,approximateLon,attemptId).run();
+  if(allowedEvents.includes(eventType)){
+   await env.DB.prepare('INSERT INTO exam_runtime_security_events(id,attempt_id,assessment_id,user_id,event_type,event_detail) VALUES(?,?,?,?,?,?)')
+    .bind(uuid(),attemptId,assessmentId,user.id,eventType,JSON.stringify({currentQuestionIndex:index,answeredCount:answered,cameraStatus:camera,locationStatus:location,accuracyM:Number.isFinite(accuracy)?accuracy:null})).run();
+  }
+  return json({saved:true,currentQuestionIndex:index,answeredCount:answered,cameraStatus:camera,locationStatus:location});
+ }
  if(action==='report_violation'){
   if(user.role!=='student')return error('Only students can report an examination event.',403);
   const attemptId=safeString(body.attemptId,80),kind=safeString(body.kind,60);
