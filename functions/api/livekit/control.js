@@ -34,6 +34,11 @@ export async function onRequestPost({request,env}){
  if(!await authorised(env,request,meeting,hostKey))return error('Only the host or an authorised meeting manager can use host controls.',403);
  if(meeting.status==='completed'||meeting.status==='cancelled')return error('This meeting is closed.',410);
  try{
+  if(action==='end_meeting'){
+   await lk(env,meeting.room_name,'DeleteRoom',{room:meeting.room_name});
+   await env.DB.prepare("UPDATE navstar_meetings SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(meetingId).run();
+   return json({updated:true,status:'completed',action});
+  }
   if(action==='mute_all'||action==='video_off_all'){
    const listed=await lk(env,meeting.room_name,'ListParticipants',{room:meeting.room_name});
    let muted=0;
