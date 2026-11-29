@@ -470,6 +470,8 @@ export async function onRequestPost({ request, env }) {
     if (attachmentUrl && !/^https:\/\//i.test(attachmentUrl)) return error('Attachment links must use HTTPS.');
     const assignment = await env.DB.prepare("SELECT id, course_id, module_id FROM course_assignments WHERE id = ? AND status = 'published'").bind(assignmentId).first();
     if (!assignment || !(await hasCourseAccess(env.DB, user, assignment.course_id))) return error('This assignment is not available to your account.', 403);
+    const existingSubmission=await env.DB.prepare('SELECT status,points_awarded,approval_status FROM course_assignment_submissions WHERE assignment_id=? AND user_id=?').bind(assignmentId,user.id).first();
+    if(existingSubmission?.status==='graded'&&existingSubmission.points_awarded!==null&&existingSubmission.points_awarded!==undefined)return error(existingSubmission.approval_status==='approved'?'This assignment has already been marked. Your saved score and tutor feedback are available below; resubmission is closed.':'This assignment has already been marked and is awaiting administrator approval. You cannot resubmit while the mark is under review.',409);
     await env.DB.prepare(`
       INSERT INTO course_assignment_submissions (id, assignment_id, user_id, response_text, attachment_url, status, approval_status, submitted_at)
       VALUES (?, ?, ?, ?, ?, 'submitted', 'pending', CURRENT_TIMESTAMP)
