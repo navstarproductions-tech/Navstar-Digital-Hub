@@ -131,10 +131,10 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const totalMarks=results.reduce((sum:number,r:any)=>sum+(r.total_points==null?0:n(r.total_points)),0);
   const markedUnits=results.filter((r:any)=>r.total_points!=null&&Number.isFinite(Number(r.total_points))).length;
   const unitCount=modules.length||results.length;
-  const averagePerMarkedUnit=markedUnits?totalMarks/markedUnits:null;
+  const averagePerTotalUnit=unitCount?Math.round(totalMarks/unitCount):null;
   const totalRowY=y-15;
   fill(left,totalRowY,fullW,15,'0.91 0.95 0.98');stroke(left,totalRowY,fullW,15,'0.34 0.44 0.56',.7);
-  centered('TOTAL MARKS: '+(markedUnits?totalMarks.toFixed(1).replace(/\\.0$/,''):'—')+'     •     '+(averagePerMarkedUnit==null?'—':averagePerMarkedUnit.toFixed(1))+' AVG     •     '+markedUnits+' OF '+unitCount+' UNITS',306,totalRowY+5,7.1,true,'0.10 0.22 0.38');
+  centered('TOTAL MARKS: '+(markedUnits?Math.round(totalMarks).toFixed(2):'—')+'     •     '+(averagePerTotalUnit==null?'—':averagePerTotalUnit.toFixed(2))+' AVG     •     '+markedUnits+' OF '+unitCount+' UNITS',306,totalRowY+5,7.1,true,'0.10 0.22 0.38');
   y=totalRowY-7;
   const meanPct=summary.overallPercentage==null?(meanScore==null?null:meanScore):n(summary.overallPercentage);
   const meanText=meanPct==null?'—':Math.round(meanPct).toFixed(2)+'%';
