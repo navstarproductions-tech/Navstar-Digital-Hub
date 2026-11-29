@@ -14,5 +14,5 @@ lines.push(mode==='marking-scheme'?'END OF MARKING SCHEME':'END OF QUESTION PAPE
 export async function downloadTimetablePdf(rows:{title:string;courseTitle?:string;moduleTitle?:string;startsAt:string;endsAt?:string|null;duration?:number}[]):Promise<void>{
  const lines:string[]=['EXAMINATIONS TIMETABLE','', 'Academic examination schedule','All times are East Africa Time (EAT).',''];
  rows.forEach((row,i)=>{const start=new Date(row.startsAt),end=row.endsAt?new Date(row.endsAt):null;lines.push((i+1)+'. '+start.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long',day:'2-digit',month:'long',year:'numeric'}));lines.push(row.title);lines.push((row.courseTitle||'')+' · '+(row.moduleTitle||''));lines.push(start.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'})+' - '+(end?end.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'}):'TBC'));lines.push((row.duration||60)+' minutes','');});
- lines.push('NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS');await downloadNavstarTextPdf('EXAMINATIONS TIMETABLE',lines,'navstar-examinations-timetable.pdf');
+ lines.push('NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS');await downloadNavstarTextPdf('EXAMINATIONS TIMETABLE',lines,'navstar-examinations-timetable.pdf','exams');
 }
