@@ -28,9 +28,10 @@ export async function onRequestGet({request,env}) {
     JOIN users owner ON owner.id=m.created_by
     LEFT JOIN navstar_meeting_invitations i ON i.meeting_id=m.id AND lower(i.email)=lower(?)
     WHERE (?=1 OR m.created_by=? OR i.id IS NOT NULL OR (m.is_public=0 AND m.access_type='link'))
+      AND (?=1 OR m.audience_type='all' OR (m.audience_type IN ('course','module') AND ((?='student' AND EXISTS(SELECT 1 FROM enrollments e WHERE e.course_id=m.audience_course_id AND lower(e.email)=lower(?) AND e.status='accepted')) OR (?='tutor' AND (EXISTS(SELECT 1 FROM course_tutor_assignments ca WHERE ca.course_id=m.audience_course_id AND ca.tutor_user_id=?) OR EXISTS(SELECT 1 FROM module_tutor_assignments ma WHERE ma.module_id=m.audience_module_id AND ma.tutor_user_id=?))))))
     ORDER BY CASE WHEN m.status IN ('cancelled','completed') THEN 1 ELSE 0 END,m.starts_at IS NULL,m.starts_at DESC,m.created_at DESC
     LIMIT 200
-  `).bind(user.id,user.id,adminRoles.includes(user.role)?1:0,user.email,adminRoles.includes(user.role)?1:0,user.id).all();
+  `).bind(user.id,user.id,adminRoles.includes(user.role)?1:0,user.email,adminRoles.includes(user.role)?1:0,user.id,adminRoles.includes(user.role)?1:0,user.role,user.email,user.role,user.id,user.id).all();
   let rolePermissions=[];
   if(adminRoles.includes(user.role)){
     const roles=await env.DB.prepare(`SELECT DISTINCT COALESCE(p.portal_role,u.role) AS role FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.status='active' AND COALESCE(p.portal_role,u.role) IS NOT NULL UNION SELECT role FROM navstar_meeting_role_permissions ORDER BY role`).all();
@@ -38,7 +39,9 @@ export async function onRequestGet({request,env}) {
     const byRole=new Map((saved.results||[]).map(x=>[x.role,x]));
     rolePermissions=(roles.results||[]).filter(x=>!adminRoles.includes(x.role)).map(x=>({role:x.role,canCreate:byRole.has(x.role)?Number(byRole.get(x.role).can_create)===1:true,canJoin:byRole.has(x.role)?Number(byRole.get(x.role).can_join)===1:true}));
   }
-  return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions});
+  const courseRows=await env.DB.prepare("SELECT id,title FROM courses WHERE status='active' ORDER BY title").all().catch(()=>({results:[]}));
+  const moduleRows=await env.DB.prepare('SELECT id,title,course_id FROM modules ORDER BY title').all().catch(()=>({results:[]}));
+  return json({meetings:rows.results||[],role:user.role,canCreate:await allowed(env.DB,user.role,'can_create'),rolePermissions,courses:courseRows.results||[],modules:moduleRows.results||[]});
 }
 
 export async function onRequestPost({request,env}) {
