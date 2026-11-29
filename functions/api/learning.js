@@ -191,7 +191,7 @@ export async function onRequestPost({ request, env }) {
   const user = await getSession(request, env);
   if (!user) return error('Sign in required.', 401);
   if (user.mustChangePassword) return error('Change your temporary password before using this portal.', 403);
-  await ensureModuleTutorAssignments(env.DB);
+  try { await ensureModuleTutorAssignments(env.DB); } catch(cause) { console.error('Optional module tutor setup unavailable for learning action:',String(cause?.message||cause)); }
   let body;
   try { body = await readJson(request, 262144); } catch { return error('Invalid request body.'); }
   const requestReference=uuid();
