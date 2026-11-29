@@ -27,14 +27,14 @@ export async function syncModuleResult(db, userId, moduleId, actorId = null) {
   const [assignmentRows, examRow, manualRows, config] = await Promise.all([
     db.prepare(`SELECT a.marks_category,
       COALESCE(SUM(CASE WHEN s.status='graded' AND s.approval_status='approved' AND s.points_awarded IS NOT NULL THEN s.points_awarded ELSE 0 END),0) AS points,
-      COALESCE(SUM(a.max_points),0) AS maximum,
+      COALESCE(SUM(CASE WHEN s.status='graded' AND s.approval_status='approved' AND s.points_awarded IS NOT NULL THEN a.max_points ELSE 0 END),0) AS maximum,
       COUNT(CASE WHEN s.status='graded' AND s.approval_status='approved' AND s.points_awarded IS NOT NULL THEN s.id END) AS marked_count,
       COUNT(CASE WHEN s.status='graded' AND s.approval_status='approved' AND s.points_awarded IS NOT NULL AND NOT EXISTS(SELECT 1 FROM base44_student_import_map im WHERE im.entity_name='AssignmentSubmission' AND im.destination_id=s.id AND COALESCE(s.graded_at,'')<=COALESCE(im.imported_at,'')) THEN s.id END) AS native_marked_count
       FROM course_assignments a LEFT JOIN course_assignment_submissions s ON s.assignment_id=a.id AND s.user_id=?
       WHERE a.module_id=? GROUP BY a.marks_category`).bind(userId,moduleId).all(),
     db.prepare(`SELECT a.marks_category,
       COALESCE(SUM(CASE WHEN r.published_at IS NOT NULL THEN COALESCE(r.raw_points_awarded,r.points_awarded) ELSE 0 END),0) AS points,
-      COALESCE(SUM(a.max_points),0) AS maximum,
+      COALESCE(SUM(CASE WHEN r.published_at IS NOT NULL THEN COALESCE(r.raw_max_points,a.max_points) ELSE 0 END),0) AS maximum,
       COUNT(CASE WHEN r.published_at IS NOT NULL THEN r.id END) AS papers,
       COUNT(CASE WHEN r.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM exam_runtime_attempts t JOIN base44_student_import_map im ON im.entity_name='ExamAttempt' AND im.destination_id=t.id WHERE t.assessment_id=r.assessment_id AND t.user_id=r.user_id AND COALESCE(r.marked_at,'')<=COALESCE(im.imported_at,'')) THEN r.id END) AS native_papers
       FROM course_assessments a LEFT JOIN course_assessment_results r ON r.assessment_id=a.id AND r.user_id=?

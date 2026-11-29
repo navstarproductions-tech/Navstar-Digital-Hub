@@ -59,6 +59,16 @@ export async function onRequestPut({ request, env }) {
     if(![cat,practical,final].every(value=>Number.isFinite(value)&&value>0&&value<100)||cat+practical+final!==100)return error('CAT, Practical and Final maxima must each be positive and add up to exactly 100.');
     if(Number(values.publishedMaximum??100)!==100)return error('The overall module maximum is fixed at 100.');
     values={...values,catOutOf:cat,practicalOutOf:practical,finalOutOf:final,publishedMaximum:100};
+    const criteria=Array.isArray(values.practicalCriteria)?values.practicalCriteria:[];
+    if(criteria.length<1||criteria.length>20)return error('Practical assessment needs between 1 and 20 criteria.');
+    const seen=new Set();let criteriaMaximum=0;
+    for(const item of criteria){
+      const key=String(item?.key||'').trim(),label=String(item?.label||'').trim(),maxPoints=Number(item?.maxPoints);
+      if(!/^[a-z][a-z0-9_-]{1,39}$/.test(key)||seen.has(key)||!label||label.length>80||!Number.isFinite(maxPoints)||maxPoints<=0||maxPoints>1000)return error('Each practical criterion needs a unique key, a name and a positive maximum score.');
+      seen.add(key);criteriaMaximum+=maxPoints;
+    }
+    if(!Number.isFinite(criteriaMaximum)||criteriaMaximum<=0||criteriaMaximum>10000)return error('The combined practical rubric maximum must be greater than zero and no more than 10,000.');
+    values={...values,practicalCriteria:criteria.map(item=>({key:String(item.key).trim(),label:String(item.label).trim(),maxPoints:Number(item.maxPoints)}))};
     const bands=String(values.gradeScale||'').split(/\r?\n/).map(line=>line.split('|').map(part=>part.trim())).filter(parts=>parts[0]&&parts[2]!==''&&parts[3]!==''&&Number.isFinite(Number(parts[2]))&&Number.isFinite(Number(parts[3]))).map(parts=>({grade:parts[0],min:Number(parts[2]),max:Number(parts[3])})).sort((a,b)=>a.min-b.min);
     if(!bands.length||bands[0].min!==0||bands[bands.length-1].max!==100)return error('The official grading scale must cover 0% through 100%.');
     for(let i=0;i<bands.length;i++){if(!bands[i].grade||bands[i].min<0||bands[i].max>100||bands[i].min>bands[i].max)return error('Check the official percentage grading bands.');if(i&&bands[i].min!==bands[i-1].max+1)return error('Official grading bands must be continuous, without gaps or overlaps.');}
