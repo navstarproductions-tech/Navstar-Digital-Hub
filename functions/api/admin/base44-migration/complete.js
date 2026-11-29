@@ -28,8 +28,8 @@ function lifecycle(r) {
   const s=clean(r.status || r.current_status,40).toLowerCase();
   if(s==='suspended'||s==='deferred') return {account:'disabled',profile:'suspended',graduation:null};
   if(s==='dismissed') return {account:'disabled',profile:'archived',graduation:null};
-  if(s==='graduated') return {account:'active',profile:'archived',graduation:'graduated'};
-  if(s==='completed') return {account:'active',profile:'archived',graduation:'eligible'};
+  if(s==='graduated') return {account:'active',profile:'active',graduation:'graduated'};
+  if(s==='completed') return {account:'active',profile:'active',graduation:'eligible'};
   return {account:'active',profile:'active',graduation:null};
 }
 function safeDetails(r) {
@@ -540,12 +540,12 @@ async function importExamAttempt(DB,r,adminId,c) {
         submitted||clean(r.updated_date,60)||started)];
   });
   if(answerStatements.length)await DB.batch(answerStatements);
-  if(r.is_published===true&&(r.score!==null&&r.score!==undefined||r.moderated_score!==null&&r.moderated_score!==undefined)){
+  if((r.is_published===true||sourceStatus==='moderated'||sourceStatus==='approved')&&(r.score!==null&&r.score!==undefined||r.moderated_score!==null&&r.moderated_score!==undefined)){
     const raw=score,paperMax=Math.max(1,Number(assessment.max_points)||100),publishedMax=Math.max(1,Number(assessment.category_out_of)||paperMax);
     const published=Math.max(0,Math.round(raw/paperMax*publishedMax));
-    await DB.prepare("INSERT INTO course_assessment_results(id,assessment_id,user_id,points_awarded,feedback,published_at,marked_by,raw_points_awarded,published_max_points) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(assessment_id,user_id) DO UPDATE SET points_awarded=excluded.points_awarded,feedback=excluded.feedback,published_at=excluded.published_at,marked_by=excluded.marked_by,marked_at=CURRENT_TIMESTAMP,raw_points_awarded=excluded.raw_points_awarded,published_max_points=excluded.published_max_points WHERE COALESCE(excluded.published_at,'')>=COALESCE(course_assessment_results.published_at,'')")
+    await DB.prepare("INSERT INTO course_assessment_results(id,assessment_id,user_id,points_awarded,feedback,published_at,marked_by,raw_points_awarded,published_max_points,raw_max_points) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(assessment_id,user_id) DO UPDATE SET points_awarded=excluded.points_awarded,feedback=excluded.feedback,published_at=excluded.published_at,marked_by=excluded.marked_by,marked_at=CURRENT_TIMESTAMP,raw_points_awarded=excluded.raw_points_awarded,published_max_points=excluded.published_max_points,raw_max_points=excluded.raw_max_points WHERE COALESCE(excluded.published_at,'')>=COALESCE(course_assessment_results.published_at,'')")
       .bind('b44result-'+sourceId.slice(-24),assessment.id,student.id,published,clean(r.admin_notes,2000),
-        submitted||clean(r.updated_date,60)||new Date().toISOString(),adminId,raw,publishedMax).run();
+        submitted||clean(r.updated_date,60)||new Date().toISOString(),adminId,raw,publishedMax,paperMax).run();
   }
   await DB.prepare("INSERT INTO base44_student_import_map(entity_name,source_id,destination_id,user_id) VALUES('ExamAttempt',?,?,?) ON CONFLICT(entity_name,source_id) DO NOTHING")
     .bind(sourceId,id,student.id).run();
