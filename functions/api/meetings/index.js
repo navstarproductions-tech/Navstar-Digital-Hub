@@ -19,14 +19,14 @@ export async function onRequestGet({request,env}) {
   if (!await allowed(env.DB,user.role,'can_join')) return error('Your account is not currently allowed to join meetings.',403);
   const rows = await env.DB.prepare(`
     SELECT DISTINCT m.id,m.title,m.description,m.room_name,m.starts_at,m.ends_at,m.status,m.access_type,m.created_by,m.created_at,
-      owner.name AS organiser_name,
+      CASE WHEN m.is_public=1 THEN m.host_name ELSE owner.name END AS organiser_name,
       CASE WHEN m.created_by=? THEN 1 ELSE 0 END AS is_organiser,
       CASE WHEN m.created_by=? OR ?=1 THEN 1 ELSE 0 END AS can_manage,
       CASE WHEN i.id IS NOT NULL THEN 1 ELSE 0 END AS is_invited
     FROM navstar_meetings m
     JOIN users owner ON owner.id=m.created_by
     LEFT JOIN navstar_meeting_invitations i ON i.meeting_id=m.id AND lower(i.email)=lower(?)
-    WHERE (?=1 OR m.created_by=? OR i.id IS NOT NULL)
+    WHERE (?=1 OR m.created_by=? OR i.id IS NOT NULL OR (m.is_public=0 AND m.access_type='link'))
     ORDER BY CASE WHEN m.status IN ('cancelled','completed') THEN 1 ELSE 0 END,m.starts_at IS NULL,m.starts_at DESC,m.created_at DESC
     LIMIT 200
   `).bind(user.id,user.id,adminRoles.includes(user.role)?1:0,user.email,adminRoles.includes(user.role)?1:0,user.id).all();
