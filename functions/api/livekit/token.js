@@ -28,7 +28,7 @@ async function createParticipantToken(env,meeting,body,user) {
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
  if(user&&!isPublic){
   const permission=await env.DB.prepare('SELECT can_join FROM navstar_meeting_role_permissions WHERE role=?').bind(user.role).first().catch(()=>null);
-  if(permission&&Number(permission.can_join)!==1)return error('Your account is not currently allowed to join meetings.',403);
+  if(permission&&Number(permission.can_join)!==1&&!['admin','principal'].includes(user.role))return error('Your account is not currently allowed to join meetings.',403);
   if(meeting.access_type==='invite'&&meeting.created_by!==user.id&&!['admin','principal'].includes(user.role)){
    const invitation=await env.DB.prepare('SELECT id FROM navstar_meeting_invitations WHERE meeting_id=? AND lower(email)=lower(?)').bind(meeting.id,user.email).first();
    if(!invitation)return error('This meeting is restricted to invited email accounts.',403);
