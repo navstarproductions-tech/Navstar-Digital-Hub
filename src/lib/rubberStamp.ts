@@ -26,7 +26,7 @@ export async function fetchStampDesign(office:StampOffice='general'):Promise<Nav
   let saved:NavstarStampDesign={};
   try{const r=await fetch('/api/public-stamp',{cache:'no-store'});if(r.ok){const data=await r.json();saved=data.stamp||{};}}catch{}
   const key=({finance:'office_line_finance',admin:'office_line_admin',principal:'office_line_principal',academic:'office_line_academic',exams:'office_line_exams',examinations:'office_line_examinations',admissions:'office_line_admissions',general:'office_line_general'} as const)[office];
-  const officeDefaults:Record<StampOffice,string>={finance:'OFFICE OF FINANCE',admin:'OFFICE OF THE ADMINISTRATOR',principal:'OFFICE OF THE PRINCIPAL',academic:'OFFICE OF ACADEMIC AFFAIRS',exams:'OFFICE OF EXAMINATIONS',examinations:'OFFICE OF EXAMINATIONS',admissions:'OFFICE OF ADMISSIONS',general:'OFFICE OF ADMINISTRATION'};
+  const officeDefaults:Record<StampOffice,string>={finance:'OFFICE OF FINANCE',admin:'OFFICE OF THE ADMINISTRATOR',principal:'OFFICE OF THE PRINCIPAL',academic:'OFFICE OF ACADEMIC AFFAIRS',exams:'OFFICE OF EXAMINATIONS',examinations:'OFFICE OF EXAMINATIONS',admissions:'OFFICE OF ADMISSIONS',general:'OFFICE OF THE ADMINISTRATOR'};
   const officeLine=(saved as any)[key]||officeDefaults[office]||saved.office_line||DEFAULT.office_line;
   return {...DEFAULT,...saved,office_line:officeLine};
 }
