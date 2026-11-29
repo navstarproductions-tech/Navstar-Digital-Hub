@@ -63,9 +63,10 @@ export async function onRequestGet({request,env}){
  if(action==='verify-report-card'){
   const key=clean(url.searchParams.get('token'),100);if(!key)return error('Verification token required.');
   const row=await env.DB.prepare("SELECT report_card_no,period_label,snapshot_json,issued_at FROM academic_report_cards WHERE public_token=? AND status='published'").bind(key).first();
-  if(!row)return error('Report card not found.',404);
-  let snapshot={};try{snapshot=JSON.parse(row.snapshot_json)}catch{}
-  return json({reportCardNo:row.report_card_no,period:row.period_label,issuedAt:row.issued_at,student:snapshot.student,course:snapshot.course,results:snapshot.results,summary:snapshot.summary,verification:'verified'});
+  if(row){let snapshot={};try{snapshot=JSON.parse(row.snapshot_json)}catch{}return json({reportCardNo:row.report_card_no,period:row.period_label,issuedAt:row.issued_at,student:snapshot.student,course:snapshot.course,results:snapshot.results,summary:snapshot.summary,verification:'verified'});}
+  const live=await env.DB.prepare("SELECT entity_id FROM audit_logs WHERE action='academic_document_verification_issued' AND entity_type='academic_document_verification' ORDER BY created_at DESC LIMIT 1000").all();
+  for(const item of live.results||[]){try{const record=JSON.parse(item.entity_id||'{}');if(record.token===key)return json({reportCardNo:record.reportCardNo,period:record.period,issuedAt:record.issuedAt,student:record.student,course:record.course,results:record.results,summary:record.summary,verification:'verified'});}catch{}}
+  return error('Academic document verification record not found.',404);
  }
  const user=await getSession(request,env);if(!user)return error('Sign in required.',401);
  if(action==='report-cards'){
@@ -213,8 +214,13 @@ export async function onRequestPost({request,env}){
   const snapshot={student:{id:student.id,studentId:student.student_id,name:student.name,email:student.email,admissionNumber:student.admission_number,intake:period,profilePhotoUrl:safeAssetUrl(student.profile_photo_url),gender:student.gender,dateOfBirth:student.date_of_birth,nationalId:student.national_id},course,modules,results:gradedResults,summary:{mean:meanScore,fee,paid,balance,paymentPercentage:fee?paid/fee*100:0,completedModules:completedCount,totalModules:gradedResults.length,missingModules:missingCount},attendance:attendanceSummary,adminFlags,reportCardSettings,grading,systemComments,tutorComment:systemComments.tutor,principalComment:systemComments.principal,recommendation:systemComments.recommendation,issuedBy:user.name};
   const number='RC-'+intake+'/'+String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0')+String.fromCharCode(65+(crypto.getRandomValues(new Uint8Array(1))[0]%26));
   const issuedAt=new Date().toISOString();
-  const liveReport={id:'live-'+uuid(),report_card_no:number,public_token:null,document_type:documentType,user_id:studentId,course_id:courseId,period_label:period,status:'live',issued_at:issuedAt,student_name:student.name,course_title:course?.title||'',snapshot};
-  await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,selfService?'student_live_report_card_downloaded':'admin_live_report_card_downloaded','academic_report_card_live',studentId+':'+courseId).run().catch(()=>undefined);
+  const verificationToken=crypto.randomUUID().replace(/-/g,'');
+  const publicVerification={token:verificationToken,reportCardNo:number,period:period,issuedAt,student:{name:student.name,admissionNumber:student.admission_number},course:{title:course?.title||''},results:gradedResults.map(x=>({id:x.id,title:x.title,percentage:x.percentage,grade:x.grade})),summary:{mean:meanScore}};
+  const liveReport={id:'live-'+uuid(),report_card_no:number,public_token:verificationToken,document_type:documentType,user_id:studentId,course_id:courseId,period_label:period,status:'live',issued_at:issuedAt,student_name:student.name,course_title:course?.title||'',snapshot};
+  await env.DB.batch([
+   env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'academic_document_verification_issued','academic_document_verification',JSON.stringify(publicVerification)),
+   env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,selfService?'student_live_report_card_downloaded':'admin_live_report_card_downloaded','academic_report_card_live',studentId+':'+courseId)
+  ]);
   return json({success:true,live:true,created:false,report:liveReport,message:'Report card prepared from current live student, enrolment, fee, attendance and assessment records. No saved report-card snapshot was created.'});
   } catch(reportError) { const detail=String(reportError?.message||reportError||'Unknown database error').slice(0,280); console.error('Report-card generation failed',{action,userId:user.id,courseId:clean(b.courseId,80),detail}); return error('Report-card generation failed: '+detail,500); }
  }
