@@ -20,6 +20,7 @@ const exploreLinks = [
   ['Fee Structure', '/fee-structure'],
   ['Pay for Services', '/pay'],
   ['Careers / Staff Applications', '/staff-application'],
+  ['Public Meetings', '/meet'],
 ];
 
 
