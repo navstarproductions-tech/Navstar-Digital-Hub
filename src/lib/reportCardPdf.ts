@@ -58,22 +58,23 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const logoSetting=snap.reportCardSettings?.logoUrl||snap.reportCardSettings?.logo_url||snap.settings?.logoUrl||snap.settings?.logo_url;
  const generated=new Date(report.issued_at||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Africa/Nairobi'});
  const start=(internal=false)=>{lines=[];if(internal)fill(0,0,612,792,'1 1 1');};
- const footer=()=>{fill(0,0,612,28,'0.10 0.22 0.38');text('NAVSTAR DIGITAL HUB  |  OFFICIAL ACADEMIC RECORD',36,17,7,true,'1 1 1');text('Reference: '+ref+'  ·  Verify authenticity using the QR code above or navstardigitalhub.co.ke',36,7,5.8,false,'1 1 1');};
+ const footer=()=>{fill(0,0,612,30,'0.10 0.22 0.38');centered('NAVSTAR DIGITAL HUB  |  OFFICIAL ACADEMIC RECORD',306,18,7,true,'1 1 1');centered('Reference: '+ref+'  |  Verify using the QR code or navstardigitalhub.co.ke',306,7,5.8,false,'1 1 1');};
  start();
  // Centred letterhead with safe margins around a wider logo and a square QR code.
  fill(0,690,612,102,'0.10 0.22 0.38');fill(0,688,612,2,'0.83 0.65 0.22');
  centered('NAVSTAR DIGITAL HUB',306,766,16,true,'1 1 1');
- centered('P.O. BOX 546-50200 BUNGOMA (K)',306,749,9,true,'1 1 1');
- centered('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485',306,733,8,false,'1 1 1');
- centered('navstardigitalhub@gmail.com  |  Home of Technocrats',306,718,7.8,false,'1 1 1');
+ centered('HOME OF TECHNOCRATS',306,750,8.2,true,'0.96 0.82 0.48');
+ centered('P.O. BOX 546-50200 BUNGOMA (K)',306,735,8.5,true,'1 1 1');
+ centered('Tel: +254 (0) 797 688 576  |  +254 (0) 706 637 485',306,722,7.4,false,'1 1 1');
+ centered('navstardigitalhub@gmail.com',306,709,7.2,false,'1 1 1');
  const title=transcript?'ACADEMIC TRANSCRIPT':'ACADEMIC REPORT FORM';
  fill(36,657,540,23,'0.10 0.22 0.38');stroke(36,657,540,23,'0.83 0.65 0.22',.8);
  centered(title,306,665,12,true,'1 1 1');
- text((transcript?'Transcript No: ':'Report Card No: ')+ref,36,644,7.4,true);
- text('Generated: '+generated,576,644,7.0,false,'0.25 0.31 0.39');
+ text((transcript?'Transcript No: ':'Report Card No: ')+ref,36,644,7.2,true);
+ centered('Generated: '+generated,390,644,6.6,false,'0.25 0.31 0.39');
  // Four-column particulars table with two label/value pairs and a dedicated passport-photo cell.
  const info=[['Student Name',name],['Reg. / Adm No',student.admissionNumber||student.admission_number||'—'],['Course / Programme',course.title||report.course_title||'—'],['Student ID',student.studentId||student.student_id||student.id||'—'],['Intake / Term',student.intake||report.period_label||'—'],['National ID',student.nationalId||student.national_id||student.id_number||'—'],['Gender',student.gender||'—'],['Date of Birth',student.dateOfBirth||student.date_of_birth||student.dob||'—']];
- const tx=36,tableTop=630,tableW=420,rowH=14,cols=[66,144,66,144],xpos=[36,102,246,312,456],photoX=466,photoW=110,photoH=68,photoY=562;
+ const tx=36,tableTop=630,tableW=420,rowH=14,xpos=[36,102,246,312,456],photoX=488,photoW=88,photoH=56,photoY=574;
  stroke(tx,tableTop-4*rowH,tableW,4*rowH);
  for(let i=0;i<5;i++)line(xpos[i],tableTop-4*rowH,xpos[i],tableTop,'0.62 0.69 0.77',.45);
  for(let r=0;r<4;r++){
@@ -89,7 +90,6 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  // Passport frame is kept clear of the particulars table and never stretches the image.
  fill(photoX,photoY,photoW,photoH,'1 1 1');stroke(photoX,photoY,photoW,photoH,'0.34 0.44 0.56',1);
  stroke(photoX+3,photoY+3,photoW-6,photoH-6,'0.72 0.78 0.84',.5);
- text('PASSPORT PHOTO',photoX+photoW/2,photoY+photoH-11,6.2,true,'0.28 0.36 0.46');
  y=photoY-8;
  // Results table: merged centred heading, larger readable rows, complete grid, one TOTAL column only.
  const left=36,fullW=540,titleH=14,colH=15;
@@ -105,7 +105,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  };
  for(let j=0;j<headers.length;j++)drawCell(starts[j],y-colH,widths[j],colH,headers[j],true,true,6.2);
  y-=colH;
- const rowSpace=238,bodyRowH=Math.max(6.8,Math.min(10.4,rowSpace/Math.max(1,results.length)));
+ const rowSpace=240,bodyRowH=Math.max(7.2,Math.min(11.2,rowSpace/Math.max(1,results.length)));
  const rowFont=results.length>28?5.0:results.length>20?5.4:5.9;
  const rowData=results.length?results:[{title:'No module records returned',grade:'—'}];
  rowData.forEach((r:any,i:number)=>{
@@ -142,20 +142,20 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  comment('PRINCIPAL COMMENT',snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',commentsTop-commentH-4);
  }
  // Authenticity statement is part of the printed footer; the QR links to the public record check.
- text('Digitally issued by Navstar Digital Hub. Check this reference against the QR code and official online record.',36,34,5.8,false,'0.30 0.35 0.42');
+ centered('Digitally issued by Navstar Digital Hub. Verify this reference using the QR code and official online record.',306,36,5.6,false,'0.30 0.35 0.42');
  const stampSignature=await loadPassportJpeg(stamp.signature_url);
  const stampCommands:string[]=[];
  if(stamp.stampEnabled!==false){
   const rgb=(value:string)=>{let h=String(value||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return /^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255):[0.12,0.23,0.54];};
   const main=rgb(stamp.stamp_color||({'Royal Blue':'#1e3a8a','Emerald Green':'#047857','Gold':'#b08a12','Brand Primary':'#1e3a8a'}[stamp.color_scheme]||'#1e3a8a'));
   const dateInk=rgb(stamp.date_color||'#dc2626'),ink=main.map(v=>v.toFixed(3)).join(' '),red=dateInk.map(v=>v.toFixed(3)).join(' ');
-  const sw=Math.max(92,Math.min(142,(Number(stamp.stampWidthMm)||55)*2.8346)),sh=sw*.66,margin=Math.max(10,(Number(stamp.stampMarginMm)||8)*2.8346);
-  // Compact receipt-style seal: fixed inside the lower-right safe area and outside the comment column.
-  const sx=Math.max(612-margin-sw,430),sy=39;
+  const sw=Math.max(105,Math.min(150,(Number(stamp.stampWidthMm)||55)*2.55)),sh=sw*.66,margin=Math.max(12,(Number(stamp.stampMarginMm)||8)*2.8346);
+  // Receipt-style seal is drawn last in a reserved lower-right zone, clear of all report wording.
+  const sx=612-margin-sw,sy=40;
   const sealText=(value:string,yy:number,size:number,color=ink)=>{const v=txt(value).toUpperCase(),fit=Math.min(size,(sw*.88)/Math.max(1,v.length*.52)),approx=v.length*fit*.52;stampCommands.push('BT /B '+fit.toFixed(2)+' Tf '+color+' rg '+(sx+sw/2-approx/2).toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfText(v)+') Tj ET');};
   stampCommands.push(ink+' RG 1.05 w');
   if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;stampCommands.push((cx-rx)+' '+cy+' m '+(cx-rx)+' '+(cy+k*ry)+' '+(cx-k*rx)+' '+(cy+ry)+' '+cx+' '+(cy+ry)+' c '+(cx+k*rx)+' '+(cy+ry)+' '+(cx+rx)+' '+(cy+k*ry)+' '+(cx+rx)+' '+cy+' c '+(cx+rx)+' '+(cy-k*ry)+' '+(cx+k*rx)+' '+(cy-ry)+' '+cx+' '+(cy-ry)+' c '+(cx-k*rx)+' '+(cy-ry)+' '+(cx-rx)+' '+(cy-k*ry)+' '+(cx-rx)+' '+cy+' c S');}
-  else stampCommands.push(sx+' '+sy+' '+sw+' '+sh+' re S '+(sx+3)+' '+(sy+3)+' '+(sw-6)+' '+(sh-6)+' re S');
+  else stampCommands.push(sx+' '+sy+' '+sw+' '+sh+' re S '+(sx+3.2)+' '+(sy+3.2)+' '+(sw-6.4)+' '+(sh-6.4)+' re S');
   const office=String(stamp.office_line||'OFFICE OF THE PRINCIPAL'),institution=String(stamp.institution_name||'NAVSTAR DIGITAL HUB'),address=String(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)').split(',').map((v:string)=>v.trim()).filter(Boolean),dateLabel=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).toUpperCase();
   sealText(office,sy+sh*.84,sw*.055);sealText(institution,sy+sh*.68,sw*.066);sealText(address[0]||'',sy+sh*.54,sw*.047);if(address.length>1)sealText(address.slice(1).join(', '),sy+sh*.42,sw*.043);sealText(dateLabel,sy+sh*.27,sw*.047,red);
   const sign=(String(stamp.sign_label||'SIGN').toUpperCase()+':'),signX=sx+sw*.10,signY=sy+sh*.11;
