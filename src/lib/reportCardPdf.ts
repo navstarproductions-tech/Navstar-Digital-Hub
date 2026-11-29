@@ -59,10 +59,12 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const pos=String(stamp.stampPosition||'Bottom right'),sx=pos.includes('left')?48:pos.includes('centre')?306-sw/2:564-sw,sy=pos.startsWith('Top')?670:78;
   lines.push(ink+' RG '+ink+' rg 1.8 w');
   if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;lines.push(`${cx-rx} ${cy} m ${cx-rx} ${cy+k*ry} ${cx-k*rx} ${cy+ry} ${cx} ${cy+ry} c ${cx+k*rx} ${cy+ry} ${cx+rx} ${cy+k*ry} ${cx+rx} ${cy} c ${cx+rx} ${cy-k*ry} ${cx+k*rx} ${cy-ry} ${cx} ${cy-ry} c ${cx-k*rx} ${cy-ry} ${cx-rx} ${cy-k*ry} ${cx-rx} ${cy} c S`);}else lines.push(`${sx} ${sy} ${sw} ${sh} re S ${sx+3} ${sy+3} ${sw-6} ${sh-6} re S`);
-  const stampText=(v:string,yy:number,size=7)=>{const value=txt(v).toUpperCase().slice(0,42),fit=Math.min(size,(sw*.86)/Math.max(1,value.length*.52));text(value,sx+sw*.07,yy,fit,true,ink);};
-  stampText(stamp.office_line||'THE OFFICE OF FINANCE',sy+sh-12,6.5);stampText(stamp.institution_name||'NAVSTAR DIGITAL HUB',sy+sh-25,8);
-  stampText(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)',sy+sh-37,5.8);
-  stampText(stamp.status_word||'VERIFIED',sy+sh-49,7);stampText(new Date().toLocaleDateString('en-KE'),sy+7,5.8);
+  const stampText=(v:string,yy:number,size=7)=>{const value=txt(v).toUpperCase().slice(0,54),fit=Math.min(size,(sw*.86)/Math.max(1,value.length*.52)),x=sx+(sw-value.length*fit*.52)/2;text(value,x,yy,fit,true,ink);};
+  // Hierarchical, centred seal typography with a clear institution line and official status.
+  stampText(stamp.office_line||'OFFICIAL DOCUMENT',sy+sh-13,6.5);stampText(stamp.institution_name||'NAVSTAR DIGITAL HUB',sy+sh-27,8.2);
+  stampText(stamp.address_line||'P.O BOX 546-50200, BUNGOMA (K)',sy+sh-40,5.6);
+  stampText(stamp.status_word||'AUTHORISED',sy+sh-52,7.2);stampText((stamp.date_label||'DATE')+': '+new Date().toLocaleDateString('en-KE'),sy+8,5.6);
+  if(stamp.sign_label)stampText(stamp.sign_label,sy+8,5.6);
  }
  footer();pages.push(lines);
  if(!transcript){const pending=results.map((r:any,i:number)=>({i,r,missing:['CAT','Practical','Final Exam'].filter((label:string)=>{const value=label==='CAT'?r.cat_score:label==='Practical'?r.practical_score:r.exam_score;return value===null||value===undefined||value===''||String(value).toUpperCase()==='MM';})})).filter(x=>x.missing.length>0);if(pending.length){start();text('INCOMPLETE / MISSING MARKS — PENDING COMPONENTS',48,724,12,true);text(name+' — '+txt(course.title||report.course_title||'Course')+'  |  Ref: '+ref,48,704,8);y=674;text('Units below are incomplete. Outstanding components must be entered before final classification.',48,y,8,true);y-=24;fill(48,y-5,516,18,'0.10 0.22 0.38');text('S/N',54,y,7,true,'1 1 1');text('CODE',92,y,7,true,'1 1 1');text('MODULE / UNIT',155,y,7,true,'1 1 1');text('MISSING COMPONENTS',365,y,7,true,'1 1 1');text('STATUS',510,y,7,true,'1 1 1');y-=20;pending.forEach((x:any,i:number)=>{if(i%2===0)fill(48,y-5,516,17,'0.94 0.96 0.98');text(String(i+1),54,y,7);text(txt(x.r.code||'—'),92,y,7);text(txt(x.r.title||'Module').slice(0,36),155,y,7);text(x.missing.join(', '),365,y,7);text('I',510,y,7,true,'0.72 0.08 0.08');y-=18;});y-=15;text('OFFICE OF THE REGISTRAR',390,y,8,true);y-=12;text('NAVSTAR DIGITAL HUB · BUNGOMA',390,y,7);y-=12;text(date,390,y,7);footer();pages.push(lines);}}
