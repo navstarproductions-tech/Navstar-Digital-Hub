@@ -57,7 +57,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const fill=(x:number,yy:number,w:number,h:number,c:string)=>lines.push(c+' rg '+x+' '+yy+' '+w+' '+h+' re f');
  const stroke=(x:number,yy:number,w:number,h:number,c='0.62 0.69 0.77',lw=.55)=>lines.push(c+' RG '+lw+' w '+x+' '+yy+' '+w+' '+h+' re S');
  const line=(x1:number,yy1:number,x2:number,yy2:number,c='0.62 0.69 0.77',lw=.45)=>lines.push(c+' RG '+lw+' w '+x1+' '+yy1+' m '+x2+' '+yy2+' l S');
- const fitText=(s:any,x:number,yy:number,w:number,size=7,bold=false,color='0 0 0')=>{const v=txt(s)||'—';let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};
+ const fitText=(s:any,x:number,yy:number,w:number,size=7,bold=false,color='0 0 0')=>{const v=txt(s)||'—';let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};let fitted=size;while(fitted>4.2&&v.length*fitted*.49>w)fitted-=.2;text(v,x,yy,fitted,bold,color);};
  const logoSetting=snap.reportCardSettings?.logoUrl||snap.reportCardSettings?.logo_url||snap.settings?.logoUrl||snap.settings?.logo_url;
  const generated=new Date(report.issued_at||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Africa/Nairobi'});
  const start=(internal=false)=>{lines=[];if(internal)fill(0,0,612,792,'1 1 1');};
@@ -103,8 +103,9 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  const cellLines=(value:any,maxChars:number)=>{const words=txt(value)||'—',parts=words.split(' '),out:string[]=[];let current='';for(const word of parts){if(word.length>maxChars){if(current){out.push(current);current='';}for(let p=0;p<word.length;p+=maxChars)out.push(word.slice(p,p+maxChars));continue;}const next=current?current+' '+word:word;if(next.length>maxChars&&current){out.push(current);current=word;}else current=next;}if(current)out.push(current);return out;};
  const drawCell=(x:number,yy:number,w:number,h:number,value:any,head=false,bold=false,size=6.4)=>{
   fill(x,yy,w,h,head?'0.88 0.92 0.96':'1 1 1');stroke(x,yy,w,h,'0.55 0.63 0.72',.48);
-  const wrapped=cellLines(value,Math.max(3,Math.floor((w-7)/(size*.49)))),lineH=size+1,blockH=wrapped.length*lineH;
-  wrapped.forEach((part,i)=>text(part,x+3,yy+(h+blockH)/2-lineH*(i+1)+1,size,head||bold,head?'0.10 0.22 0.38':'0.12 0.20 0.31'));
+  const raw=txt(value)||'—',available=w-7;let fitted=size;while(fitted>4.2&&raw.length*fitted*.49>available)fitted-=.2;
+  const wrapped=fitted<=4.2&&raw.length*fitted*.49>available?cellLines(raw,Math.max(3,Math.floor(available/(size*.49)))):[raw],lineH=fitted+1,blockH=wrapped.length*lineH;
+  wrapped.forEach((part,i)=>text(part,x+3,yy+(h+blockH)/2-lineH*(i+1)+1,fitted,head||bold,head?'0.10 0.22 0.38':'0 0 0'));
  };
  for(let j=0;j<headers.length;j++)drawCell(starts[j],y-colH,widths[j],colH,headers[j],true,true,6.2);
  y-=colH;
@@ -132,9 +133,10 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const markedUnits=results.filter((r:any)=>r.total_points!=null&&Number.isFinite(Number(r.total_points))).length;
   const unitCount=modules.length||results.length;
   const averagePerTotalUnit=unitCount?Math.round(totalMarks/unitCount):null;
-  const totalRowY=y-15;
-  fill(left,totalRowY,fullW,15,'0.91 0.95 0.98');stroke(left,totalRowY,fullW,15,'0.34 0.44 0.56',.7);
-  centered('TOTAL MARKS: '+(markedUnits?Math.round(totalMarks).toFixed(2):'—')+'     •     '+(averagePerTotalUnit==null?'—':averagePerTotalUnit.toFixed(2))+' AVG     •     '+markedUnits+' OF '+unitCount+' UNITS',306,totalRowY+5,7.1,true,'0.10 0.22 0.38');
+  const totalRowY=y-18;
+  const totalCellW=fullW/3;
+  const totalCells=[['TOTAL MARKS',markedUnits?Math.round(totalMarks).toFixed(2):'—'],['AVERAGE',averagePerTotalUnit==null?'—':averagePerTotalUnit.toFixed(2)],['UNITS',markedUnits+' OF '+unitCount]];
+  totalCells.forEach((item,i)=>{const x=left+i*totalCellW;fill(x,totalRowY,totalCellW,18,i%2?'0.96 0.97 0.98':'0.91 0.95 0.98');stroke(x,totalRowY,totalCellW,18,'0.34 0.44 0.56',.7);fitText(item[0]+': '+item[1],x+5,totalRowY+6.2,totalCellW-10,7.2,true,'0 0 0');});
   y=totalRowY-7;
   const meanPct=summary.overallPercentage==null?(meanScore==null?null:meanScore):n(summary.overallPercentage);
   const meanText=meanPct==null?'—':Math.round(meanPct).toFixed(2)+'%';
