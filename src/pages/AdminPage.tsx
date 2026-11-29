@@ -1419,10 +1419,10 @@ export function AdminPage() {
           {active === 'learning' && selectedSubtab === 'Tests & Exams' && <MarksHubWorkspace subtab="Exam Management (AI)" courses={courses}/ >}
           {active === 'learning' && selectedSubtab !== 'Tests & Exams' && (selectedSubtab === 'Teaching Staff' ? <TutorSpecialisationWorkspace courses={courses} mode="profiles"/> : selectedSubtab === 'Auto-Assign Modules' ? <TutorSpecialisationWorkspace courses={courses} mode="autoassign"/> : ['Module Codes','Auto-Generate Module Codes'].includes(selectedSubtab) ? <CourseCodeManagementWorkspace mode="modules"/> : <LearningAdminSubtab subtab={selectedSubtab || 'View Modules'} courses={courses}/>)}
 
-          {active === 'attendance' && <AcademicAttendanceWorkspace/>}
+          {active === 'attendance' && <AcademicAttendanceWorkspace subtab={selectedSubtab || 'Attendance Register'}/>}
           {active === 'scholarships' && <ScholarshipManagementWorkspace courses={courses}/ >}
           {active === 'certificates' && <CertificateAdminTabs selectedTab={selectedSubtab || 'Dashboard'} />}
-          {active === 'online-forms' && <OnlineFormsWorkspace/>}
+          {active === 'online-forms' && <OnlineFormsWorkspace subtab={selectedSubtab || 'Form Builder'}/>}
           {active === 'news-updates' && <InstitutionContentWorkspace type="news"/>}
           {active === 'events' && <InstitutionContentWorkspace type="event"/>}
           {active === 'customer-carts' && <CustomerCartWorkspace/>}
@@ -1446,7 +1446,7 @@ export function AdminPage() {
           {active === 'class-rating' && <ClassRatingWorkspace/>}
           {active === 'student-status' && <StudentStatusWorkspace students={portalUsers} courses={courses} applications={applications}/ >}
 
-          {active === 'applications' && selectedSubtab === 'Staff Applications' && <StaffApplicationsWorkspace subtab="All Applications"/>}
+          {active === 'applications' && selectedSubtab === 'Staff Applications' && <StaffApplicationsWorkspace subtab={selectedSubtab || 'All Applications'}/>}
           {active === 'staff-applications' && selectedSubtab === 'Legacy Staff Applications' && <section className="space-y-4 rounded-2xl border border-cyan-400/20 bg-[#101d31] p-5 text-white">
             <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Human resources · Staff recruitment</p><h3 className="mt-1 text-xl font-extrabold">{selectedSubtab || 'All Applications'}</h3><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">This is the staff recruitment register. It is kept separate from student course-enrollment applications.</p></div>
             <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Staff applications received</p><p className="mt-1 text-2xl font-black">0</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Pending review</p><p className="mt-1 text-2xl font-black">0</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Recruitment decisions</p><p className="mt-1 text-2xl font-black">0</p></div></div>
@@ -1689,7 +1689,7 @@ export function AdminPage() {
           {active === 'ai-intake-advisor' && <section className="mb-5 space-y-3"><div><h2 className="text-xl font-black text-white">AI Intake Advisor</h2><p className="text-sm text-slate-400">Ask Navstar AI to analyse intake planning, course demand, application trends and admissions communication. Verify recommendations against live records before acting.</p></div><AIChatWidget embedded context="admin"/></section>}
           {active === 'timetable' && selectedSubtab === 'AI Timetable Generator' && <section className="mb-5 space-y-3"><div><h2 className="text-xl font-black text-white">AI Timetable Assistant</h2><p className="text-sm text-slate-400">Generate draft timetable structures and resolve scheduling conflicts with AI. Review and save the approved timetable in the timetable workspace.</p></div><AIChatWidget embedded context="admin"/></section>}
 
-          {!['ai-assistant','overview','analytics-reports','ict-portal','courses','learning','marks-tests','school','attendance','scholarships','certificates','online-forms','news-updates','events','customer-carts','online-classes','eclass-meetings','support-tickets','alumni','student-projects','maintenance','auto-reports','services','pos','finance','fees','staff-applications','applications','enrollment-summary','users','employees','student-directory','downloads','documents','gallery','settings','profile','orders','receipts','portal-links','report-cards'].includes(active) && <AdminWorkspaceHub section={active} subtab={selectedSubtab || sections.find(item=>item.id===active)?.label || 'Workspace'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
+          {!['ai-assistant','overview','analytics-reports','ict-portal','courses','learning','marks-tests','school','attendance','scholarships','certificates','online-forms','news-updates','events','customer-carts','online-classes','eclass-meetings','support-tickets','alumni','student-projects','maintenance','auto-reports','services','pos','finance','fees','staff-applications','applications','enrollment-summary','users','employees','student-directory','downloads','documents','gallery','settings','profile','orders','receipts','portal-links','report-cards','applications'].includes(active) && <AdminWorkspaceHub section={active} subtab={selectedSubtab || sections.find(item=>item.id===active)?.label || 'Workspace'} courses={courses} users={portalUsers} applications={applications} services={services}/ >}
 
           <footer className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-4 text-xs leading-5 text-slate-500 sm:flex-row sm:items-center sm:justify-between"><span>Secure Navstar administration · User accounts, student records, uploads and finance operations are protected.</span><span className="font-semibold text-cyan-300">Powered by Navstar Digital Hub</span></footer>
           </div>
