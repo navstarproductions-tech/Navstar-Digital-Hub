@@ -151,7 +151,8 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   const main=rgb(stamp.stamp_color||({'Royal Blue':'#1e3a8a','Emerald Green':'#047857','Gold':'#b08a12','Brand Primary':'#1e3a8a'}[stamp.color_scheme]||'#1e3a8a'));
   const dateInk=rgb(stamp.date_color||'#dc2626'),ink=main.map(v=>v.toFixed(3)).join(' '),red=dateInk.map(v=>v.toFixed(3)).join(' ');
   const sw=Math.max(105,Math.min(175,(Number(stamp.stampWidthMm)||55)*2.8346)),sh=sw*.66,margin=Math.max(9,(Number(stamp.stampMarginMm)||8)*2.8346);
-  const pos=String(stamp.stampPosition||'Bottom right').toLowerCase(),sx=pos.includes('left')?margin:pos.includes('centre')?(612-sw)/2:612-margin-sw,sy=pos.startsWith('top')?792-margin-sh:48;
+  // Reserve the lower-right seal area so it cannot cover the letterhead, tables or comments.
+  const sx=612-margin-sw,sy=48;
   const sealText=(value:string,yy:number,size:number,color=ink)=>{const v=txt(value).toUpperCase(),fit=Math.min(size,(sw*.88)/Math.max(1,v.length*.52)),approx=v.length*fit*.52;stampCommands.push('BT /B '+fit.toFixed(2)+' Tf '+color+' rg '+(sx+sw/2-approx/2).toFixed(2)+' '+yy.toFixed(2)+' Td ('+pdfText(v)+') Tj ET');};
   stampCommands.push(ink+' RG 1.8 w');
   if(stamp.shape==='Oval'){const cx=sx+sw/2,cy=sy+sh/2,rx=sw/2,ry=sh/2,k=.55228475;stampCommands.push((cx-rx)+' '+cy+' m '+(cx-rx)+' '+(cy+k*ry)+' '+(cx-k*rx)+' '+(cy+ry)+' '+cx+' '+(cy+ry)+' c '+(cx+k*rx)+' '+(cy+ry)+' '+(cx+rx)+' '+(cy+k*ry)+' '+(cx+rx)+' '+cy+' c '+(cx+rx)+' '+(cy-k*ry)+' '+(cx+k*rx)+' '+(cy-ry)+' '+cx+' '+(cy-ry)+' c '+(cx-k*rx)+' '+(cy-ry)+' '+(cx-rx)+' '+(cy-k*ry)+' '+(cx-rx)+' '+cy+' c S');}
@@ -192,7 +193,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  if(signature)signatureId=obj('<< /Type /XObject /Subtype /Image /Width '+signature.width+' /Height '+signature.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+(signature.hex.length+1)+' >>\nstream\n'+signature.hex+'>\nendstream');
  pages.forEach((p,i)=>{
   let stream=p.join('\n');
-  if(i===0&&logo)stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq 82 0 0 58 38 708 cm /Logo Do Q\n';
+  if(i===0&&logo){const lw=Math.min(86,58*logo.width/logo.height),lh=Math.min(58,86*logo.height/logo.width),lx=79+(86-lw)/2,ly=737+(58-lh)/2;stream='q /GS1 gs 190 260 232 232 cm /Logo Do Q\n'+stream+'\nq '+lw+' 0 0 '+lh+' '+lx+' '+ly+' cm /Logo Do Q\n';}
   if(i===0&&qr)stream+='\nq 62 0 0 62 512 706 cm /Qr Do Q\n';
   if(i===0&&qr)stream+='\nBT /B 5.5 Tf 0.10 0.22 0.38 rg 523 698 Td (SCAN TO VERIFY) Tj ET\n';
   if(i===0&&passport){const pw=Math.min(96,photoW-14,photoH*passport.width/passport.height),ph=Math.min(49,photoH-30,pw*passport.height/passport.width),px=photoX+(photoW-pw)/2,py=photoY+(photoH-ph)/2-3;stream+='\nq '+pw+' 0 0 '+ph+' '+px+' '+py+' cm /Passport Do Q\n';}
