@@ -133,7 +133,7 @@ export async function downloadReceiptHtmlPdf(html:string,filename:string):Promis
 
 
 /** Branded selectable-text PDF for system-generated papers, timetables and other downloads. */
-export async function downloadNavstarTextPdf(title:string,contentLines:string[],filename:string):Promise<void>{
+export async function downloadNavstarTextPdf(title:string,contentLines:string[],filename:string,office:'general'|'exams'|'admissions'='general'):Promise<void>{
  const C=await getPdf(),d=new C({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=12,logo=await dataUrl('/Navstar_Official_Logo.jpg');
  const header=()=>{
