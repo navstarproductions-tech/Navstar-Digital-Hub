@@ -107,7 +107,7 @@ async function handleQuestionPost({request,env}){
  const user=await getSession(request,env);if(!user)return error('Sign in required.',401);
  let body;try{body=await readJson(request,500000);}catch{return error('Invalid question request.');}
  const action=safeString(body.action,32),assessmentId=safeString(body.assessmentId,80);
- const assessment=await env.DB.prepare('SELECT id,course_id,module_id,title,assessment_type,max_points,status,starts_at,due_at,duration_minutes,max_attempts,require_admin_approval,require_full_fee_payment,require_assignment_submission,question_selection_mode,question_count,shuffle_questions,shuffle_options FROM course_assessments WHERE id=?').bind(assessmentId).first();
+ const assessment=await env.DB.prepare('SELECT id,course_id,module_id,title,assessment_type,marks_category,max_points,status,starts_at,due_at,duration_minutes,max_attempts,require_admin_approval,require_full_fee_payment,require_assignment_submission,question_selection_mode,question_count,shuffle_questions,shuffle_options FROM course_assessments WHERE id=?').bind(assessmentId).first();
  if(!assessment||!(await canAccess(env.DB,user,assessment.course_id))||(user.role==='tutor'&&!(await canManageModuleAssessment(env.DB,user,assessment))))return error('Assessment not found or access denied for this module.',404);
  const paperMaximum=Number(assessment.max_points)>0?Number(assessment.max_points):100;
  if(action==='delete_question'){
@@ -237,12 +237,18 @@ async function handleQuestionPost({request,env}){
   }
 
   if(assessment.require_admin_approval){const approval=await env.DB.prepare('SELECT status FROM exam_attempt_approvals WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();if(approval?.status!=='approved')return error(approval?.status==='rejected'?'Your examination access was declined. Contact the administrator.':'Your examination attempt is awaiting administrator approval.',403);}
-  const alreadyMarked=await env.DB.prepare("SELECT id FROM course_assessment_results WHERE assessment_id=? AND user_id=? AND raw_points_awarded IS NOT NULL UNION SELECT id FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=? AND status='graded' LIMIT 1").bind(assessmentId,user.id,assessmentId,user.id).first();
-  if(alreadyMarked)return error('A mark has already been recorded for this examination. Your score is available in Results; another attempt is locked. Contact an administrator if an authorised correction or reopening is required.',409);
-  const count=await env.DB.prepare('SELECT COUNT(*) AS n FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();
-  if(Number(count?.n||0)>=Math.max(1,Number(assessment.max_attempts||1)))return error('You have used all permitted attempts.',409);
+  const [count,recordedResult,manualMark]=await Promise.all([
+   env.DB.prepare('SELECT COUNT(*) AS n FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first(),
+   env.DB.prepare('SELECT id FROM course_assessment_results WHERE assessment_id=? AND user_id=? AND raw_points_awarded IS NOT NULL').bind(assessmentId,user.id).first(),
+   assessment.module_id?env.DB.prepare('SELECT id FROM student_module_manual_marks WHERE user_id=? AND module_id=? AND category=?').bind(user.id,assessment.module_id,['CAT','Practical','Final'].includes(String(assessment.marks_category))?String(assessment.marks_category):assessment.assessment_type==='practical'?'Practical':(['cat','test'].includes(String(assessment.assessment_type))?'CAT':'Final')).first():Promise.resolve(null)
+  ]);
+  // A manually entered mark consumes one attempt when no runtime attempt exists.
+  // Retakes remain available while the configured maximum still has capacity.
+  const usedAttempts=Math.max(Number(count?.n||0),recordedResult||manualMark?1:0);
+  const attemptLimit=Math.max(1,Number(assessment.max_attempts||1));
+  if(usedAttempts>=attemptLimit)return error('You have used all permitted attempts. Your existing mark remains saved; contact an authorised tutor or administrator for an approved reopening.',409);
   let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}
-  const id=uuid(),started=new Date().toISOString(),expires=new Date(Date.now()+Math.max(1,Number(assessment.duration_minutes||60))*60000).toISOString(),attemptNumber=Number(count?.n||0)+1;
+  const id=uuid(),started=new Date().toISOString(),expires=new Date(Date.now()+Math.max(1,Number(assessment.duration_minutes||60))*60000).toISOString(),attemptNumber=usedAttempts+1;
   await env.DB.prepare("INSERT INTO exam_runtime_attempts(id,assessment_id,user_id,attempt_number,started_at,expires_at,last_activity_at,served_question_ids_json,option_order_json) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,assessmentId,user.id,attemptNumber,started,expires,started,JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder)).run();
   return json({started:true,attemptId:id,expiresAt:expires,attemptNumber,servedQuestionCount:paper.ids.length});
  }
