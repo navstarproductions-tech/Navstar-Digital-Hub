@@ -16,7 +16,7 @@ async function signToken(apiKey,apiSecret,roomName,identity,name) {
  const signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(input));
  return input+'.'+base64url(signature);
 }
-async function createParticipantToken(env,request,meeting,body,user) {
+async function createParticipantToken(env,meeting,body,user) {
  const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
  if(password.length<8)return error('Enter the meeting password to continue.');
  if(!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
@@ -52,7 +52,7 @@ export async function onRequestPost({request,env}) {
  if(universal){
   if(universal.status==='cancelled'||universal.status==='completed')return error('This meeting is closed.',410);
   if(user?.mustChangePassword)return error('Change your temporary password before joining meetings.',403);
-  return createParticipantToken(env,request,universal,body,user);
+  return createParticipantToken(env,universal,body,user);
  }
  const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
  if(password.length<8)return error('Enter the meeting password to continue.');
