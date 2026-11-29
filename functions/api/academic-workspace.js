@@ -106,7 +106,7 @@ export async function onRequestGet({request,env}){
   if(!staff.includes(user.role))return error('Not authorised.',403);
   const courseId=clean(url.searchParams.get('courseId'),80);
   if(!await canCourse(env.DB,user,courseId))return error('Course access denied.',403);
-  const rows=await env.DB.prepare("SELECT u.id,u.name,u.email,e.admission_number,e.preferred_intake FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE e.course_id=? AND e.status='accepted' AND u.role='student' ORDER BY u.name").bind(courseId).all();
+  const rows=await env.DB.prepare("SELECT u.id,u.name,u.email,e.admission_number,e.preferred_intake FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE e.course_id=? AND e.status='accepted' AND u.role='student' AND u.status='active' ORDER BY u.name").bind(courseId).all();
   return json({students:rows.results||[]});
  }
  return error('Unknown academic workspace view.',400);
@@ -122,7 +122,7 @@ export async function onRequestPost({request,env}){
   const assessmentId=clean(b.assessmentId,80),studentId=clean(b.studentId,80),components=Array.isArray(b.components)?b.components:[];
   const a=await env.DB.prepare('SELECT id,course_id,max_points FROM course_assessments WHERE id=?').bind(assessmentId).first();
   if(!a||!await canCourse(env.DB,user,a.course_id))return error('Assessment/course access denied.',403);
-  const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted'").bind(studentId,a.course_id).first();
+  const enrolled=await env.DB.prepare("SELECT u.id FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE u.id=? AND e.course_id=? AND e.status='accepted' AND u.role='student' AND u.status='active'").bind(studentId,a.course_id).first();
   if(!enrolled||!components.length||components.length>12)return error('Select an enrolled student and valid mark components.');
   let total=0;const statements=[];
   for(const c of components){
