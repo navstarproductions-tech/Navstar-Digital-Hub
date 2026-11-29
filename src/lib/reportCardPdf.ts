@@ -125,16 +125,27 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-13,12,true,'1 1 1');
  fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-13,12,true,'1 1 1');
  const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(1)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(1)+'%'):n(summary.overallPercentage).toFixed(1)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
- let summaryY=summaryTop-head;summaryRows.forEach((r)=>{const fz=6.4,linesNeeded=Math.max(cellLines(r[0],Math.floor(105/(fz*.49))).length,cellLines(r[1],Math.floor((summaryW-119)/(fz*.49))).length),rh=Math.max(sRow,linesNeeded*(fz+1)+4),yy=summaryY-rh;drawCell(summaryX,yy,112,rh,r[0],false,true,fz);drawCell(summaryX+112,yy,summaryW-112,rh,r[1],false,false,fz);summaryY=yy;});
- const gradeHeaderY=summaryY-2-11;
+ let summaryY=summaryTop-head;
+ summaryRows.forEach((r)=>{
+  const fz=6.4,labelLines=cellLines(r[0],Math.floor(105/(fz*.49))),valueLines=cellLines(r[1],Math.floor((summaryW-119)/(fz*.49)));
+  const linesNeeded=Math.max(labelLines.length,valueLines.length),rh=Math.max(sRow,linesNeeded*(fz+1)+4),yy=summaryY-rh;
+  drawCell(summaryX,yy,112,rh,r[0],false,true,fz);drawCell(summaryX+112,yy,summaryW-112,rh,r[1],false,false,fz);summaryY=yy;
+ });
+ // The grading table begins at the same header baseline as the summary table.
+ const gradeHeaderY=summaryTop-head-11;
  drawCell(gradeX,gradeHeaderY,43,11,'GRADE',true,true,5.5);drawCell(gradeX+43,gradeHeaderY,174,11,'CLASSIFICATION',true,true,5.5);drawCell(gradeX+217,gradeHeaderY,gradeW-217,11,'RANGE',true,true,5.5);
+ let gradeBottom=gradeHeaderY;
  const gRow=gradeRows.length>7?8.5:9.2;
- gradeRows.forEach((g:any,i:number)=>{const yy=gradeHeaderY-(i+1)*gRow;drawCell(gradeX,yy,43,gRow,g.grade,false,true,6.0);drawCell(gradeX+43,yy,174,gRow,g.classification||g.remarks||'',false,false,6.0);drawCell(gradeX+217,yy,gradeW-217,gRow,Number(g.min)+'–'+Number(g.max)+'%',false,false,6.0);});
- const summaryBottom=Math.min(summaryTop-head-summaryRows.length*sRow,gradeHeaderY-gradeRows.length*gRow);
+ gradeRows.forEach((g:any)=>{
+  const fz=6.0,classificationLines=cellLines(g.classification||g.remarks||'',Math.floor(167/(fz*.49))).length;
+  const rh=Math.max(gRow,classificationLines*(fz+1)+3),yy=gradeBottom-rh;
+  drawCell(gradeX,yy,43,rh,g.grade,false,true,fz);drawCell(gradeX+43,yy,174,rh,g.classification||g.remarks||'',false,false,fz);drawCell(gradeX+217,yy,gradeW-217,rh,Number(g.min)+'–'+Number(g.max)+'%',false,false,fz);gradeBottom=yy;
+ });
+ const summaryBottom=Math.min(summaryY,gradeBottom);
  y=summaryBottom-10;
  if(incomplete){fill(36,y-12,540,13,'1 0.93 0.91');stroke(36,y-12,540,13,'0.78 0.16 0.12',.55);text('INCOMPLETE (I) — Outstanding assessment marks remain.',43,y-8,6.6,true,'0.68 0.08 0.08');y-=18;}
- // Full-width comment panels use the complete saved comments, with readable 10–12 pt type.
- const commentsTop=y-1,commentX=36,commentW=540;
+ // Comment body text matches the compact 6.4 pt table typography and wraps within each panel.
+ const commentsTop=y-1,commentX=36,commentW=540,commentFont=6.4;
  const wrapWords=(value:string,maxChars:number)=>{const words=txt(value||'No comment recorded.').split(' '),wrapped:string[]=[];let current='';for(const word of words){const next=current?current+' '+word:word;if(next.length>maxChars&&current){wrapped.push(current);current=word;}else current=next;}if(current)wrapped.push(current);return wrapped;};
  const reqPassed=completionRequirements.passed===true;
  const reqPending=completionRequirements.passed!==true&&completionRequirements.passed!==false;
@@ -144,17 +155,16 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   :reqPending
    ?'Graduation recommendation is pending. The minimum completion requirements have not been confirmed in the saved academic record. Verify completion of all required units, assessments, attendance and institutional clearances before making a graduation decision.'
    :'The student is not yet recommended for graduation. Complete the outstanding minimum requirements'+(unmet.length?': '+unmet.map((v:any)=>txt(typeof v==='string'?v:(v.label||v.name||v.title||'Requirement'))).join('; '):' including any incomplete units, missing assessments or required institutional clearances')+'. Update the academic record and reassess graduation eligibility after completion.';
- const tutorLines=wrapWords(snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',Math.floor((commentW-20)/(10*.49)));
- const principalLines=wrapWords(snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',Math.floor((commentW-20)/(10*.49)));
- const recommendationLines=wrapWords(recommendationText,Math.floor((commentW-20)/(10*.49)));
- const totalTextLines=tutorLines.length+principalLines.length+recommendationLines.length;
- const textFont=Math.max(8.0,Math.min(11.5,11.5-(Math.max(0,totalTextLines-12)*.18)));
- const lineH=textFont+3.0,headH=15;
+ const commentChars=Math.floor((commentW-20)/(commentFont*.49));
+ const tutorLines=wrapWords(snap.tutorComment||snap.systemComments?.tutor||'No tutor comment recorded.',commentChars);
+ const principalLines=wrapWords(snap.principalComment||snap.systemComments?.principal||'No principal comment recorded.',commentChars);
+ const recommendationLines=wrapWords(recommendationText,commentChars);
+ const lineH=commentFont+2.0,headH=12;
  const comment=(label:string,wrapped:string[],top:number)=>{
-  const boxH=headH+9+wrapped.length*lineH+5,bottom=top-boxH;
+  const boxH=headH+7+wrapped.length*lineH+4,bottom=top-boxH;
   fill(commentX,bottom,commentW,boxH,'0.98 0.99 1');stroke(commentX,bottom,commentW,boxH,'0.62 0.69 0.77',.65);
-  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-13,12,true,'1 1 1');
-  wrapped.forEach((part,i)=>text(part,commentX+9,top-headH-11-(i*lineH),textFont,false));
+  fill(commentX,top-headH,commentW,headH,'0.10 0.22 0.38');centered(label,commentX+commentW/2,top-8.5,7.2,true,'1 1 1');
+  wrapped.forEach((part,i)=>text(part,commentX+9,top-headH-8-(i*lineH),commentFont,false));
   return bottom;
  };
  const tutorBottom=comment('TUTOR COMMENT',tutorLines,commentsTop);
