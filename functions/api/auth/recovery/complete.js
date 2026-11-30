@@ -32,14 +32,24 @@ export async function onRequestPost({ request, env }) {
       AND lower(u.email)=r.email AND u.status='active'
     ORDER BY r.created_at DESC LIMIT 1
   `).bind(await digest(resetToken)).first();
-  if (!record) return error(body.action === 'validate' || body.resetToken ? 'This password reset link has expired. Please request a new link.' : 'Your OTP recovery session has expired. Request a new verification code.', 403);
+  if (!record) {
+    if (body.action === 'validate' || body.resetToken) {
+      const usedLink = await env.DB.prepare("SELECT id FROM student_recovery_codes WHERE reset_token_hash=? AND otp_hash=reset_token_hash AND used_at IS NOT NULL LIMIT 1").bind(await digest(resetToken)).first();
+      if (usedLink) return error('This password reset link has already been used. Please request a new link if you still need to reset your password.', 403);
+      return error('This password reset link has expired. Please request a new link.', 403);
+    }
+    return error('Your OTP recovery session has expired. Request a new verification code.', 403);
+  }
   if (body.action === 'validate') return json({ valid:true, expiresAt:record.expires_at, message:'Secure reset link validated. Choose a new password.' });
   const policyError = record.role === 'admin' ? strongAdminPasswordError(password) : passwordPolicyError(password);
   if (policyError) return error(policyError);
   if (password !== confirmPassword) return error('The passwords do not match.');
 
-  const claim = await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE id=? AND used_at IS NULL AND ((otp_hash=reset_token_hash AND julianday(expires_at)>julianday('now')) OR (otp_hash!=reset_token_hash AND julianday(verified_at)>julianday('now','-15 minutes')))").bind(record.id).run();
-  if (Number(claim?.meta?.changes ?? 0) < 1) return error('This password reset link has expired or has already been used. Please request a new link.', 403);
+  const claim = await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now') WHERE id=? AND used_at IS NULL AND ((otp_hash=reset_token_hash AND julianday(expires_at)>julianday('now')) OR (otp_hash!=reset_token_hash AND julianday(verified_at)>julianday('now','-15 minutes')))").bind(record.id).run();
+  if (Number(claim?.meta?.changes ?? 0) < 1) {
+    const usedLink = await env.DB.prepare("SELECT id FROM student_recovery_codes WHERE id=? AND otp_hash=reset_token_hash AND used_at IS NOT NULL LIMIT 1").bind(record.id).first();
+    return error(usedLink ? 'This password reset link has already been used. Please request a new link if you still need to reset your password.' : 'This password reset link has expired. Please request a new link.', 403);
+  }
   const hashed = await hashPassword(password);
   const update = await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,must_change_password=0 WHERE id=? AND lower(email)=? AND status=\'active\'')
     .bind(hashed.hash,hashed.salt,record.user_id,record.email).run();
