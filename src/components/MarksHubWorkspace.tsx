@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExamManagementWorkspace } from '@/components/ExamManagementWorkspace';
 import { RuntimeExamMarkingWorkspace } from '@/components/RuntimeExamMarkingWorkspace';
 import { LearningAdminSubtab } from '@/components/LearningAdminSubtab';
@@ -7,6 +7,46 @@ import { RichTextDisplay } from '@/components/RichText';
 import type { FormEvent } from 'react';
 import { parseCsv, exportBrandedData } from '@/lib/navstar-data-tools';
 
+declare global { interface Window { LivekitClient?: any } }
+function loadExamMonitorSdk():Promise<any>{
+ if(window.LivekitClient)return Promise.resolve(window.LivekitClient);
+ return new Promise((resolve,reject)=>{
+  const existing=document.querySelector<HTMLScriptElement>('script[data-livekit-sdk]');
+  if(existing){existing.addEventListener('load',()=>resolve(window.LivekitClient));existing.addEventListener('error',()=>reject(new Error('LiveKit SDK could not load.')));return;}
+  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js';script.async=true;script.dataset.livekitSdk='true';
+  script.onload=()=>window.LivekitClient?resolve(window.LivekitClient):reject(new Error('LiveKit SDK did not initialise.'));
+  script.onerror=()=>reject(new Error('LiveKit SDK could not load.'));document.head.appendChild(script);
+ });
+}
+function ExamLiveCameraTile({attemptId}:{attemptId:string}){
+ const container=useRef<HTMLDivElement|null>(null),[status,setStatus]=useState('Connecting to live camera…');
+ useEffect(()=>{
+  let active=true,room:any=null;
+  const attach=(track:any)=>{
+   if(!active||track?.kind!=='video'||!container.current)return;
+   const video=track.attach();video.autoplay=true;video.playsInline=true;video.muted=true;video.className='h-full w-full object-cover';
+   container.current.replaceChildren(video);setStatus('Live camera connected');
+   void video.play().catch(()=>setStatus('Camera connected — press play if needed'));
+  };
+  (async()=>{
+   try{
+    const response=await fetch('/api/exam-livekit-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({attemptId})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Camera access denied.');
+    const sdk=await loadExamMonitorSdk();if(!active)return;
+    room=new sdk.Room({adaptiveStream:true,dynacast:true});
+    room.on(sdk.RoomEvent.TrackSubscribed,(track:any)=>attach(track));
+    room.on(sdk.RoomEvent.TrackUnsubscribed,(track:any)=>{try{track.detach().forEach((el:HTMLMediaElement)=>el.remove());}catch{}if(active)setStatus('Waiting for camera video…');});
+    room.on(sdk.RoomEvent.Disconnected,()=>{if(active)setStatus('Camera disconnected');});
+    await room.connect(data.serverUrl,data.participantToken);if(!active){await room.disconnect();return;}
+    const participants=Array.from(room.remoteParticipants.values()) as any[];
+    for(const participant of participants)for(const publication of participant.trackPublications.values())if(publication.track?.kind==='video')attach(publication.track);
+    if(!container.current?.querySelector('video'))setStatus('Connected — waiting for student camera…');
+   }catch(e){if(active)setStatus(e instanceof Error?e.message:'Unable to load live camera.');}
+  })();
+  return()=>{active=false;try{room?.disconnect();}catch{}if(container.current)container.current.replaceChildren();};
+ },[attemptId]);
+ return <div className="w-full min-w-[220px] max-w-sm overflow-hidden rounded-xl border border-slate-700 bg-slate-950"><div ref={container} className="flex aspect-video items-center justify-center bg-slate-950 text-center text-xs text-slate-300"><span>{status}</span></div><div className="flex items-center gap-2 px-3 py-2 text-[11px] font-semibold text-slate-300"><span className="h-2 w-2 rounded-full bg-rose-500"/>LIVE CAMERA · No recording</div></div>;
+}
 type Course={id:string;title:string};
 type Module={id:string;title:string;module_code?:string|null;course_id:string};
 type Exam={id:string;course_id:string;module_id?:string|null;marks_category?:string;course_title?:string;module_title?:string;title:string;assessment_type:string;instructions:string;starts_at?:string|null;due_at?:string|null;max_points:number;duration_minutes?:number;pass_mark?:number;max_attempts?:number;status:string;published_at?:string|null;archived_at?:string|null;}
@@ -123,7 +163,7 @@ const saveSettings=()=>void post({action:'save_exam_settings',settings},'Institu
  <div><h3 className="font-bold">Exam Room · Live Monitor</h3><p className="mt-1 text-sm text-slate-500">Only learners with a recorded pending entry request or a running attempt appear here. Submitted, expired and historical attempts are handled under Results Moderation.</p></div>
  <div className="flex flex-wrap gap-2">{['Waiting Room','Live Attempts','Live Progress'].map(tab=><button type="button" key={tab} onClick={()=>setLiveRoomTab(tab)} className={'rounded-lg px-3 py-2 text-xs font-bold '+(liveRoomTab===tab?'bg-blue-800 text-white':'border bg-slate-50 text-slate-700')}>{tab}</button>)}</div>
  {liveRoomTab==='Waiting Room'&&<div className="space-y-2">{data.examCandidates.filter((a:any)=>a.approval_status==='pending').map((a:any)=><div key={a.assessment_id+'-'+a.user_id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3 text-sm"><span><strong>{a.student_name}</strong><span className="block text-xs text-slate-500">{a.assessment_title} · {a.course_title} · Waiting for entry approval</span></span><button disabled={busy} onClick={()=>void post({action:'set_exam_candidate_approval',assessmentId:a.assessment_id,studentId:a.user_id,status:'approved'},'Student approved to enter the examination.')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Allow entry</button></div>)}{!data.examCandidates.some((a:any)=>a.approval_status==='pending')&&<p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No learners are waiting to enter an examination.</p>}</div>}
- {liveRoomTab==='Live Attempts'&&<div className="space-y-2"><div className="flex items-center justify-between gap-3"><p className="text-xs text-slate-500">Automatically refreshes every 4 seconds while this monitor is open.</p><button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-semibold" onClick={()=>void load().catch(e=>setError(e.message||'Live attempts could not be refreshed.'))}>Refresh now</button></div>{data.examRuntimeAttempts.filter((a:any)=>a.status==='in_progress').map((a:any)=><article key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm"><span><strong>{a.student_name||a.user_id}</strong><span className="block text-xs text-slate-500">{a.assessment_title} · Attempt {a.attempt_number} · Started {a.started_at}</span><span className="mt-1 block text-[11px] text-slate-500">Camera: {a.camera_status||'Not reported'} · Last activity: {a.heartbeat_at||a.started_at||'Not reported'}</span></span><span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">In progress · {a.flagged_count||0} flags</span></article>)}{!data.examRuntimeAttempts.some((a:any)=>a.status==='in_progress')&&<p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No learners are currently attempting an examination. This list updates automatically when a learner starts.</p>}</div>}
+ {liveRoomTab==='Live Attempts'&&<div className="space-y-3"><div className="flex items-center justify-between gap-3"><p className="text-xs text-slate-500">Automatically refreshes every 4 seconds while this monitor is open. Live video is available only to authorised staff.</p><button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-semibold" onClick={()=>void load().catch(e=>setError(e.message||'Live attempts could not be refreshed.'))}>Refresh now</button></div>{data.examRuntimeAttempts.filter((a:any)=>a.status==='in_progress').map((a:any)=><article key={a.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm lg:grid-cols-[minmax(220px,1fr)_minmax(280px,380px)] lg:items-center"><div><div className="flex flex-wrap items-center justify-between gap-2"><strong>{a.student_name||a.user_id}</strong><span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">In progress · {a.flagged_count||0} flags</span></div><span className="mt-1 block text-xs text-slate-500">{a.assessment_title} · Attempt {a.attempt_number} · Started {a.started_at}</span><span className="mt-1 block text-[11px] text-slate-500">Camera permission: {a.camera_status||'Not reported'} · Last activity: {a.heartbeat_at||a.started_at||'Not reported'}</span></div><ExamLiveCameraTile attemptId={a.id}/></article>)}{!data.examRuntimeAttempts.some((a:any)=>a.status==='in_progress')&&<p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No learners are currently attempting an examination. This list updates automatically when a learner starts.</p>}</div>}
  {liveRoomTab==='Live Progress'&&<div className="space-y-2">{data.examRuntimeAttempts.filter((a:any)=>a.status==='in_progress').map((a:any)=><article key={a.id} className="rounded-xl border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><b className="text-sm">{a.student_name||a.user_id}</b><span className="text-xs text-slate-500">{a.assessment_title} · Attempt {a.attempt_number}</span></div><div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"><div className="rounded-lg bg-slate-50 p-2">Answered<strong className="block text-base">{a.answered_count||0}</strong></div><div className="rounded-lg bg-slate-50 p-2">Current question<strong className="block text-base">{Number(a.current_question_index||0)+1}</strong></div><div className="rounded-lg bg-slate-50 p-2">Camera<strong className="block">{a.camera_status||'Not requested'}</strong></div><div className="rounded-lg bg-slate-50 p-2">Location<strong className="block">{a.location_status||'Not requested'}</strong></div></div><p className="mt-2 text-[11px] text-slate-500">Last heartbeat: {a.heartbeat_at||'Not received'}</p></article>)}{!data.examRuntimeAttempts.some((a:any)=>a.status==='in_progress')&&<p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">Live progress will appear after a learner starts an attempt.</p>}</div>}
  </section>} {subtab==='Results Moderation'&&<section className="space-y-3 rounded-2xl border bg-white p-5"><h3 className="font-bold">Results moderation</h3><p className="text-sm text-slate-500">Review submitted attempts and record marks. Publication is controlled separately under Results Visibility.</p>{data.assessmentAttempts.filter(a=>a.status!=='graded').map(a=><form key={a.id} onSubmit={e=>{e.preventDefault();void post({action:'grade_assessment_attempt',attemptId:a.id,pointsAwarded:Number(grade[a.id]),feedback:feedback[a.id]||'',publish:false},'Attempt marked and held for moderation.');}} className="grid gap-2 rounded-xl border p-3 md:grid-cols-[1fr_120px_1fr_auto] md:items-end"><div><strong className="text-sm">{a.student_name||a.user_id}</strong><p className="text-xs text-slate-500">{a.assessment_title} · out of {a.max_points}</p></div><label className="text-xs font-semibold">Marks<input className={cls+' mt-1'} type="number" min="0" max={a.max_points} value={grade[a.id]||''} onChange={e=>setGrade(v=>({...v,[a.id]:e.target.value}))} required/></label><label className="text-xs font-semibold">Feedback<input className={cls+' mt-1'} value={feedback[a.id]||''} onChange={e=>setFeedback(v=>({...v,[a.id]:e.target.value}))}/></label><button className={btn} disabled={busy}>Save mark</button></form>)}{!data.assessmentAttempts.some(a=>a.status!=='graded')&&<p className="text-sm text-slate-500">No unmarked attempts.</p>}<div className="mt-4"><RuntimeExamMarkingWorkspace attempts={data.examRuntimeAttempts.filter((a:any)=>['submitted','expired','graded'].includes(a.status))} onSaved={async()=>{await load();}}/></div></section>}
 
