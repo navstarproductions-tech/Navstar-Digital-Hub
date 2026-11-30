@@ -155,7 +155,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
  y-=6;const summaryTop=y,summaryX=36,summaryW=238,gradeX=282,gradeW=294,head=19,sRow=12;
  fill(summaryX,summaryTop-head,summaryW,head,'0.10 0.22 0.38');stroke(summaryX,summaryTop-head,summaryW,head);centered('ACADEMIC SUMMARY',summaryX+summaryW/2,summaryTop-13,12,true,'1 1 1');
  fill(gradeX,summaryTop-head,gradeW,head,'0.10 0.22 0.38');stroke(gradeX,summaryTop-head,gradeW,head);centered('GRADING SYSTEM',gradeX+gradeW/2,summaryTop-13,12,true,'1 1 1');
- const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(2)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
+ const summaryRows=[['Mean Score',meanScore==null?'—':meanScore.toFixed(2)],['Overall %',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade],['Classification',classification],['Attendance',attendance.sessions===0?'Not recorded':n(attendance.percentage).toFixed(1)+'%'],['Minimum Requirements',completionRequirements.passed===true?'MET':completionRequirements.passed===false?'NOT MET':'PENDING']];
  let summaryY=summaryTop-head;
  summaryRows.forEach((r)=>{
   const fz=6.4,labelLines=cellLines(r[0],Math.floor(105/(fz*.49))),valueLines=cellLines(r[1],Math.floor((summaryW-119)/(fz*.49)));
@@ -267,7 +267,7 @@ async function pdfBlob(report:Report,options:Options,stamp:any={}){
   text(name+' — '+txt(course.title||report.course_title||'Course'),36,726,12,true);
   text('Adm: '+txt(student.admissionNumber||student.admission_number||'—')+'  |  Ref: '+ref+'  |  Generated: '+generated,36,706,7.3);
   fill(36,692,540,1,'0.82 0.84 0.87');
-  const kpis=[['Overall Percentage',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.percentage==null?'—':n(attendance.percentage).toFixed(1)+'%']];
+  const kpis=[['Overall Percentage',summary.overallPercentage==null?(meanScore==null?'—':meanScore.toFixed(2)+'%'):Math.round(n(summary.overallPercentage)).toFixed(2)+'%'],['Overall Grade',overallGrade+' — '+classification],['Fee Balance (KES)',n(summary.balance).toLocaleString('en-KE')],['Attendance Rate',attendance.sessions===0?'Not recorded':n(attendance.percentage).toFixed(1)+'%']];
   kpis.forEach((item,i)=>{const x=36+(i%2)*276,yy=610-Math.floor(i/2)*72;fill(x,yy,264,58,i%2?'0.95 0.97 0.99':'0.96 0.97 0.98');stroke(x,yy,264,58);text(item[0],x+12,yy+39,7.2,true,'0.28 0.35 0.44');text(item[1],x+12,yy+15,12,true,'0.10 0.22 0.38');});
   y=452;
   const outstanding=results.filter((r:any)=>!r.grade||['I','MM'].includes(String(r.grade).toUpperCase())||r.result_status==='incomplete');
