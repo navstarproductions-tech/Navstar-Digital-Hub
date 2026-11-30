@@ -15,10 +15,10 @@ const strongAdminPasswordError = password => {
 export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
   if (!env.DB) return error('Recovery service is not configured.', 503);
-  const resetToken = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
-  if (resetToken.length < 32) return error('Verify your registered contact before resetting the password.', 403);
   let body;
   try { body = await readJson(request, 4096); } catch { return error('Invalid password details.'); }
+  const resetToken = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || String(body.resetToken || '');
+  if (resetToken.length < 32) return error('Verify your registered contact before resetting the password.', 403);
   const password = String(body.password || '');
   const confirmPassword = String(body.confirmPassword || '');
   const record = await env.DB.prepare(`
