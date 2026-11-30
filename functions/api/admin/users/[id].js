@@ -95,6 +95,11 @@ export async function onRequestPatch({ request, env, params }) {
     joinedOn || null, safeString(body.address, 240) || null
   ).run();
   if (current.role === 'student') {
+    const courseId = safeString(body.courseId, 80);
+    if (courseId) {
+      const course = await env.DB.prepare("SELECT id FROM courses WHERE id=? AND status='active'").bind(courseId).first();
+      if (!course) return error('Choose an active course from the course catalogue.', 400);
+    }
     const enrollmentFields = {
       full_name: name,
       email: nextEmail,
@@ -116,14 +121,14 @@ export async function onRequestPatch({ request, env, params }) {
       support_needs: safeString(body.supportNeeds, 2000),
     };
     await env.DB.prepare(`UPDATE enrollments SET
-      full_name=?, email=?, phone=?, date_of_birth=?, identity_number=?, gender=?, nationality=?,
+      full_name=?, email=?, phone=?, date_of_birth=?, identity_number=?, gender=?, nationality=?, course_id=COALESCE(NULLIF(?,''),course_id),
       study_mode=?, education_level=?, preferred_intake=?, experience=?, county=?, town=?, address=?,
       emergency_contact_name=?, emergency_contact_phone=?, emergency_contact_relationship=?, support_needs=?
       WHERE lower(email)=lower(?)
     `).bind(
       enrollmentFields.full_name, enrollmentFields.email, enrollmentFields.phone || null,
       enrollmentFields.date_of_birth || null, enrollmentFields.identity_number || null, enrollmentFields.gender || null,
-      enrollmentFields.nationality || null, enrollmentFields.study_mode || null, enrollmentFields.education_level || null,
+      enrollmentFields.nationality || null, courseId, enrollmentFields.study_mode || null, enrollmentFields.education_level || null,
       enrollmentFields.preferred_intake || null, enrollmentFields.experience || null, enrollmentFields.county || null,
       enrollmentFields.town || null, enrollmentFields.address || null, enrollmentFields.emergency_contact_name || null,
       enrollmentFields.emergency_contact_phone || null, enrollmentFields.emergency_contact_relationship || null,
