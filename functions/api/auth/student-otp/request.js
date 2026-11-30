@@ -25,10 +25,12 @@ export async function onRequestPost({ request, env }) {
       FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id
       WHERE lower(trim(u.email))=? AND u.role='student' AND u.status='active' LIMIT 1`).bind(identifier).first();
   } else {
-    const candidates = await env.DB.prepare(`SELECT u.id,u.name,u.email,u.must_change_password,p.phone
+    const variants = [phone, '0' + phone.slice(3), phone.slice(3), '00' + phone];
+    user = await env.DB.prepare(`SELECT u.id,u.name,u.email,u.must_change_password,p.phone
       FROM users u JOIN user_profiles p ON p.user_id=u.id
-      WHERE u.role='student' AND u.status='active' AND p.phone IS NOT NULL LIMIT 500`).all();
-    user = (candidates.results || []).find(row => normalizePhone(row.phone) === phone) || null;
+      WHERE u.role='student' AND u.status='active'
+      AND replace(replace(replace(replace(replace(trim(p.phone),'+',''),' ',''),'-',''),'(',''),')','') IN (?,?,?,?)
+      LIMIT 1`).bind(...variants).first();
   }
   if (!user) return error('No active student account matched those details. Check the registered email or phone, or contact Navstar.', 404);
 
