@@ -115,7 +115,7 @@ export function LoginPage() {
 
   const lookupStaff = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setLoading(true); setStatus(''); setStaffPreview(null);
+    setLoading(true); setStatus(''); setStaffPreview(null); setScanState('scanning');
     try {
       const response = await fetch('/api/auth/staff-login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -123,24 +123,25 @@ export function LoginPage() {
       });
       const result = await readApiResponse<{ error?: string; matched?: boolean; staff?: StaffPreview }>(response);
       if (!response.ok || !result.staff) throw new Error(result.error ?? 'Staff record could not be verified.');
-      setStaffPreview(result.staff);
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Staff record could not be verified.'); }
+      setStaffPreview(result.staff); setScanState('found');
+    } catch (error) { setScanState('notFound'); setStatus(error instanceof Error ? error.message : 'Staff record could not be verified.'); }
     finally { setLoading(false); }
   };
 
   const verifyStaff = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!staffPreview) return;
-    setLoading(true); setStatus('');
+    setLoading(true); setStatus(''); setScanState('scanning');
     try {
       const response = await fetch('/api/auth/staff-login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'verify',role,staffId,nationalId:staffNationalId}) });
       const result = await readApiResponse<{error?:string;user?:{role:string;mustChangePassword:boolean}}>(response);
       if (!response.ok || !result.user) throw new Error(result.error || 'National ID verification could not be completed.');
       const fallback=result.user.role==='admin'?'/admin':`/portals/${result.user.role}`;
       if (result.user.mustChangePassword) { navigate('/change-password',{replace:true}); return; }
+      setScanState('found');
       setCelebrating(true);
       window.setTimeout(() => navigate(destination(fallback),{replace:true}), 2600);
-    } catch(error) { setStatus(error instanceof Error?error.message:'Identity verification failed.'); }
+    } catch(error) { setScanState('notFound'); setStatus(error instanceof Error?error.message:'Identity verification failed.'); }
     finally { setLoading(false); }
   };
 
@@ -176,7 +177,7 @@ export function LoginPage() {
                       {staffPreview.profilePicture ? <img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/> : <span className="text-4xl font-black text-amber-200">{staffPreview.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}
                     </div>
                     <p className="text-2xl font-black text-white sm:text-3xl">{staffPreview.name}</p>
-                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">{staffPreview.jobTitle || roleLabel+" account"}</p>
+                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">{staffPreview.jobTitle || roleLabel+" account"}</p><p className="mt-2 text-xs font-semibold uppercase tracking-wider text-cyan-100">{roleLabel} · {staffPreview.department || 'Department not recorded'}</p><p className="mt-1 text-xs text-blue-100">{staffPreview.emailMasked || 'Secure email not registered'}</p>
                   </div>
                 )}
               </aside>
@@ -196,9 +197,9 @@ export function LoginPage() {
                   </form>
                 ) : (
                   <form onSubmit={verifyStaff} className="space-y-4">
-                    <div className="text-sm font-semibold text-green-200">Identity located. Confirm your National ID to continue.</div>
-                    <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-blue-100">National ID Number</Label><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12))} placeholder="Enter your registered National ID" required className="h-12 rounded-xl border-blue-300/50 bg-white text-base font-semibold text-blue-950 placeholder:text-slate-400"/></div>
-                    <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Verifying identity…':'Verify National ID & Open Admin Dashboard'}</Button>
+                    <div className="rounded-xl border border-green-300/30 bg-green-950/25 p-3 text-sm text-green-100"><p className="font-bold">Staff profile retrieved securely</p><p className="mt-1 text-xs">{staffPreview.name} · {roleLabel} · {staffPreview.department || 'Department not recorded'}</p><p className="mt-1 text-xs">Secured email: {staffPreview.emailMasked || 'Not registered'}</p></div>
+                    <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-blue-100">National ID Number</Label><div className="relative overflow-hidden rounded-xl"><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>{setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12));setScanState('idle');setStatus('');}} placeholder="Enter your registered National ID" required className="h-12 rounded-xl border-blue-300/50 bg-white text-base font-semibold text-blue-950 placeholder:text-slate-400"/>{scanState==='scanning'&&<><style>{'@keyframes navstar-green-scan{0%{transform:translateX(110%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(-110%);opacity:0}}'}</style><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-transparent via-green-300/65 to-transparent blur-[2px]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/3 border-l-2 border-green-300/90 bg-green-400/10 shadow-[0_0_22px_rgba(34,197,94,.9)]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/></>}</div>{scanState==='scanning'&&<p className="text-xs font-semibold text-green-300">Green scan active · validating against your secured staff record…</p>}</div>
+                    <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Scanning & verifying…':'Log in'}</Button>
                     <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
                   </form>
                 )}
@@ -288,7 +289,7 @@ export function LoginPage() {
                 <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered phone</b><span className="mt-1 block text-slate-300">{staffPreview.phoneMasked||'Not registered'}</span></div>
               </div>
               <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-slate-200">National ID Number</Label><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12))} placeholder="Enter your registered National ID" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-base font-semibold text-white placeholder:text-slate-500"/></div>
-              <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Verifying identity…':`Verify National ID & Open ${roleLabel} Dashboard`}</Button>
+              <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Scanning & verifying…':'Log in'}</Button>
               <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
             </form>
           )}
