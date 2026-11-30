@@ -19,6 +19,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
  useEffect(()=>{if(!attempt||!expires)return;const update=()=>{const ms=Math.max(0,Date.parse(expires)-Date.now());setRemaining(Math.floor(ms/60000)+'m '+Math.floor((ms%60000)/1000)+'s');};update();const timer=window.setInterval(update,1000);return()=>window.clearInterval(timer);},[attempt,expires]);
  const start=async()=>{
   if(!selected)return;setBusy(true);setError('');setMessage('');
+  if(!approvalPending&&!document.fullscreenElement&&document.documentElement.requestFullscreen){void document.documentElement.requestFullscreen().catch(()=>setMessage('Your attempt is approved. Use Enter full screen before continuing if your browser blocks automatic full screen.'));}
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error('This browser cannot request camera access. Use a supported browser.');
    const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
@@ -34,7 +35,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    const sr=await fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start_runtime',assessmentId:selected.id})});
    const sj=await sr.json();if(!sr.ok)throw new Error(sj.error||'Examination could not be started.');
    if(sj.waiting){cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;setMessage(sj.message||'Your request is waiting for an authorised tutor or administrator.');return;}
-   try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch { setMessage('Your attempt is approved. Please use Enter full screen before continuing if your browser blocked automatic full screen.'); }
+   if(sj.waiting&&document.fullscreenElement)await document.exitFullscreen().catch(()=>undefined);
    const qr=await fetch('/api/exam-questions?assessmentId='+encodeURIComponent(selected.id)+'&attemptId='+encodeURIComponent(sj.attemptId),{credentials:'same-origin',cache:'no-store'});
    const qj=await qr.json();if(!qr.ok)throw new Error(qj.error||'The examination could not be resumed.');
    setQuestions(qj.questions||[]);setSecurity(qj.securitySettings||{});setAttempt(sj.attemptId);setAttemptNumber(Number(sj.attemptNumber||1));setExpires(sj.expiresAt);setIndex(0);setAnswers(qj.savedAnswers||{});autoSubmitRef.current=false;submittingRef.current=false;
