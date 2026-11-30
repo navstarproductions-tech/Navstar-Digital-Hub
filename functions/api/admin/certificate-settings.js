@@ -73,11 +73,22 @@ export async function onRequestPut({ request, env }) {
   settings.graduationRequirements = Array.from(unique.values());
   settings.orientation = input.orientation === 'portrait' ? 'portrait' : 'landscape';
   for (const key of ['showLogo','showSeal','showCertificateNumber','showVerificationUrl','showIssueDate','showStudentId']) settings[key] = input[key] !== false;
-  await env.DB.batch([env.DB.prepare(`INSERT INTO certificate_settings(id,settings_json,updated_by,updated_at)
-    VALUES(1,?,?,CURRENT_TIMESTAMP)
-    ON CONFLICT(id) DO UPDATE SET settings_json=excluded.settings_json,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP`)
-    .bind(JSON.stringify(settings), access.user.id),
-    env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),access.user.id,'certificate_template_updated','certificate_settings','1')
-  ]);
+  // Save the template first. Audit history is supplementary and must never
+  // roll back a valid settings update if the audit table is unavailable or constrained.
+  try {
+    await env.DB.prepare(`INSERT INTO certificate_settings(id,settings_json,updated_by,updated_at)
+      VALUES(1,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(id) DO UPDATE SET settings_json=excluded.settings_json,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP`)
+      .bind(JSON.stringify(settings), access.user.id).run();
+  } catch (cause) {
+    console.error('Certificate template settings save failed:', String(cause?.stack || cause));
+    return error('Certificate template settings could not be saved. Please retry; existing settings are unchanged.', 500);
+  }
+  try {
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
+      .bind(uuid(),access.user.id,'certificate_template_updated','certificate_settings','1').run();
+  } catch (cause) {
+    console.error('Certificate template audit entry failed:', String(cause?.stack || cause));
+  }
   return json({ saved: true, settings });
 }
