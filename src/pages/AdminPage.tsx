@@ -1162,7 +1162,7 @@ export function AdminPage() {
     if (!editingPortalUser) return;
     const form = new FormData(event.currentTarget);
     const payload: Record<string,string> = {
-      name: String(form.get('name') ?? ''), email: String(form.get('email') ?? '').trim().toLowerCase(), role: String(form.get('role') ?? editingPortalUser.role),
+      name: String(form.get('name') ?? ''), email: String(form.get('email') ?? '').trim().toLowerCase(), role: editingPortalUser.role === 'student' ? 'student' : String(form.get('role') ?? editingPortalUser.role),
       nationalId: String(form.get('nationalId') ?? ''), phone: String(form.get('phone') ?? ''),
       citizenship: String(form.get('citizenship') ?? ''), gender: String(form.get('gender') ?? ''), dateOfBirth: String(form.get('dateOfBirth') ?? ''), country: 'Kenya',
       county: editingGeo.county, subCounty: editingGeo.subCounty, constituency: editingGeo.subCounty, division: editingGeo.division, ward: editingGeo.ward, location: editingGeo.location, subLocation: editingGeo.subLocation,
