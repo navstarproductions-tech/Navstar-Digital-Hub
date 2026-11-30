@@ -42,6 +42,9 @@ export function StudentSubtabWorkspace({ students, applications, courses, select
   const [admissionIntakes, setAdmissionIntakes] = useState<Record<string,string>>({});
   const [admissionMessage, setAdmissionMessage] = useState('');
   const [recoveryBusy, setRecoveryBusy] = useState('');
+  const [passwordResetBusy, setPasswordResetBusy] = useState('');
+  const [passwordResetMessage, setPasswordResetMessage] = useState('');
+  const [temporaryPasswordShown, setTemporaryPasswordShown] = useState<Record<string,string>>({});
   const [recoveryMessage, setRecoveryMessage] = useState('');
   const [profileRequests, setProfileRequests] = useState<ProfileChangeRequest[]>([]);
   const [requestLoading, setRequestLoading] = useState(false);
@@ -85,6 +88,20 @@ export function StudentSubtabWorkspace({ students, applications, courses, select
     } catch (error) { setAdmissionMessage(error instanceof Error ? error.message : 'Admission number could not be generated.'); }
     finally { setAdmissionBusy(''); }
   };
+  const resetStudentPassword = async (student: StudentAccount) => {
+    if (!window.confirm('Reset the password for ' + student.name + ' to 123456? Their current sessions will be signed out, and they must choose a new password immediately after signing in.')) return;
+    setPasswordResetBusy(student.id); setPasswordResetMessage('');
+    try {
+      const response = await fetch('/api/admin/users/' + encodeURIComponent(student.id), { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action:'reset_student_password', password:'123456' }) });
+      const result = await response.json() as { error?:string; reset?:boolean; temporaryPassword?:string; message?:string };
+      if (!response.ok || !result.reset) throw new Error(result.error || 'The student password could not be reset.');
+      setTemporaryPasswordShown(current => ({...current,[student.id]:result.temporaryPassword || '123456'}));
+      setPasswordResetMessage(student.name + ': temporary password set. Give it to the student privately; the system will require a new password at first sign-in.');
+    } catch (error) {
+      setPasswordResetMessage(error instanceof Error ? error.message : 'The student password could not be reset.');
+    } finally { setPasswordResetBusy(''); }
+  };
+
   const restoreStudent = async (student: StudentAccount) => {
     if (!window.confirm('Restore portal access for ' + student.name + '? Their existing enrolments, marks and payment history will remain unchanged.')) return;
     setRecoveryBusy(student.id); setRecoveryMessage('');
@@ -267,7 +284,7 @@ export function StudentSubtabWorkspace({ students, applications, courses, select
 
     {pageTitle === 'Students List PDF (Filters & Select)' && <section className="space-y-4 rounded-xl border bg-white p-5 text-slate-900"><div><h3 className="font-bold">Filtered student list</h3><p className="text-xs text-slate-500">Search and filter active students, then select records for the bulk document workspace.</p></div><div className="grid gap-3 sm:grid-cols-2"><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, email, ID or phone"/><select value={courseFilter} onChange={event => setCourseFilter(event.target.value)} className="h-10 rounded-md border bg-white px-3 text-sm"><option value="all">All courses</option>{courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}</select></div><div className="flex items-center justify-between"><span className="text-xs text-slate-500">{filtered.length} matching active students</span><Button onClick={() => void downloadRegister('FILTERED STUDENT REGISTER', filtered, 'navstar-filtered-student-register.pdf')}>Download PDF</Button></div><div className="divide-y rounded-lg border">{filtered.map(student => <label key={student.id} className="flex items-center gap-3 p-3 text-sm"><input type="checkbox" checked={selectedIds.includes(student.id)} onChange={event => setSelectedIds(current => event.target.checked ? [...current, student.id] : current.filter(id => id !== student.id))}/><span className="min-w-0 flex-1"><strong>{student.name}</strong><span className="ml-2 text-xs text-slate-500">{student.email}</span></span><span className="text-xs text-slate-500">{courseName(student)}</span></label>)}</div><p className="text-xs text-slate-500">{selectedIds.length} students selected.</p></section>}
 
-    {pageTitle === 'Manage Logins' && <section className="rounded-xl border bg-white text-slate-900"><div className="border-b bg-slate-50 p-4"><h3 className="font-bold">Student portal login directory</h3><p className="text-xs text-slate-500">Account IDs and status only. Passwords are never displayed.</p></div><div className="divide-y">{allStudents.map(student => <div key={student.id} className="flex items-center justify-between gap-3 p-4"><div><strong>{student.name}</strong><p className="text-xs text-slate-500">{student.staffId || 'ID pending'} · {student.email}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{student.status}</span></div>)}</div></section>}
+    {pageTitle === 'Manage Logins' && <section className="rounded-xl border bg-white text-slate-900"><div className="border-b bg-slate-50 p-4"><h3 className="font-bold">Student portal login directory</h3><p className="text-xs text-slate-500">Admins cannot view existing passwords. Reset a student's password to the temporary value 123456; the student must replace it immediately after signing in.</p></div>{passwordResetMessage && <p role="status" className="m-4 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">{passwordResetMessage}</p>}<div className="divide-y">{allStudents.map(student => <div key={student.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><strong>{student.name}</strong><p className="text-xs text-slate-500">{student.staffId || 'ID pending'} · {student.email}</p><p className="mt-1 text-xs text-slate-500">Account status: {student.status}</p>{temporaryPasswordShown[student.id] && <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Temporary password: <span className="font-mono">{temporaryPasswordShown[student.id]}</span> · Share privately</p>}</div><Button size="sm" variant="outline" disabled={!!passwordResetBusy || student.status.toLowerCase() !== 'active'} onClick={() => void resetStudentPassword(student)}>{passwordResetBusy===student.id?'Resetting…':'Reset to 123456'}</Button></div>)}</div></section>}
 
     {pageTitle === 'Deleted Students & Recovery' && <section className="rounded-xl border bg-white p-5 text-slate-900"><h3 className="font-bold">Archived student accounts & recovery</h3><p className="mt-1 text-sm text-slate-600">Archived accounts have portal sign-in disabled. Student enrolments, marks, payments, receipts and audit history are retained. Restore an account to re-enable sign-in; no historical records are recreated or deleted.</p>{recoveryMessage && <p role="status" className="mt-3 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">{recoveryMessage}</p>}<div className="mt-4 divide-y rounded-lg border">{allStudents.filter(student => student.status.toLowerCase() === 'disabled').map(student => <div key={student.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div><strong>{student.name}</strong><p className="text-xs text-slate-500">{student.staffId || 'ID pending'} · {student.email} · Archived</p></div><Button size="sm" variant="outline" disabled={!!recoveryBusy} onClick={() => void restoreStudent(student)}>{recoveryBusy === student.id ? 'Restoring…' : 'Restore portal access'}</Button></div>)}{allStudents.filter(student => student.status.toLowerCase() === 'disabled').length === 0 && <p className="p-4 text-sm text-slate-500">No archived student accounts found.</p>}</div></section>}
 
