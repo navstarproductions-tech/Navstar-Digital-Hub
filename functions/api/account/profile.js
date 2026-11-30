@@ -45,6 +45,7 @@ export async function onRequestPatch({ request, env }) {
   try { body = await readJson(request, 8192); } catch { return error('Invalid profile details.'); }
 
   const name = safeString(body.name, 120);
+  const email = safeString(body.email, 254).toLowerCase();
   const nationalId = safeString(body.nationalId, 32);
   const phone = safeString(body.phone, 32);
   const dateOfBirth = safeString(body.dateOfBirth, 10);
@@ -66,6 +67,7 @@ export async function onRequestPatch({ request, env }) {
   const requestedStaffId = safeString(body.staffId, 16).toUpperCase();
 
   if (name.length < 2) return error('Enter your full name.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return error('Enter a valid email address.');
   if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return error('Enter a valid date of birth.');
   if (joinedOn && !/^\d{4}-\d{2}-\d{2}$/.test(joinedOn)) return error('Enter a valid date joined.');
   if (nationalId && !/^[A-Za-z0-9/-]{4,32}$/.test(nationalId)) return error('Enter a valid National ID or identity reference.');
@@ -103,10 +105,15 @@ export async function onRequestPatch({ request, env }) {
   if (columns.has('national_id')) profileValues.national_id = nationalId || null;
   if (columns.has('address')) profileValues.address = address || null;
   if (access.user.role === 'student') {
-    const currentUser = await env.DB.prepare('SELECT name FROM users WHERE id=?').bind(access.user.id).first();
+    const currentUser = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(access.user.id).first();
     const currentProfile = await env.DB.prepare('SELECT * FROM user_profiles WHERE user_id=?').bind(access.user.id).first();
     const changes = {};
     if (name !== String(currentUser?.name || '')) changes.name = name;
+    if (email && email !== String(currentUser?.email || '').toLowerCase()) {
+      const duplicateEmail = await env.DB.prepare('SELECT id FROM users WHERE lower(email)=lower(?) AND id<>?').bind(email, access.user.id).first();
+      if (duplicateEmail) return error('That email address is already used by another account.', 409);
+      changes.email = email;
+    }
     for (const [column, value] of Object.entries(profileValues)) {
       if (column === 'staff_id' || column === 'portal_role' || !columns.has(column)) continue;
       if (String(currentProfile?.[column] ?? '') !== String(value ?? '')) changes[column] = value ?? '';
@@ -130,9 +137,17 @@ export async function onRequestPatch({ request, env }) {
     'INSERT INTO user_profiles (' + insertColumns.join(', ') + ') VALUES (' + placeholders + ') ' +
     'ON CONFLICT(user_id) DO UPDATE SET ' + updateAssignments
   ).bind(access.user.id, ...profileColumns.map(column => profileValues[column]));
+  const currentEmailRow = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(access.user.id).first();
+  const nextEmail = email || String(currentEmailRow?.email || '');
+  if (email && email !== String(currentEmailRow?.email || '').toLowerCase()) {
+    const duplicateEmail = await env.DB.prepare('SELECT id FROM users WHERE lower(email)=lower(?) AND id<>?').bind(email, access.user.id).first();
+    if (duplicateEmail) return error('That email address is already used by another account.', 409);
+  }
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, access.user.id),
+    env.DB.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').bind(name, nextEmail, access.user.id),
     profileStatement,
+    ...(email && email !== String(currentEmailRow?.email || '').toLowerCase() ? [env.DB.prepare('UPDATE enrollments SET email=? WHERE lower(email)=lower(?)').bind(email, currentEmailRow.email)] : []),
+    ...(phone ? [env.DB.prepare('UPDATE enrollments SET phone=? WHERE lower(email)=lower(?)').bind(phone, nextEmail)] : []),
   ]);
 
   await env.DB.prepare('INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES (?, ?, ?, ?, ?)')
