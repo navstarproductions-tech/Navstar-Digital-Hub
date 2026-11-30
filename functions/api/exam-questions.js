@@ -42,7 +42,7 @@ async function canAccess(db,user,courseId){
  if(user.role==='tutor'){
   return Boolean(await db.prepare('SELECT id FROM course_tutor_assignments WHERE course_id=? AND tutor_user_id=? UNION SELECT a.id FROM module_tutor_assignments a JOIN course_modules m ON m.id=a.module_id WHERE m.course_id=? AND a.tutor_user_id=? LIMIT 1').bind(courseId,user.id,courseId,user.id).first());
  }
- if(user.role==='student')return Boolean(await db.prepare("SELECT id FROM enrollments WHERE course_id=? AND lower(email)=lower(?) AND status='accepted'").bind(courseId,user.email).first());
+ if(user.role==='student')return Boolean(await db.prepare("SELECT id FROM enrollments WHERE course_id=? AND lower(email)=lower(?) AND status IN ('accepted','active')").bind(courseId,user.email).first());
  return false;
 }
 async function canManageModuleAssessment(db,user,assessment){
