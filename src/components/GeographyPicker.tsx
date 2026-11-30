@@ -71,10 +71,12 @@ export function GeographyPicker({ county, subCounty, ward = '', division = '', l
   const locationSource = locations.length ? locations : configuredLocations.length ? configuredLocations : [manualOption];
   const subLocationSource = subLocations.length ? subLocations : configuredSubLocations.length ? configuredSubLocations : [manualOption];
   const wardLocations = locationSource.map(value => value.split('|').map(part => part.trim())).filter(parts => parts.length > 1 && (!parts[0] || parts[0].toLowerCase() === ward.toLowerCase())).map(parts => parts[parts.length - 1]);
-  const availableLocations = wardLocations.length ? wardLocations : locationSource.filter(value => !value.includes('|'));
+  const configuredWardLocations = wardLocations.length ? wardLocations : locationSource.filter(value => !value.includes('|'));
+  const availableLocations = configuredWardLocations.length ? configuredWardLocations : [manualOption];
   const selectedLocation = location.toLowerCase();
   const mappedSubLocations = subLocationSource.map(value => value.split('|').map(part => part.trim())).filter(parts => parts.length > 1 && parts[0].toLowerCase() === selectedLocation).map(parts => parts[parts.length - 1]);
-  const availableSubLocations = mappedSubLocations.length ? mappedSubLocations : subLocationSource.filter(value => !value.includes('|'));
+  const configuredMappedSubLocations = mappedSubLocations.length ? mappedSubLocations : subLocationSource.filter(value => !value.includes('|'));
+  const availableSubLocations = configuredMappedSubLocations.length ? configuredMappedSubLocations : [manualOption];
   const selectClass = 'h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600';
   const update = (patch: Partial<GeoValues>) => onChange({ county, subCounty, ward, division, location, subLocation, ...patch });
 
