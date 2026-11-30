@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 
 type Stage='email'|'channel'|'otp'|'password'|'complete'|'expired';
 type Channel='email'|'sms';
-type RecoveryResponse={error?:string;valid?:boolean;email?:string;phone?:string;available?:{email:boolean;sms:boolean};sent?:boolean;destination?:string;message?:string;resetToken?:string;verified?:boolean;recovered?:boolean};
+type RecoveryResponse={error?:string;valid?:boolean;email?:string;phone?:string;available?:{email:boolean;sms:boolean};sent?:boolean;reused?:boolean;destination?:string;expiresInSeconds?:number;message?:string;resetToken?:string;verified?:boolean;recovered?:boolean};
 export function StudentRecoveryPage(){
  const navigate=useNavigate();
  const [stage,setStage]=useState<Stage>('email');
@@ -51,7 +51,7 @@ export function StudentRecoveryPage(){
    try{
      const data=await post('/api/auth/recovery/request',{action:'send',email,channel:selected});
      if(!data.sent)throw new Error(data.error||'The verification code could not be sent.');
-     setChannel(selected);setDestination(data.destination||'');setOtp('');
+     setChannel(data.channel||selected);setDestination(data.destination||'');setOtp('');
      setStatus(data.message||'Verification code sent.');setStage('otp');
    }catch(error){setStatus(error instanceof Error?error.message:'Could not send verification code.');}
    finally{setLoading(false);}
@@ -106,7 +106,7 @@ export function StudentRecoveryPage(){
    </div>}
 
    {stage==='otp'&&<form onSubmit={verifyOtp} className="space-y-5">
-    <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950"><CheckCircle2 className="mr-2 inline h-5 w-5"/>Your OTP has been sent by {channel==='sms'?'SMS':'email'} to <strong>{destination|| (channel==='sms'?maskedPhone:maskedEmail)}</strong>.<p className="mt-1 text-xs">The code expires in 10 minutes and allows up to five attempts.</p></div>
+    <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950"><CheckCircle2 className="mr-2 inline h-5 w-5"/>{status.includes('already been sent')?'An active OTP is already available by '+(channel==='sms'?'SMS':'email')+' at ':'Your OTP has been sent by '+(channel==='sms'?'SMS':'email')+' to '}<strong>{destination|| (channel==='sms'?maskedPhone:maskedEmail)}</strong>.<p className="mt-1 text-xs">The code expires in {Math.ceil((0)/60) || 10} minutes and allows up to five attempts. Do not request another code while this one is still valid.</p></div>
     <div className="space-y-2"><Label htmlFor="recovery-otp">Six-digit verification code</Label><Input id="recovery-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} required className="h-14 text-center text-2xl font-black tracking-[.4em]"/></div>
     <Button type="submit" disabled={loading||otp.length!==6} className="h-12 w-full bg-cyan-800">{loading?'Validating OTP…':'Validate OTP'}</Button>
     <button type="button" disabled={loading} onClick={()=>setStage('channel')} className="w-full text-sm font-bold text-cyan-800">Choose another delivery method</button>
