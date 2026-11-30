@@ -1,4 +1,4 @@
-import { error, isSameOrigin, json, readJson, safeString, normalizePhone } from '../../../_shared/http.js';
+import { error, isSameOrigin, json, readJson, safeString } from '../../../_shared/http.js';
 
 const digest = async value => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
