@@ -94,7 +94,42 @@ export async function onRequestPatch({ request, env, params }) {
     safeString(body.jobTitle, 120) || null, safeString(body.employmentType, 40) || null,
     joinedOn || null, safeString(body.address, 240) || null
   ).run();
-  if (safeString(body.phone, 32)) await env.DB.prepare('UPDATE enrollments SET phone=? WHERE lower(email)=lower(?)').bind(safeString(body.phone, 32), nextEmail).run();
+  if (current.role === 'student') {
+    const enrollmentFields = {
+      full_name: name,
+      email: nextEmail,
+      phone: safeString(body.phone, 32),
+      date_of_birth: dateOfBirth,
+      identity_number: nationalId,
+      gender: safeString(body.gender, 40),
+      nationality: safeString(body.nationality, 80) || safeString(body.citizenship, 80),
+      study_mode: safeString(body.studyMode, 40),
+      education_level: safeString(body.educationLevel, 40),
+      preferred_intake: safeString(body.preferredIntake, 40),
+      experience: safeString(body.experience, 2000),
+      county: safeString(body.county, 100),
+      town: safeString(body.town, 100) || safeString(body.location, 100),
+      address: safeString(body.address, 250),
+      emergency_contact_name: safeString(body.emergencyContactName, 120),
+      emergency_contact_phone: safeString(body.emergencyContactPhone, 32),
+      emergency_contact_relationship: safeString(body.emergencyContactRelationship, 80),
+      support_needs: safeString(body.supportNeeds, 2000),
+    };
+    await env.DB.prepare(`UPDATE enrollments SET
+      full_name=?, email=?, phone=?, date_of_birth=?, identity_number=?, gender=?, nationality=?,
+      study_mode=?, education_level=?, preferred_intake=?, experience=?, county=?, town=?, address=?,
+      emergency_contact_name=?, emergency_contact_phone=?, emergency_contact_relationship=?, support_needs=?
+      WHERE lower(email)=lower(?)
+    `).bind(
+      enrollmentFields.full_name, enrollmentFields.email, enrollmentFields.phone || null,
+      enrollmentFields.date_of_birth || null, enrollmentFields.identity_number || null, enrollmentFields.gender || null,
+      enrollmentFields.nationality || null, enrollmentFields.study_mode || null, enrollmentFields.education_level || null,
+      enrollmentFields.preferred_intake || null, enrollmentFields.experience || null, enrollmentFields.county || null,
+      enrollmentFields.town || null, enrollmentFields.address || null, enrollmentFields.emergency_contact_name || null,
+      enrollmentFields.emergency_contact_phone || null, enrollmentFields.emergency_contact_relationship || null,
+      enrollmentFields.support_needs || null, String(previousAccount?.email || nextEmail)
+    ).run();
+  }
   await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(), access.user.id, 'admin_user_profile_updated', 'user', id).run().catch(()=>{});
   return json({ updated: true, id, email: nextEmail });
 }
