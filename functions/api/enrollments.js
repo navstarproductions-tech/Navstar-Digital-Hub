@@ -104,7 +104,7 @@ export async function onRequestPost(context) {
   }
   const configuredPhoneDigits = Number(rules.phoneDigits || 10);
   const rawPhoneDigits = String(body.phone || '').replace(/\D/g, '');
-  if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits, configuredPhoneDigits + 3, configuredPhoneDigits + 4].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
+  if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits - 1, configuredPhoneDigits, configuredPhoneDigits + 2].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
   const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityNumber, email });
   if (studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
   if (rules.blockSuspendedEnrollments !== false) {
