@@ -99,6 +99,9 @@ export async function onRequestGet({request,env}){
     return json({gradingPolicy:g,configured:valid});
   }
   if(!['student',...staffRoles].includes(user.role))return error('This account cannot access academic records.',403);
+  // Expired papers automatically leave active exam lists; historical marks and attempts are preserved.
+  await env.DB.prepare("UPDATE course_assessments SET status='draft' WHERE status IN ('published','active') AND archived_at IS NULL AND due_at IS NOT NULL AND julianday(due_at)<=julianday('now')").run();
+  await env.DB.prepare("UPDATE course_assessments SET status='published' WHERE lower(status)='active' AND archived_at IS NULL AND (due_at IS NULL OR julianday(due_at)>julianday('now'))").run();
   const ids=await visibleCourseIds(env.DB,user);
   if(!ids.length){
     const certificates=user.role==='student'?(await env.DB.prepare('SELECT c.*,co.title AS course_title FROM student_certificates c JOIN courses co ON co.id=c.course_id WHERE c.user_id=? ORDER BY c.issued_at DESC').bind(user.id).all()).results||[]:[];
@@ -390,9 +393,10 @@ export async function onRequestPost({request,env}){
     const existingQuestions=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(points),0) AS total FROM course_exam_questions WHERE assessment_id=? AND status='active'").bind(assessmentId).first();
     if(existingQuestions?.count&&Number(existingQuestions.count)>0&&Number(existingQuestions.total)>maxPoints)return error('The new paper total is below the marks already allocated to its questions.');
 
-    const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40);
-    if(!validDate(startsAt)||!validDate(endsAt)||Date.parse(endsAt)<=Date.parse(startsAt))return error('Enter a valid scheduled date and expiry time.');
+    const startsAt=safeString(body.startsAt,40);
+    if(!validDate(startsAt))return error('Enter a valid scheduled start date and time.');
     if(!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!Number.isSafeInteger(duration)||duration<1||duration>600||!Number.isSafeInteger(passMark)||passMark<0||passMark>maxPoints||!Number.isSafeInteger(attempts)||attempts<1||attempts>10)return error('Check total marks, duration, pass mark and attempts.');
+    const endsAt=new Date(Date.parse(startsAt)+duration*60000).toISOString();
     if(!['marks','count'].includes(selectionMode)||!Number.isSafeInteger(questionCount)||questionCount<1||questionCount>500)return error('Choose marks-based or count-based question selection and a valid question count.');
     const type=safeString(body.assessmentType,20),marksCategory=type==='practical'?'Practical':type==='cat'||type==='test'?'CAT':'Final',categoryOutOf=Number(body.categoryOutOf??0);
     if(!['test','exam','practical','cat'].includes(type)||!Number.isFinite(categoryOutOf)||categoryOutOf<0||categoryOutOf>10000)return error('Choose a valid exam type and category maximum.');
@@ -425,6 +429,17 @@ export async function onRequestPost({request,env}){
     if(existing.module_id){for(const row of affectedRows)await syncModuleResult(env.DB,row.user_id,existing.module_id,user.id);}
     await audit('assessment_permanently_deleted','assessment',assessmentId);
     return json({deleted:true,assessmentId,title:existing.title,questionsDeleted:true,attemptsDeleted:true,resultsDeleted:true,moduleResultsRecalculated:affectedRows.length});
+  }
+  if(action==='set_assessment_status'){
+    const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
+    const assessmentId=safeString(body.assessmentId,80),nextStatus=safeString(body.status,20);
+    if(!['draft','published'].includes(nextStatus))return error('Choose Draft or Published status.');
+    const existing=await env.DB.prepare('SELECT id,course_id,module_id,due_at,archived_at FROM course_assessments WHERE id=?').bind(assessmentId).first();
+    if(!existing||existing.archived_at||!(await requireCourse(env.DB,user,existing.course_id))||!(await hasModuleTeachingAccess(env.DB,user,existing.module_id,existing.course_id)))return error('Assessment access denied for this module.',403);
+    if(nextStatus==='published'&&existing.due_at&&Date.parse(existing.due_at)<=Date.now())return error('This paper has already reached its scheduled finish time. Edit its schedule before publishing it again.',409);
+    await env.DB.prepare('UPDATE course_assessments SET status=? WHERE id=?').bind(nextStatus,assessmentId).run();
+    await audit(nextStatus==='draft'?'assessment_returned_to_draft':'assessment_published','assessment',assessmentId);
+    return json({updated:true,status:nextStatus});
   }
   if(action==='archive_assessment'){
     const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
@@ -490,7 +505,7 @@ export async function onRequestPost({request,env}){
     if(title.length<2)return error('Enter a title.');
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40);
     const endRequired=action==='create_timetable'||action==='create_assessment';
-    if(!validDate(startsAt)||(endRequired&&!validDate(endsAt))||(endsAt&&!validDate(endsAt))||(endsAt&&(action==='create_assessment'?Date.parse(endsAt)<Date.parse(startsAt):Date.parse(endsAt)<=Date.parse(startsAt))))return error(action==='create_assessment'?'Enter a valid assessment start and deadline; the deadline may be on the same date/time but not earlier.':'Enter valid start and end dates and times.');
+    if(!validDate(startsAt)||(action!=='create_assessment'&&endRequired&&!validDate(endsAt))||(action!=='create_assessment'&&endsAt&&!validDate(endsAt))||(action!=='create_assessment'&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt)))return error(action==='create_assessment'?'Enter a valid assessment start date and time.':'Enter valid start and end dates and times.');
     const module=moduleId?await env.DB.prepare('SELECT id,title FROM course_modules WHERE id=? AND course_id=?').bind(moduleId,courseId).first():null;
     if(!module)return error('Select a valid module belonging to this course.',409);
     if(!(await hasModuleTeachingAccess(env.DB,user,moduleId,courseId)))return error('You can create exams only for modules allocated to your tutor account.',403);
@@ -509,9 +524,10 @@ export async function onRequestPost({request,env}){
       if(!Number.isSafeInteger(maxPoints)||maxPoints<1||maxPoints>10000||!['test','exam','practical','cat'].includes(type)||!Number.isFinite(categoryOutOf)||categoryOutOf<0||categoryOutOf>10000)return error('Choose a valid assessment type and maximum score.');
       const duration=Number(body.durationMinutes??60),passMark=Number(body.passMark??Math.floor(maxPoints/2)),attempts=Number(body.maxAttempts??1),selectionMode=safeString(body.questionSelectionMode,12)||'marks',questionCount=Number(body.questionCount??10);
       if(!Number.isSafeInteger(duration)||duration<1||duration>600||!Number.isSafeInteger(passMark)||passMark<0||passMark>maxPoints||!Number.isSafeInteger(attempts)||attempts<1||attempts>10)return error('Check the exam duration, pass mark and attempt limit.');
+       const calculatedEndsAt=new Date(Date.parse(startsAt)+duration*60000).toISOString();
       if(!['marks','count'].includes(selectionMode)||!Number.isSafeInteger(questionCount)||questionCount<1||questionCount>500)return error('Choose marks-based or count-based question selection and a valid question count.');
       const generatedTitle=module.title+' — '+({cat:'CAT',exam:'Final Examination',practical:'Practical Assessment',test:'Test'}[type]);
-      await env.DB.prepare('INSERT INTO course_assessments(id,course_id,module_id,title,assessment_type,marks_category,category_out_of,description,instructions,starts_at,due_at,max_points,status,created_by,duration_minutes,pass_mark,max_attempts,require_full_fee_payment,require_assignment_submission,allow_result_review,shuffle_questions,disable_copy_paste,strict_time_limit,require_admin_approval,question_selection_mode,question_count,shuffle_options) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,generatedTitle,type,marksCategory,categoryOutOf,safeString(body.description,3000),safeString(body.instructions,5000),startsAt,endsAt,maxPoints,'published',user.id,duration,passMark,attempts,body.requireFullFeePayment?1:0,body.requireAssignmentSubmission?1:0,body.allowResultReview===false?0:1,body.shuffleQuestions?1:0,body.disableCopyPaste?1:0,body.strictTimeLimit===false?0:1,body.requireAdminApproval?1:0,selectionMode,questionCount,body.shuffleOptions===false?0:1).run();
+      await env.DB.prepare('INSERT INTO course_assessments(id,course_id,module_id,title,assessment_type,marks_category,category_out_of,description,instructions,starts_at,due_at,max_points,status,created_by,duration_minutes,pass_mark,max_attempts,require_full_fee_payment,require_assignment_submission,allow_result_review,shuffle_questions,disable_copy_paste,strict_time_limit,require_admin_approval,question_selection_mode,question_count,shuffle_options) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,courseId,moduleId||null,generatedTitle,type,marksCategory,categoryOutOf,safeString(body.description,3000),safeString(body.instructions,5000),startsAt,calculatedEndsAt,maxPoints,'published',user.id,duration,passMark,attempts,body.requireFullFeePayment?1:0,body.requireAssignmentSubmission?1:0,body.allowResultReview===false?0:1,body.shuffleQuestions?1:0,body.disableCopyPaste?1:0,body.strictTimeLimit===false?0:1,body.requireAdminApproval?1:0,selectionMode,questionCount,body.shuffleOptions===false?0:1).run();
     }
     await audit(action,'course',courseId);
     return json({id,created:true,...(action==='create_live_class'?{meetingUrl:new URL('/meetings/'+encodeURIComponent(id),request.url).toString(),roomName:'navstar-'+id}:{})},201);
