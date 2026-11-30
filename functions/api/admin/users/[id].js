@@ -76,9 +76,9 @@ export async function onRequestPatch({ request, env, params }) {
     if (!staffId) return error('A staff ID could not be assigned to this account. Please retry.', 503);
   }
   await env.DB.prepare(`
-    INSERT INTO user_profiles (user_id, staff_id, portal_role, national_id, phone, date_of_birth, gender, citizenship, country,
+    INSERT INTO user_profiles (user_id, staff_id, portal_role, national_id, phone, date_of_birth, gender, citizenship, country, province,
       county, sub_county, constituency, ward, location, sub_location, department, job_title, employment_type, joined_on, address)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET portal_role=excluded.portal_role, national_id=excluded.national_id, phone=excluded.phone,
       date_of_birth=excluded.date_of_birth, gender=excluded.gender, citizenship=excluded.citizenship, country=excluded.country,
       province=excluded.province, county=excluded.county, sub_county=excluded.sub_county, constituency=excluded.constituency, ward=excluded.ward,
@@ -86,7 +86,7 @@ export async function onRequestPatch({ request, env, params }) {
       employment_type=excluded.employment_type, joined_on=excluded.joined_on, address=excluded.address, updated_at=CURRENT_TIMESTAMP
   `).bind(
     id, staffId, role, nationalId || null, safeString(body.phone, 32) || null, dateOfBirth || null,
-    safeString(body.gender, 30) || null, safeString(body.citizenship, 80) || null, 'Kenya',
+    safeString(body.gender, 30) || null, safeString(body.citizenship, 80) || null, 'Kenya', safeString(body.division, 100) || null,
     safeString(body.county, 100) || null, safeString(body.subCounty, 100) || null,
     safeString(body.constituency, 100) || safeString(body.subCounty, 100) || null,
     safeString(body.ward, 100) || null, safeString(body.location, 100) || null,
