@@ -34,6 +34,12 @@ export function LoginPage() {
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [studentLoginMode, setStudentLoginMode] = useState<'password' | 'otp'>('password');
+  const [studentIdentifier, setStudentIdentifier] = useState('');
+  const [studentOtp, setStudentOtp] = useState('');
+  const [studentOtpSent, setStudentOtpSent] = useState(false);
+  const [studentOtpChannel, setStudentOtpChannel] = useState<'email' | 'sms' | ''>('');
+  const [studentOtpDestination, setStudentOtpDestination] = useState('');
   const [staffId, setStaffId] = useState('');
   const [staffNationalId, setStaffNationalId] = useState('');
   const [staffPreview, setStaffPreview] = useState<StaffPreview | null>(null);
@@ -72,6 +78,35 @@ export function LoginPage() {
       try { localStorage.setItem('navstar:lastRole', result.user.role); } catch { /* Optional routing preference only. */ }
       navigate(result.user.mustChangePassword ? '/change-password' : destination('/student-portal'), { replace: true });
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Sign-in could not be completed.'); }
+    finally { setLoading(false); }
+  };
+
+  const requestStudentOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true); setStatus('');
+    try {
+      const response = await fetch('/api/auth/student-otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ identifier:studentIdentifier }) });
+      const result = await readApiResponse<{error?:string;sent?:boolean;channel?:'email'|'sms';destination?:string;message?:string}>(response);
+      if (!response.ok || !result.sent) throw new Error(result.error || 'We could not send your verification code.');
+      setStudentOtpChannel(result.channel || '');
+      setStudentOtpDestination(result.destination || '');
+      setStudentOtpSent(true);
+      setStudentOtp('');
+      setStatus(result.message || 'Verification code sent.');
+    } catch(error) { setStatus(error instanceof Error ? error.message : 'OTP request failed.'); }
+    finally { setLoading(false); }
+  };
+
+  const verifyStudentOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true); setStatus('');
+    try {
+      const response = await fetch('/api/auth/student-otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ identifier:studentIdentifier, code:studentOtp }) });
+      const result = await readApiResponse<{error?:string;user?:{id:string;role:string;mustChangePassword:boolean}}>(response);
+      if (!response.ok || !result.user) throw new Error(result.error || 'The verification code could not be validated.');
+      try { localStorage.setItem('navstar:lastRole', 'student'); } catch { /* Optional routing preference only. */ }
+      navigate(result.user.mustChangePassword ? '/change-password' : destination('/student-portal'), { replace:true });
+    } catch(error) { setStatus(error instanceof Error ? error.message : 'OTP verification failed.'); }
     finally { setLoading(false); }
   };
 
@@ -266,12 +301,36 @@ export function LoginPage() {
           </div>
           <p className="mt-1 text-xs leading-5 text-slate-300">Enter your details to access the selected portal.</p>
           {!isStaff ? (
-            <form onSubmit={signInStudent} className="mt-4 space-y-3">
-              <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Student email address</Label><Input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
-              <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
-              <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
-              <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
-            </form>
+            studentLoginMode === 'otp' ? (
+              studentOtpSent ? (
+                <form onSubmit={verifyStudentOtp} className="mt-4 space-y-3">
+                  <div className="rounded-xl border border-cyan-300/25 bg-cyan-400/5 p-4 text-sm leading-6 text-slate-200">
+                    <div className="font-bold text-cyan-100">Verify your student account</div>
+                    <p className="mt-1 text-xs text-slate-300">Enter the six-digit code sent to your registered {studentOtpChannel === 'sms' ? 'phone number' : 'email address'}.</p>
+                    {studentOtpChannel === 'sms' && <p className="mt-2 rounded-lg border border-emerald-300/25 bg-emerald-400/10 px-3 py-2 text-sm font-bold text-emerald-100">Secured phone number: {studentOtpDestination}</p>}
+                    {studentOtpChannel === 'email' && <p className="mt-2 text-xs text-slate-300">Secured email address: {studentOtpDestination}</p>}
+                    <p className="mt-1 text-[11px] text-slate-400">The code expires in 10 minutes and can only be used once.</p>
+                  </div>
+                  <div className="space-y-2"><Label htmlFor="student-otp" className="font-bold text-slate-200">One-time verification code</Label><Input id="student-otp" value={studentOtp} onChange={event=>setStudentOtp(event.target.value.replace(/\\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Enter 6-digit code" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-center text-xl font-extrabold tracking-[.35em] text-white placeholder:text-slate-500" /></div>
+                  <Button type="submit" disabled={loading||studentOtp.length!==6} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? 'Validating code…' : 'Verify code & sign in'}</Button>
+                  <button type="button" disabled={loading} onClick={()=>{setStudentOtpSent(false);setStudentOtp('');setStatus('');}} className="w-full text-xs font-semibold text-cyan-300 hover:text-white">Change email or phone number</button>
+                  <button type="button" disabled={loading} onClick={()=>{setStudentOtp('');setStatus('');void fetch('/api/auth/student-otp/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier:studentIdentifier})}).then(async response=>{const result=await readApiResponse<{error?:string;sent?:boolean;channel?:'email'|'sms';destination?:string;message?:string}>(response);if(!response.ok||!result.sent)throw new Error(result.error||'Could not resend code.');setStudentOtpChannel(result.channel||'');setStudentOtpDestination(result.destination||'');setStatus('A new verification code has been sent.');}).catch(error=>setStatus(error instanceof Error?error.message:'Could not resend code.'));}} className="w-full text-xs font-semibold text-cyan-300 hover:text-white">Resend verification code</button>
+                </form>
+              ) : (
+                <form onSubmit={requestStudentOtp} className="mt-4 space-y-3">
+                  <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/5 p-3 text-xs leading-5 text-slate-300">Enter the email address or mobile number registered on your student account. Navstar will send a one-time code to that verified contact.</div>
+                  <div className="space-y-2"><Label htmlFor="student-identifier" className="font-bold text-slate-200">Registered email or phone number</Label><Input id="student-identifier" value={studentIdentifier} onChange={event=>setStudentIdentifier(event.target.value)} autoComplete="username" placeholder="Email or 07XX XXX XXX" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
+                  <Button type="submit" disabled={loading||!studentIdentifier.trim()} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? 'Sending verification code…' : 'Send OTP'}</Button>
+                </form>
+              )
+            ) : (
+              <form onSubmit={signInStudent} className="mt-4 space-y-3">
+                <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Student email address</Label><Input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
+                <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
+                <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
+                <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
+              </form>
+            )
           ) : useEmailLogin ? (
             <form onSubmit={signInWithEmail} className="mt-3 space-y-3">
               <div className="space-y-2"><Label htmlFor="staff-email" className="font-bold text-slate-200">Registered email address</Label><Input id="staff-email" name="email" type="email" autoComplete="username" required placeholder="staff@example.com" className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
@@ -300,7 +359,8 @@ export function LoginPage() {
             </form>
           )}
           {status && <div role="alert" className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/15 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/5 p-2.5 text-[11px] leading-4 text-slate-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{isStaff ? 'Your National ID is checked securely against the registered staff profile. Never share it.' : 'Student accounts use email and password. Never share your password or M-Pesa PIN.'}</p>
+          {!isStaff && <button type="button" onClick={()=>{setStudentLoginMode(value=>value==='password'?'otp':'password');setStudentOtpSent(false);setStudentOtp('');setStudentIdentifier('');setStatus('');}} className="mt-3 w-full text-xs font-bold text-cyan-300 hover:text-white">{studentLoginMode==='password'?'Sign in using email or SMS OTP instead':'Use email and password instead'}</button>}
+          <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/5 p-2.5 text-[11px] leading-4 text-slate-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{isStaff ? 'Your National ID is checked securely against the registered staff profile. Never share it.' : 'Student sign-in codes are sent only to the registered email address or mobile number. Never share your one-time code.'}</p>
           <Link to="/student-recovery" className="mt-4 inline-flex text-sm font-semibold text-cyan-300 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
           <p className="mt-4 text-center text-[10px] text-slate-400">© Navstar Digital Hub · HOME OF TECHNOCRATS</p>
         </section>
