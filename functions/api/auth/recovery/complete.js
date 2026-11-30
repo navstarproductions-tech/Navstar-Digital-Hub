@@ -22,16 +22,18 @@ export async function onRequestPost({ request, env }) {
   const password = String(body.password || '');
   const confirmPassword = String(body.confirmPassword || '');
   const record = await env.DB.prepare(`
-    SELECT r.id,r.user_id,r.email,COALESCE(p.portal_role,u.role) AS role
+    SELECT r.id,r.user_id,r.email,r.delivery_channel,r.expires_at,COALESCE(p.portal_role,u.role) AS role
     FROM student_recovery_codes r
     JOIN users u ON u.id=r.user_id
     LEFT JOIN user_profiles p ON p.user_id=u.id
     WHERE r.reset_token_hash=? AND r.verified_at IS NOT NULL AND r.used_at IS NULL
-      AND datetime(r.verified_at)>datetime('now','-15 minutes')
+      AND ((r.delivery_channel='email_link' AND datetime(r.expires_at)>datetime('now'))
+        OR (r.delivery_channel!='email_link' AND datetime(r.verified_at)>datetime('now','-15 minutes')))
       AND lower(u.email)=r.email AND u.status='active'
     ORDER BY r.created_at DESC LIMIT 1
   `).bind(await digest(resetToken)).first();
-  if (!record) return error('Your verified recovery session has expired. Request a new code.', 403);
+  if (!record) return error('This password reset link has expired or is invalid. Please request a new link.', 403);
+  if (body.action === 'validate') return json({ valid:true, expiresAt:record.expires_at, message:'Secure reset link validated. Choose a new password.' });
   const policyError = record.role === 'admin' ? strongAdminPasswordError(password) : passwordPolicyError(password);
   if (policyError) return error(policyError);
   if (password !== confirmPassword) return error('The passwords do not match.');
@@ -45,7 +47,7 @@ export async function onRequestPost({ request, env }) {
   await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(record.user_id).run();
   try {
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
-      .bind(uuid(),record.user_id,'account_contact_otp_recovery','user',record.user_id).run();
+      .bind(uuid(),record.user_id,record.delivery_channel === 'email_link' ? 'account_email_link_recovery' : 'account_contact_otp_recovery','user',record.user_id).run();
   } catch (cause) { console.error('Account recovery audit write failed:',String(cause)); }
   return json({ recovered:true,message:'Your Navstar portal password has been reset. Sign in using your registered login details and new password.' });
 }
