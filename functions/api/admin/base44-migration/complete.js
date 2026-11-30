@@ -1021,10 +1021,21 @@ async function migrationGuard(label,operation,c) {
 
 async function importAcademicIntakes(DB,rows,c) {
   for(const r of rows||[]) {
-    const sourceId=sourceRecordId(r),name=clean(r.intake_name,40),year=clean(r.year,8);
-    if(!sourceId||!name||!year){c.academicIntakesSkipped++;continue;}
+    const sourceId=sourceRecordId(r);
+    const startDate=dateOnly(r.start_date||r.startDate||r.training_start_date||r.trainingStart||r.intake_start_date||r.open_date);
+    const endDate=dateOnly(r.end_date||r.endDate||r.training_end_date||r.trainingEnd||r.intake_end_date||r.close_date);
+    const openDate=dateOnly(r.enrollment_open_date||r.enrollmentOpenDate||r.enrollment_open||r.registration_start_date||r.open_date);
+    const closeDate=dateOnly(r.enrollment_close_date||r.enrollmentCloseDate||r.enrollment_close||r.registration_end_date||r.close_date);
+    let name=clean(r.intake_name||r.name||r.title||r.label||r.intake||r.batch_name,80);
+    let year=clean(r.year||r.academic_year||r.intake_year||r.cohort_year,8);
+    if(!year)year=((startDate||endDate||openDate||closeDate||'').match(/20\d{2}/)||[])[0]||((name.match(/20\d{2}/)||[])[0]||'');
+    if(!name&&year)name=clean(r.term||r.semester||r.period||'Academic Intake',80);
+    name=name.replace(/\s*20\d{2}\s*$/,'').trim()||'Academic Intake';
+    if(!sourceId||!year){c.academicIntakesSkipped++;c.warnings.push('An archived AcademicIntake record was retained but could not be normalized because its source ID or year is missing.');continue;}
     const id='b44intake-'+sourceId.slice(-24);
-    const result=await DB.prepare(`INSERT INTO academic_intakes
+    const current=r.is_current===true||r.isCurrent===true||r.current===true||String(r.status||'').toLowerCase()==='current'?1:0;
+    const limits=Array.isArray(r.course_limits)?r.course_limits:Array.isArray(r.courseLimits)?r.courseLimits:[];
+    await DB.prepare(`INSERT INTO academic_intakes
       (id,source_id,intake_name,year,start_date,end_date,enrollment_open_date,enrollment_close_date,
        training_start_date,training_end_date,is_current,course_limits_json,source_json,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -1032,16 +1043,25 @@ async function importAcademicIntakes(DB,rows,c) {
        start_date=excluded.start_date,end_date=excluded.end_date,enrollment_open_date=excluded.enrollment_open_date,
        enrollment_close_date=excluded.enrollment_close_date,training_start_date=excluded.training_start_date,
        training_end_date=excluded.training_end_date,is_current=excluded.is_current,
-       course_limits_json=excluded.course_limits_json,source_json=excluded.source_json,updated_at=excluded.updated_at`)
-      .bind(id,sourceId,name,year,clean(r.start_date,40)||null,clean(r.end_date,40)||null,
-        clean(r.enrollment_open_date,40)||null,clean(r.enrollment_close_date,40)||null,
-        clean(r.training_start_date,40)||null,clean(r.training_end_date,40)||null,
-        r.is_current===true?1:0,JSON.stringify(Array.isArray(r.course_limits)?r.course_limits:[]),
-        JSON.stringify(r),clean(r.created_date,40)||new Date().toISOString(),
-        clean(r.updated_date,40)||clean(r.created_date,40)||new Date().toISOString()).run();
-    await DB.prepare("INSERT INTO base44_student_import_map(entity_name,source_id,destination_id) VALUES('AcademicIntake',?,?) ON CONFLICT(entity_name,source_id) DO UPDATE SET destination_id=excluded.destination_id,imported_at=CURRENT_TIMESTAMP")
-      .bind(sourceId,id).run();
-    if(Number(result.meta?.changes||0)>0)c.academicIntakesImported++;else c.academicIntakesAlreadyPresent++;
+       course_limits_json=excluded.course_limits_json,source_json=excluded.source_json,updated_at=excluded.updated_at
+      ON CONFLICT(intake_name,year) DO UPDATE SET
+       start_date=COALESCE(excluded.start_date,academic_intakes.start_date),
+       end_date=COALESCE(excluded.end_date,academic_intakes.end_date),
+       enrollment_open_date=COALESCE(excluded.enrollment_open_date,academic_intakes.enrollment_open_date),
+       enrollment_close_date=COALESCE(excluded.enrollment_close_date,academic_intakes.enrollment_close_date),
+       training_start_date=COALESCE(excluded.training_start_date,academic_intakes.training_start_date),
+       training_end_date=COALESCE(excluded.training_end_date,academic_intakes.training_end_date),
+       is_current=MAX(academic_intakes.is_current,excluded.is_current),
+       source_json=excluded.source_json,updated_at=excluded.updated_at`)
+      .bind(id,sourceId,name,year,startDate||null,endDate||null,openDate||null,closeDate||null,
+        dateOnly(r.training_start_date||r.trainingStart||r.classes_start_date)||null,
+        dateOnly(r.training_end_date||r.trainingEnd||r.classes_end_date)||null,
+        current,JSON.stringify(limits),JSON.stringify(r),
+        clean(r.created_date||r.created_at,40)||new Date().toISOString(),
+        clean(r.updated_date||r.updated_at,40)||clean(r.created_date||r.created_at,40)||new Date().toISOString()).run();
+    const saved=await DB.prepare('SELECT id FROM academic_intakes WHERE source_id=? OR (intake_name=? AND year=?) ORDER BY CASE WHEN source_id=? THEN 0 ELSE 1 END LIMIT 1').bind(sourceId,name,year,sourceId).first();
+    if(saved?.id)await DB.prepare("INSERT INTO base44_student_import_map(entity_name,source_id,destination_id) VALUES('AcademicIntake',?,?) ON CONFLICT(entity_name,source_id) DO UPDATE SET destination_id=excluded.destination_id,imported_at=CURRENT_TIMESTAMP").bind(sourceId,saved.id).run();
+    c.academicIntakesImported++;
   }
 }
 async function importReportCardSettings(DB,rows) {
