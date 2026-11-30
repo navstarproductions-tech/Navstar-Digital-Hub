@@ -308,6 +308,7 @@ export function AdminPage() {
   const [newUserNationalId, setNewUserNationalId] = useState('');
   const [editingPortalUser, setEditingPortalUser] = useState<PortalUser | null>(null);
   const [editingGeo, setEditingGeo] = useState({ county: '', subCounty: '', ward: '', division: '', location: '', subLocation: '' });
+  const [studentRegistrationGeo, setStudentRegistrationGeo] = useState({ county: '', subCounty: '', ward: '', division: '', location: '', subLocation: '' });
   const [editingPhotoFile, setEditingPhotoFile] = useState<File | null>(null);
   const [editingPhotoPreview, setEditingPhotoPreview] = useState('');
   const [editingPhotoZoom, setEditingPhotoZoom] = useState(1);
@@ -317,6 +318,7 @@ export function AdminPage() {
   const [newUserEmploymentType, setNewUserEmploymentType] = useState('');
   const [newUserAddress, setNewUserAddress] = useState('');
   const [newUserCounty, setNewUserCounty] = useState('');
+  const [newUserDivision, setNewUserDivision] = useState('');
   const [newUserSubCounty, setNewUserSubCounty] = useState('');
   const [newUserWard, setNewUserWard] = useState('');
   const [newUserLocation, setNewUserLocation] = useState('');
@@ -1036,6 +1038,7 @@ export function AdminPage() {
       setPortalUsers(current => [result.user!, ...current]);
       setApplications(current => [result.enrollment!, ...current]);
       form.reset();
+      setStudentRegistrationGeo({county:'',subCounty:'',ward:'',division:'',location:'',subLocation:''});
       setNotice(`Student registered successfully. Student ID: ${result.user.staffId || 'assigned'} · Application reference: ${String(result.enrollment.reference || result.enrollment.id || '')}.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Student registration could not be saved.');
@@ -1061,7 +1064,7 @@ export function AdminPage() {
           name: newUserName, email: newUserEmail, role: active === 'student-directory' ? 'student' : active === 'employees' && newUserRole === 'student' ? 'tutor' : newUserRole, password: newUserPassword,
           confirmPassword: newUserConfirmPassword, phone: newUserPhone, nationalId: newUserNationalId, citizenship: newUserCitizenship,
           gender: newUserGender, dateOfBirth: newUserDateOfBirth, employmentType: newUserEmploymentType, address: newUserAddress,
-          country: 'Kenya', county: newUserCounty, subCounty: newUserSubCounty, ward: newUserWard,
+          country: 'Kenya', province: newUserDivision, county: newUserCounty, subCounty: newUserSubCounty, constituency: newUserSubCounty, ward: newUserWard,
           location: newUserLocation, subLocation: newUserSubLocation, department: newUserDepartment, jobTitle: newUserJobTitle
         }),
       });
@@ -1069,7 +1072,7 @@ export function AdminPage() {
       if (!response.ok || !result.user) throw new Error(result.error ?? 'Account could not be created.');
       setPortalUsers((current) => [result.user!, ...current]);
       setNewUserName(''); setNewUserEmail(''); setNewUserPassword(''); setNewUserConfirmPassword('');
-      setNewUserPhone(''); setNewUserNationalId(''); setNewUserGender(''); setNewUserDateOfBirth(''); setNewUserEmploymentType(''); setNewUserAddress(''); setNewUserCounty(''); setNewUserSubCounty(''); setNewUserWard(''); setNewUserLocation(''); setNewUserSubLocation(''); setNewUserDepartment(''); setNewUserJobTitle('');
+      setNewUserPhone(''); setNewUserNationalId(''); setNewUserGender(''); setNewUserDateOfBirth(''); setNewUserEmploymentType(''); setNewUserAddress(''); setNewUserCounty(''); setNewUserDivision(''); setNewUserSubCounty(''); setNewUserWard(''); setNewUserLocation(''); setNewUserSubLocation(''); setNewUserDepartment(''); setNewUserJobTitle('');
       setNotice(`Account created successfully. Staff ID: ${result.user.staffId || 'assigned'}.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Account could not be created.');
@@ -1491,7 +1494,7 @@ export function AdminPage() {
               <div className="space-y-2"><Label htmlFor="portal-user-phone">Phone number</Label><Input id="portal-user-phone" value={newUserPhone} onChange={(event) => setNewUserPhone(event.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="portal-user-national-id">National ID / identity reference</Label><Input id="portal-user-national-id" value={newUserNationalId} onChange={(event) => setNewUserNationalId(event.target.value)} /></div>
               <ProfileDropdown id="portal-user-citizenship" label="Citizenship" value={newUserCitizenship} options={CITIZENSHIP_OPTIONS} onChange={setNewUserCitizenship}/><ProfileDropdown id="portal-user-gender" label="Gender" value={newUserGender} options={GENDER_OPTIONS} onChange={setNewUserGender}/><div className="space-y-2"><Label htmlFor="portal-user-dob">Date of birth</Label><Input id="portal-user-dob" type="date" value={newUserDateOfBirth} onChange={event=>setNewUserDateOfBirth(event.target.value)}/></div>
-               <div className="sm:col-span-2 xl:col-span-3"><GeographyPicker county={newUserCounty} subCounty={newUserSubCounty} ward={newUserWard} location={newUserLocation} subLocation={newUserSubLocation} locations={locationOptions} subLocations={subLocationOptions} onChange={(value) => { setNewUserCounty(value.county); setNewUserSubCounty(value.subCounty); setNewUserWard(value.ward); setNewUserLocation(value.location); setNewUserSubLocation(value.subLocation); }} /></div>
+               <div className="sm:col-span-2 xl:col-span-3"><GeographyPicker county={newUserCounty} subCounty={newUserSubCounty} ward={newUserWard} division={newUserDivision} location={newUserLocation} subLocation={newUserSubLocation} locations={locationOptions} subLocations={subLocationOptions} onChange={(value) => { setNewUserCounty(value.county); setNewUserSubCounty(value.subCounty); setNewUserWard(value.ward); setNewUserDivision(value.division || ''); setNewUserLocation(value.location); setNewUserSubLocation(value.subLocation); }} /></div>
               <ProfileDropdown id="portal-user-department" label="Department" value={newUserDepartment} options={DEPARTMENT_OPTIONS} onChange={setNewUserDepartment}/><ProfileDropdown id="portal-user-title" label="Job title" value={newUserJobTitle} options={JOB_TITLE_OPTIONS} onChange={setNewUserJobTitle}/><ProfileDropdown id="portal-user-employment" label="Employment type" value={newUserEmploymentType} options={EMPLOYMENT_TYPE_OPTIONS} onChange={setNewUserEmploymentType}/><div className="space-y-2 sm:col-span-2 xl:col-span-3"><Label htmlFor="portal-user-address">Full physical / postal address</Label><Input id="portal-user-address" value={newUserAddress} onChange={event=>setNewUserAddress(event.target.value)} placeholder="Building, street, estate or village, town"/></div>
               
               <div className="space-y-2"><Label htmlFor="portal-user-password">Password *</Label><Input id="portal-user-password" type="password" minLength={6} maxLength={12} value={newUserPassword} onChange={(event) => setNewUserPassword(event.target.value)} autoComplete="new-password" required /><p className="text-xs leading-5 text-slate-600">6–12 characters. Meet at least 3: capital letter, small letter, number, special character (! @ #).</p><p className={isPasswordStrong(newUserPassword)?'text-xs font-semibold text-emerald-700':'text-xs text-slate-500'}>{newUserPassword ? (isPasswordStrong(newUserPassword)?'Strong password ✓':'Password does not meet the strength rule yet.') : 'Password strength will be checked as you type.'}</p></div>
@@ -1529,7 +1532,7 @@ export function AdminPage() {
                 <div className="space-y-1 sm:col-span-2"><Label>Relevant experience or learning goals</Label><textarea name="experience" rows={3} className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Share anything that will help us support the student's learning."/></div>
               </div></section>
               <section className="rounded-xl border bg-white p-5 text-slate-900 shadow-sm"><div className="mb-4"><h4 className="font-bold">3. Address and emergency contact</h4></div><div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1"><Label>County *</Label><Input name="county" required/></div><div className="space-y-1"><Label>Town or area *</Label><Input name="town" required/></div>
+                <div className="sm:col-span-2 space-y-2"><Label>Residential location *</Label><p className="text-xs text-slate-500">Select the county, sub-county, ward, division, location and sub-location from the linked Kenya geography directory. Where a local name is not listed, choose manual entry.</p><GeographyPicker county={studentRegistrationGeo.county} subCounty={studentRegistrationGeo.subCounty} ward={studentRegistrationGeo.ward} division={studentRegistrationGeo.division} location={studentRegistrationGeo.location} subLocation={studentRegistrationGeo.subLocation} locations={locationOptions} subLocations={subLocationOptions} requireAll onChange={geo=>setStudentRegistrationGeo({...geo,division:geo.division||''})}/><input type="hidden" name="county" value={studentRegistrationGeo.county}/><input type="hidden" name="subCounty" value={studentRegistrationGeo.subCounty}/><input type="hidden" name="ward" value={studentRegistrationGeo.ward}/><input type="hidden" name="province" value={studentRegistrationGeo.division}/><input type="hidden" name="location" value={studentRegistrationGeo.location}/><input type="hidden" name="subLocation" value={studentRegistrationGeo.subLocation}/></div><div className="space-y-1"><Label>Town or area *</Label><Input name="town" required/></div>
                 <div className="space-y-1 sm:col-span-2"><Label>Postal or physical address</Label><Input name="address" autoComplete="street-address"/></div>
                 <div className="space-y-1"><Label>Emergency contact name *</Label><Input name="emergencyContactName" required/></div><div className="space-y-1"><Label>Emergency contact phone *</Label><Input name="emergencyContactPhone" inputMode="tel" required/></div>
                 <div className="space-y-1"><Label>Relationship</Label><Input name="emergencyContactRelationship"/></div><div className="space-y-1 sm:col-span-2"><Label>Accessibility or learning support needs</Label><textarea name="supportNeeds" rows={2} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"/></div>
@@ -1674,7 +1677,7 @@ export function AdminPage() {
               </div>}
               {profileSubTab === 'location' && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 <div className="space-y-2 sm:col-span-2 lg:col-span-3"><Label htmlFor="admin-profile-address">Full physical / postal address</Label><Input id="admin-profile-address" value={adminProfile.address || ''} onChange={event => setAdminProfile(current => ({...current,address:event.target.value}))} placeholder="Building, street, estate or village, town"/></div>
-                <div className="sm:col-span-2 lg:col-span-3"><GeographyPicker county={adminProfile.county || ''} subCounty={adminProfile.subCounty || ''} ward={adminProfile.ward || ''} location={adminProfile.location || ''} subLocation={adminProfile.subLocation || ''} locations={locationOptions} subLocations={subLocationOptions} onChange={geo => setAdminProfile(current => ({...current,country:'Kenya',county:geo.county,subCounty:geo.subCounty,ward:geo.ward,location:geo.location,subLocation:geo.subLocation,constituency:geo.subCounty,province:''}))}/></div>
+                <div className="sm:col-span-2 lg:col-span-3"><GeographyPicker county={adminProfile.county || ''} subCounty={adminProfile.subCounty || ''} ward={adminProfile.ward || ''} division={adminProfile.province || ''} location={adminProfile.location || ''} subLocation={adminProfile.subLocation || ''} locations={locationOptions} subLocations={subLocationOptions} onChange={geo => setAdminProfile(current => ({...current,country:'Kenya',county:geo.county,subCounty:geo.subCounty,ward:geo.ward,location:geo.location,subLocation:geo.subLocation,constituency:geo.subCounty,province:geo.division || ''}))}/></div>
               </div>}
               <div className="flex justify-end"><Button type="submit" disabled={!backendReady || user?.role !== 'admin' || profileSaving || !/^AD[0-9]{5}$/.test(adminStaffId.replace(/^AD-/, 'AD'))}>{profileSaving ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Saving your profile…</> : <><Save className="mr-2 h-4 w-4"/>Save My Profile and Staff ID</>}</Button></div>
             </form>}
