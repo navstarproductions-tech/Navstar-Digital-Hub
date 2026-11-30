@@ -1,9 +1,29 @@
 import { useEffect,useRef,useState } from 'react';
 type Exam={id:string;title:string;course_id:string;course_title?:string;module_title?:string;instructions?:string;starts_at?:string|null;due_at?:string|null;duration_minutes?:number;max_points:number;max_attempts?:number;pass_mark?:number;status:string;require_admin_approval?:number;approval_status?:string;strict_time_limit?:number};
 type Question={id:string;questionText:string;questionType:string;options:string[];points:number};
+declare global { interface Window { LivekitClient?: any } }
+function loadExamLiveKit():Promise<any>{
+ if(window.LivekitClient)return Promise.resolve(window.LivekitClient);
+ return new Promise((resolve,reject)=>{
+  const existing=document.querySelector<HTMLScriptElement>('script[data-livekit-sdk]');
+  if(existing){existing.addEventListener('load',()=>resolve(window.LivekitClient));existing.addEventListener('error',()=>reject(new Error('LiveKit browser SDK could not load.')));return;}
+  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js';script.async=true;script.dataset.livekitSdk='true';
+  script.onload=()=>window.LivekitClient?resolve(window.LivekitClient):reject(new Error('LiveKit SDK did not initialise.'));
+  script.onerror=()=>reject(new Error('LiveKit browser SDK could not load.'));document.head.appendChild(script);
+ });
+}
+async function publishExamCamera(attemptId:string,stream:MediaStream){
+ const response=await fetch('/api/exam-livekit-token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({attemptId})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not authorise live camera publishing.');
+ const sdk=await loadExamLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true});
+ await room.connect(data.serverUrl,data.participantToken);
+ const videoTrack=stream.getVideoTracks()[0];if(!videoTrack)throw new Error('The camera stream has no video track.');
+ await room.localParticipant.publishTrack(videoTrack,{source:sdk.Track.Source.Camera});
+ return room;
+}
 export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:any[]}){
  const [examId,setExamId]=useState(''),[questions,setQuestions]=useState<Question[]>([]),[answers,setAnswers]=useState<Record<string,any>>({}),[attempt,setAttempt]=useState(''),[attemptNumber,setAttemptNumber]=useState(0),[expires,setExpires]=useState(''),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[remaining,setRemaining]=useState(''),[security,setSecurity]=useState<Record<string,boolean>>({}),[entryRequested,setEntryRequested]=useState<Record<string,boolean>>({});
- const submittingRef=useRef(false),autoSubmitRef=useRef(false),cameraStreamRef=useRef<MediaStream|null>(null),videoRef=useRef<HTMLVideoElement|null>(null),locationRef=useRef<{latitude:number;longitude:number;accuracy:number}|null>(null),wakeLockRef=useRef<any>(null);
+ const submittingRef=useRef(false),autoSubmitRef=useRef(false),cameraStreamRef=useRef<MediaStream|null>(null),videoRef=useRef<HTMLVideoElement|null>(null),locationRef=useRef<{latitude:number;longitude:number;accuracy:number}|null>(null),wakeLockRef=useRef<any>(null),liveRoomRef=useRef<any>(null);
  const [cameraReady,setCameraReady]=useState(false),[locationReady,setLocationReady]=useState(false),[isFullscreen,setIsFullscreen]=useState(Boolean(document.fullscreenElement));
  const selected=exams.find(x=>x.id===examId),question=questions[index];
  const selectedAttempts=selected?attempts.filter(item=>item.assessment_id===selected.id):[];
@@ -38,6 +58,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    setEntryRequested(current=>({...current,[selected.id]:false}));
    const qr=await fetch('/api/exam-questions?assessmentId='+encodeURIComponent(selected.id)+'&attemptId='+encodeURIComponent(sj.attemptId),{credentials:'same-origin',cache:'no-store'});
    const qj=await qr.json();if(!qr.ok)throw new Error(qj.error||'The examination could not be resumed.');
+   try{liveRoomRef.current=await publishExamCamera(sj.attemptId,cameraStreamRef.current);setMessage('Your camera is live for authorised exam monitoring. Video is streamed live and is not recorded.');}catch(cameraError){setMessage('Your examination can continue, but the live camera connection could not be established: '+(cameraError instanceof Error?cameraError.message:'LiveKit connection failed')+'. Please contact the administrator.');}
    setQuestions(qj.questions||[]);setSecurity(qj.securitySettings||{});if('wakeLock' in navigator){try{wakeLockRef.current=await (navigator as any).wakeLock.request('screen');}catch{}}setAttempt(sj.attemptId);setAttemptNumber(Number(sj.attemptNumber||1));setExpires(sj.expiresAt);setIndex(Math.max(0,Math.min(Number(sj.currentQuestionIndex||0),(qj.questions||[]).length-1)));let restoredAnswers=qj.savedAnswers||{};try{const cached=JSON.parse(localStorage.getItem('navstar_exam_attempt_'+sj.attemptId)||'{}');restoredAnswers={...(cached.answers||{}),...restoredAnswers};}catch{}setAnswers(restoredAnswers);autoSubmitRef.current=false;submittingRef.current=false;
    setMessage(sj.resumed?'Your previous examination attempt has been restored. Camera and location checks were completed.':'Your examination has started. Camera is active and location verification completed; answers autosave.');
   }catch(e){cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;setError(e instanceof Error?e.message:'Unable to start examination.');}finally{setBusy(false);}
@@ -47,7 +68,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
   try{
    const r=await fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'submit_runtime',assessmentId:selected.id,attemptId:attempt,answers:questions.map(q=>({questionId:q.id,answer:answers[q.id]??null}))})});
    const j=await r.json();if(!r.ok)throw new Error(j.error||'Answers could not be submitted.');
-   try{localStorage.removeItem('navstar_exam_attempt_'+attempt);}catch{}setMessage((j.autoMarked?'Submitted. Objective score: '+j.objectiveScore+'.':'Submitted. Objective items were auto-marked; written answers require tutor/admin marking.')+(j.negativeDeductions>0?' Negative-mark deduction: '+j.negativeDeductions+'.':''));
+   try{localStorage.removeItem('navstar_exam_attempt_'+attempt);}catch{}try{await liveRoomRef.current?.disconnect();}catch{}liveRoomRef.current=null;setMessage((j.autoMarked?'Submitted. Objective score: '+j.objectiveScore+'.':'Submitted. Objective items were auto-marked; written answers require tutor/admin marking.')+(j.negativeDeductions>0?' Negative-mark deduction: '+j.negativeDeductions+'.':''));
    setAttempt('');setExpires('');setQuestions([]);setAnswers({});if(document.fullscreenElement)void document.exitFullscreen().catch(()=>undefined);setAttemptNumber(0);cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;try{await wakeLockRef.current?.release();}catch{}wakeLockRef.current=null;
   }catch(e){setError(e instanceof Error?e.message:'Submission failed.');}
   finally{setBusy(false);submittingRef.current=false;}
@@ -64,7 +85,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
  useEffect(()=>{if(!attempt||!expires||!remaining)return;const ms=Date.parse(expires)-Date.now();if(ms<=3000&&!autoSubmitRef.current&&!submittingRef.current){autoSubmitRef.current=true;setMessage('Time is almost over. Navstar is submitting your saved answers automatically.');void submit();}},[remaining,attempt,expires]);
  useEffect(()=>{if(!attempt||!selected)return;const send=(eventType:string)=>{const location=locationRef.current;void fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_exam_room_telemetry',assessmentId:selected.id,attemptId:attempt,currentQuestionIndex:index,answeredCount:questions.filter(q=>answers[q.id]!==undefined&&answers[q.id]!==null&&answers[q.id]!=='').length,cameraStatus:cameraReady?'granted':'unavailable',locationStatus:locationReady?'granted':'unavailable',latitude:location?.latitude,longitude:location?.longitude,locationAccuracyM:location?.accuracy,eventType})}).catch(()=>undefined);};send('heartbeat');const timer=window.setInterval(()=>send('heartbeat'),10000);return()=>window.clearInterval(timer);},[attempt,selected?.id,index,answers,questions,cameraReady,locationReady]);
  useEffect(()=>{if(videoRef.current&&cameraStreamRef.current)videoRef.current.srcObject=cameraStreamRef.current;},[cameraReady,attempt]);
- useEffect(()=>()=>{cameraStreamRef.current?.getTracks().forEach(t=>t.stop());try{void wakeLockRef.current?.release();}catch{}},[]);
+ useEffect(()=>()=>{void liveRoomRef.current?.disconnect();liveRoomRef.current=null;cameraStreamRef.current?.getTracks().forEach(t=>t.stop());try{void wakeLockRef.current?.release();}catch{}},[]);
  const violation=(kind:string)=>{if(!attempt||!selected)return;void fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'report_violation',assessmentId:selected.id,attemptId:attempt,kind})}).catch(()=>undefined);};
  useEffect(()=>{
   if(!attempt)return;
