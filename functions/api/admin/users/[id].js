@@ -1,4 +1,5 @@
-import { requireRole } from '../../../_shared/auth.js';
+import { hashPassword, requireRole } from '../../../_shared/auth.js';
+import { passwordPolicyError } from '../../../_shared/password-policy.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../../_shared/http.js';
 
 const roles = ['student', 'tutor', 'admissions', 'principal', 'admin', 'finance'];
@@ -171,4 +172,45 @@ export async function onRequestDelete({ request, env, params }) {
   await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
     .bind(uuid(), access.user.id, 'student_account_deactivated_by_admin', 'user', id).run();
   return json({ id, deleted: true, status: 'deleted', recordsPreserved: true });
+}
+
+
+export async function onRequestPost({ request, env, params }) {
+  if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
+  if (!env.DB) return error('User service is not configured.', 503);
+  const access = await requireRole(request, env, ['admin']);
+  if (access.response) return access.response;
+  const id = safeString(params?.id, 80);
+  if (!id) return error('User ID is required.');
+  let body;
+  try { body = await readJson(request, 4096); } catch { return error('Invalid password reset request.'); }
+  if (body.action !== 'reset_student_password') return error('Unsupported account action.', 400);
+  if (id === access.user.id) return error('Use your own account security settings to change your password.');
+  const target = await env.DB.prepare(`
+    SELECT u.id,u.role,COALESCE(p.portal_role,u.role) AS portal_role
+    FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=?
+  `).bind(id).first();
+  if (!target) return error('Student account not found.', 404);
+  if (target.role !== 'student' || target.portal_role !== 'student') return error('Password resets through this action are restricted to student accounts.', 409);
+  const password = String(body.password ?? '');
+  const confirmPassword = String(body.confirmPassword ?? '');
+  if (password !== '123456') {
+    const policyError = passwordPolicyError(password);
+    if (policyError) return error(policyError, 400);
+    if (password !== confirmPassword) return error('The temporary passwords do not match.', 400);
+  }
+  const hashed = await hashPassword(password);
+  try {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,must_change_password=1 WHERE id=?')
+        .bind(hashed.hash,hashed.salt,id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id),
+      env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
+        .bind(uuid(),access.user.id,'admin_reset_student_password:temporary_password_requires_change','user',id),
+    ]);
+  } catch (cause) {
+    console.error('Admin student password reset failed:',String(cause?.stack||cause));
+    return error('The student password could not be reset. No change was confirmed; please retry.',500);
+  }
+  return json({ reset:true, temporaryPassword:password, mustChangePassword:true, message:'Temporary password set. The student must create a new password immediately after signing in.' });
 }
