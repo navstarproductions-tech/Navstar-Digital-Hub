@@ -45,7 +45,17 @@ export async function onRequestGet({ request, env }) {
       p.staff_id AS staffId, p.profile_photo_url AS profilePhotoUrl, p.national_id AS nationalId, p.phone, p.citizenship, p.country, p.province, p.county,
       p.sub_county AS subCounty, p.constituency, p.ward, p.location, p.sub_location AS subLocation,
       p.date_of_birth AS dateOfBirth, p.gender, p.department, p.job_title AS jobTitle, p.employment_type AS employmentType, p.joined_on AS joinedOn, p.address, (SELECT e.course_id FROM enrollments e WHERE lower(e.email)=lower(u.email) AND e.status='accepted' ORDER BY e.created_at DESC LIMIT 1) AS activeCourseId,
-      (SELECT e.display_ref FROM enrollments e WHERE lower(e.email)=lower(u.email) AND e.status='accepted' ORDER BY e.created_at DESC LIMIT 1) AS admissionNumber,
+      (SELECT e.display_ref FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS admissionNumber,
+      (SELECT e.nationality FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS nationality,
+      (SELECT e.study_mode FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS studyMode,
+      (SELECT e.education_level FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS educationLevel,
+      (SELECT e.preferred_intake FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS preferredIntake,
+      (SELECT e.experience FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS experience,
+      (SELECT e.town FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS town,
+      (SELECT e.emergency_contact_name FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS emergencyContactName,
+      (SELECT e.emergency_contact_phone FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS emergencyContactPhone,
+      (SELECT e.emergency_contact_relationship FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS emergencyContactRelationship,
+      (SELECT e.support_needs FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS supportNeeds,
       NULL AS enrollmentId, 0 AS pendingActivation
     FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
     ORDER BY u.created_at DESC
