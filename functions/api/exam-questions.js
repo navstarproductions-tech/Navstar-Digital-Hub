@@ -221,22 +221,28 @@ async function handleQuestionPost({request,env}){
   return await importQuestions(env.DB,user,assessmentId,questions);
  }
  if(action==='start_runtime'){
+  let runtimeStage='validate_student';
+  try{
   if(user.role!=='student')return error('Only enrolled students can start an examination.',403);
   if(assessment.status!=='published'||(assessment.starts_at&&Date.parse(assessment.starts_at)>Date.now())||(assessment.due_at&&Date.parse(assessment.due_at)<Date.now()))return error('This examination is not open.',409);
   const buildPaper=async()=>{const bank=(await env.DB.prepare("SELECT id,points,sort_order,options_json FROM course_exam_questions WHERE assessment_id=? AND status='active' ORDER BY sort_order,id").bind(assessmentId).all()).results||[];const selected=selectExamQuestions(bank,paperMaximum,assessment.question_selection_mode||'marks',assessment.question_count||10,Boolean(assessment.shuffle_questions));if(!selected.length)throw new Error('The question bank cannot produce a paper within the configured maximum marks. Add suitable questions or adjust the exam total.');const ids=selected.map(q=>q.id),optionOrder={};for(const q of selected){let options=[];try{options=JSON.parse(q.options_json||'[]')}catch{}optionOrder[q.id]=assessment.shuffle_options===0?options:shuffled(options);}return {ids,optionOrder};};
+  runtimeStage='load_active_attempt';
   const active=await env.DB.prepare("SELECT id,expires_at,attempt_number,served_question_ids_json,option_order_json,current_question_index FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=? AND status='in_progress' ORDER BY attempt_number DESC LIMIT 1").bind(assessmentId,user.id).first();
-  if(active){if(Date.parse(active.expires_at)<=Date.now()){await env.DB.prepare("UPDATE exam_runtime_attempts SET status='expired' WHERE id=?").bind(active.id).run();return error('Your examination time has expired.',409);}let ids=[];try{ids=JSON.parse(active.served_question_ids_json||'[]')}catch{ids=[];}if(!Array.isArray(ids)||!ids.length){let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}await env.DB.prepare('UPDATE exam_runtime_attempts SET served_question_ids_json=?,option_order_json=? WHERE id=?').bind(JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder),active.id).run();ids=paper.ids;}return json({started:true,attemptId:active.id,expiresAt:active.expires_at,attemptNumber:active.attempt_number,currentQuestionIndex:Number(active.current_question_index||0),resumed:true,servedQuestionCount:ids.length});}
+  if(active){if(Date.parse(active.expires_at)<=Date.now()){runtimeStage='expire_previous_attempt';await env.DB.prepare("UPDATE exam_runtime_attempts SET status='expired' WHERE id=?").bind(active.id).run();return error('Your examination time has expired.',409);}let ids=[];try{ids=JSON.parse(active.served_question_ids_json||'[]')}catch{ids=[];}if(!Array.isArray(ids)||!ids.length){let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}await env.DB.prepare('UPDATE exam_runtime_attempts SET served_question_ids_json=?,option_order_json=? WHERE id=?').bind(JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder),active.id).run();ids=paper.ids;}return json({started:true,attemptId:active.id,expiresAt:active.expires_at,attemptNumber:active.attempt_number,currentQuestionIndex:Number(active.current_question_index||0),resumed:true,servedQuestionCount:ids.length});}
   if(assessment.require_full_fee_payment){
+   runtimeStage='check_fee_eligibility';
    const enrollment=await env.DB.prepare("SELECT e.course_fee,e.amount_paid FROM enrollments e WHERE e.course_id=? AND lower(e.email)=lower(?) AND e.status IN ('accepted','active')").bind(assessment.course_id,user.email).first();
    if(!enrollment||Number(enrollment.amount_paid||0)<Number(enrollment.course_fee||0))return error('This exam requires 100% fee payment. Please clear your fee balance before starting.',403);
   }
   if(assessment.require_assignment_submission){
+   runtimeStage='check_assignment_eligibility';
    if(!assessment.module_id)return error('This exam has no linked module, so assignment eligibility cannot be verified.',409);
    const assignment=await env.DB.prepare("SELECT a.id FROM course_assignments a JOIN course_assignment_submissions s ON s.assignment_id=a.id WHERE a.module_id=? AND a.status='published' AND s.user_id=? AND s.status IN ('submitted','graded','approved') LIMIT 1").bind(assessment.module_id,user.id).first();
    if(!assignment)return error('Submit the module assignment before starting this exam.',403);
   }
 
   if(assessment.require_admin_approval){
+   runtimeStage='check_waiting_room_approval';
    let approval;
    try{
     approval=await env.DB.prepare('SELECT status FROM exam_attempt_approvals WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first();
@@ -255,6 +261,7 @@ async function handleQuestionPost({request,env}){
     return json({error:'Navstar could not register your examination waiting-room request. No examination attempt was started. Please retry; if it continues, share this reference with support.',code:'EXAM_APPROVAL_REQUEST_FAILED',reference},503);
    }
   }
+  runtimeStage='check_attempt_limits_and_existing_marks';
   const [count,recordedResult,manualMark]=await Promise.all([
    env.DB.prepare('SELECT COUNT(*) AS n FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=?').bind(assessmentId,user.id).first(),
    env.DB.prepare('SELECT id FROM course_assessment_results WHERE assessment_id=? AND user_id=? AND raw_points_awarded IS NOT NULL').bind(assessmentId,user.id).first(),
@@ -266,6 +273,7 @@ async function handleQuestionPost({request,env}){
   const usedAttempts=runtimeAttempts+(manualMark?1:(recordedResult&&runtimeAttempts===0?1:0));
   const attemptLimit=Math.max(1,Number(assessment.max_attempts||1));
   if(usedAttempts>=attemptLimit)return error('You have used all permitted attempts. Your existing mark remains saved; contact an authorised tutor or administrator for an approved reopening.',409);
+  runtimeStage='prepare_exam_paper';
   let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}
   const id=uuid(),started=new Date().toISOString();
   const durationMs=Math.max(1,Number(assessment.duration_minutes||60))*60000;
@@ -274,6 +282,7 @@ async function handleQuestionPost({request,env}){
   const expiryMs=Number.isFinite(assessmentDeadline)?Math.min(durationExpiry,assessmentDeadline):durationExpiry;
   if(expiryMs<=Date.now())return error('The examination closing time has passed. Contact your tutor or administrator.',409);
   const expires=new Date(expiryMs).toISOString(),attemptNumber=usedAttempts+1;
+  runtimeStage='save_exam_attempt';
   try{
    await env.DB.prepare("INSERT INTO exam_runtime_attempts(id,assessment_id,user_id,attempt_number,started_at,expires_at,last_activity_at,served_question_ids_json,option_order_json) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,assessmentId,user.id,attemptNumber,started,expires,started,JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder)).run();
   }catch(insertError){
@@ -289,6 +298,11 @@ async function handleQuestionPost({request,env}){
    return json({started:true,attemptId:concurrent.id,expiresAt:concurrent.expires_at,attemptNumber:Number(concurrent.attempt_number||attemptNumber),currentQuestionIndex:Number(concurrent.current_question_index||0),resumed:true,servedQuestionCount:Array.isArray(concurrentIds)?concurrentIds.length:0});
   }
   return json({started:true,attemptId:id,expiresAt:expires,attemptNumber,servedQuestionCount:paper.ids.length});
+  }catch(runtimeError){
+   const reference=uuid();
+   console.error('Navstar exam start runtime failed',JSON.stringify({reference,stage:runtimeStage,assessmentId,userId:user.id,name:runtimeError?.name||'Error',message:safeString(runtimeError?.message,500),stack:safeString(runtimeError?.stack,1400)}));
+   return json({error:'Navstar could not start this examination. No new attempt was confirmed. Please retry; if it continues, share this reference with support.',code:'EXAM_START_RUNTIME_FAILED',stage:runtimeStage,reference},500);
+  }
  }
  if(action==='grade_runtime_attempt'){
   const access=await requireRole(request,env,staff);if(access.response)return access.response;
