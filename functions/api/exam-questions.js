@@ -249,8 +249,27 @@ async function handleQuestionPost({request,env}){
   const attemptLimit=Math.max(1,Number(assessment.max_attempts||1));
   if(usedAttempts>=attemptLimit)return error('You have used all permitted attempts. Your existing mark remains saved; contact an authorised tutor or administrator for an approved reopening.',409);
   let paper;try{paper=await buildPaper()}catch(e){return error(e instanceof Error?e.message:'Could not prepare this examination.',409);}
-  const id=uuid(),started=new Date().toISOString(),expires=new Date(Date.now()+Math.max(1,Number(assessment.duration_minutes||60))*60000).toISOString(),attemptNumber=usedAttempts+1;
-  await env.DB.prepare("INSERT INTO exam_runtime_attempts(id,assessment_id,user_id,attempt_number,started_at,expires_at,last_activity_at,served_question_ids_json,option_order_json) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,assessmentId,user.id,attemptNumber,started,expires,started,JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder)).run();
+  const id=uuid(),started=new Date().toISOString();
+  const durationMs=Math.max(1,Number(assessment.duration_minutes||60))*60000;
+  const durationExpiry=Date.now()+durationMs;
+  const assessmentDeadline=assessment.due_at?Date.parse(assessment.due_at):NaN;
+  const expiryMs=Number.isFinite(assessmentDeadline)?Math.min(durationExpiry,assessmentDeadline):durationExpiry;
+  if(expiryMs<=Date.now())return error('The examination closing time has passed. Contact your tutor or administrator.',409);
+  const expires=new Date(expiryMs).toISOString(),attemptNumber=usedAttempts+1;
+  try{
+   await env.DB.prepare("INSERT INTO exam_runtime_attempts(id,assessment_id,user_id,attempt_number,started_at,expires_at,last_activity_at,served_question_ids_json,option_order_json) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,assessmentId,user.id,attemptNumber,started,expires,started,JSON.stringify(paper.ids),JSON.stringify(paper.optionOrder)).run();
+  }catch(insertError){
+   // A second tab or a rapid retry may win the unique attempt-number race.
+   // Resume that saved attempt rather than returning a generic API failure.
+   const concurrent=await env.DB.prepare("SELECT id,expires_at,attempt_number,served_question_ids_json,current_question_index FROM exam_runtime_attempts WHERE assessment_id=? AND user_id=? AND status='in_progress' ORDER BY attempt_number DESC LIMIT 1").bind(assessmentId,user.id).first().catch(()=>null);
+   if(!concurrent)throw insertError;
+   if(Date.parse(concurrent.expires_at)<=Date.now()){
+    await env.DB.prepare("UPDATE exam_runtime_attempts SET status='expired' WHERE id=? AND status='in_progress'").bind(concurrent.id).run();
+    return error('Your examination time has expired.',409);
+   }
+   let concurrentIds=[];try{concurrentIds=JSON.parse(concurrent.served_question_ids_json||'[]')}catch{concurrentIds=[];}
+   return json({started:true,attemptId:concurrent.id,expiresAt:concurrent.expires_at,attemptNumber:Number(concurrent.attempt_number||attemptNumber),currentQuestionIndex:Number(concurrent.current_question_index||0),resumed:true,servedQuestionCount:Array.isArray(concurrentIds)?concurrentIds.length:0});
+  }
   return json({started:true,attemptId:id,expiresAt:expires,attemptNumber,servedQuestionCount:paper.ids.length});
  }
  if(action==='grade_runtime_attempt'){
