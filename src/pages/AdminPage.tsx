@@ -1169,7 +1169,7 @@ export function AdminPage() {
       address: String(form.get('address') ?? ''), department: String(form.get('department') ?? ''), jobTitle: String(form.get('jobTitle') ?? ''),
       employmentType: String(form.get('employmentType') ?? ''), joinedOn: String(form.get('joinedOn') ?? ''),
     };
-    if (payload.role === 'student' && !editingPortalUser.profilePhotoUrl && !editingPhotoFile) { setNotice('A passport photo is mandatory. Upload and crop the student photo before saving.'); return; }
+    // Profile corrections must remain editable even when a legacy student record has no passport photo. Photo upload is optional during detail corrections.
     if (editingPhotoFile && payload.role === 'student') {
       try {
         const bitmap = await createImageBitmap(editingPhotoFile);
