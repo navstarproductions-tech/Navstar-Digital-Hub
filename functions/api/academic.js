@@ -44,7 +44,7 @@ async function visibleCourseIds(db,user){
     return (r.results||[]).map(x=>x.id);
   }
   if(user.role==='student'){
-    const r=await db.prepare("SELECT DISTINCT e.course_id AS id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE lower(e.email)=lower(?) AND e.status IN ('accepted','completed','graduated') AND u.role='student' AND (u.status='active' OR lower(COALESCE(p.lifecycle_status,p.student_status,u.status)) IN ('completed','graduated','alumni'))").bind(user.email).all();
+    const r=await db.prepare("SELECT DISTINCT e.course_id AS id FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE lower(e.email)=lower(?) AND e.status IN ('accepted','active','completed','graduated') AND u.role='student' AND (u.status='active' OR lower(COALESCE(p.lifecycle_status,p.student_status,u.status)) IN ('completed','graduated','alumni'))").bind(user.email).all();
     return (r.results||[]).map(x=>x.id);
   }
   return [];
