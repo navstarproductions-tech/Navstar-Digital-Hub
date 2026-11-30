@@ -73,7 +73,7 @@ export function StudentRecoveryPage(){
      const data=await post('/api/auth/recovery/complete',{password,confirmPassword:confirm},{Authorization:'Bearer '+token});
      if(!data.recovered)throw new Error(data.error||'Password reset failed.');
      setToken('');setPassword('');setConfirm('');setStatus(data.message||'Password reset successfully.');setStage('complete');
-   }catch(error){setStatus(error instanceof Error?error.message:'Password reset failed.');}
+   }catch(error){const message=error instanceof Error?error.message:'Password reset failed.';setStatus(message);if(new URLSearchParams(window.location.search).has('token')&&/expired|already been used|invalid/i.test(message)){setStage('expired');setToken('');}}
    finally{setLoading(false);}
  };
  const resetToEmail=()=>{setStage('email');setOtp('');setToken('');setPassword('');setConfirm('');setStatus('Enter your registered student email address to begin again.');};
