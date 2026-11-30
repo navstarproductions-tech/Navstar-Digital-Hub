@@ -127,7 +127,7 @@ export async function onRequestPatch({ request, env, params }) {
       enrollmentFields.preferred_intake || null, enrollmentFields.experience || null, enrollmentFields.county || null,
       enrollmentFields.town || null, enrollmentFields.address || null, enrollmentFields.emergency_contact_name || null,
       enrollmentFields.emergency_contact_phone || null, enrollmentFields.emergency_contact_relationship || null,
-      enrollmentFields.support_needs || null, String(previousAccount?.email || nextEmail)
+      enrollmentFields.support_needs || null, nextEmail
     ).run();
   }
   await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(), access.user.id, 'admin_user_profile_updated', 'user', id).run().catch(()=>{});
