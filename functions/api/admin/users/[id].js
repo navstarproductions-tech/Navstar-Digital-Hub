@@ -43,17 +43,28 @@ export async function onRequestPatch({ request, env, params }) {
   if (!current) return error('User account not found.', 404);
 
   const name = safeString(body.name, 120);
+  const email = safeString(body.email, 254).toLowerCase();
   const role = safeString(body.role, 24);
   const nationalId = safeString(body.nationalId, 32);
   const dateOfBirth = safeString(body.dateOfBirth, 10);
   const joinedOn = safeString(body.joinedOn, 10);
   if (name.length < 2 || !roles.includes(role)) return error('Enter a valid name and portal role.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return error('Enter a valid email address.');
+  if (email) {
+    const duplicateEmail = await env.DB.prepare('SELECT id FROM users WHERE lower(email)=lower(?) AND id<>?').bind(email, id).first();
+    if (duplicateEmail) return error('That email address is already used by another account.', 409);
+  }
   if (id === access.user.id && role !== 'admin') return error('You cannot remove your own administrator access.');
   if (nationalId && !/^[A-Za-z0-9/-]{4,32}$/.test(nationalId)) return error('Enter a valid National ID or identity reference.');
   if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return error('Enter a valid date of birth.');
   if (joinedOn && !/^\d{4}-\d{2}-\d{2}$/.test(joinedOn)) return error('Enter a valid date joined.');
 
-  await env.DB.prepare('UPDATE users SET name = ?, role = ? WHERE id = ?').bind(name, role === 'finance' ? 'admissions' : role, id).run();
+  const previousAccount = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(id).first();
+  const nextEmail = email || String(previousAccount?.email || '');
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?').bind(name, nextEmail, role === 'finance' ? 'admissions' : role, id),
+    ...(email && email !== String(previousAccount?.email || '').toLowerCase() ? [env.DB.prepare('UPDATE enrollments SET email=? WHERE lower(email)=lower(?)').bind(email, previousAccount.email)] : []),
+  ]);
   let staffId = currentProfile?.staff_id || '';
   if (!staffId) {
     const prefix = { admin: 'AD', principal: 'PR', finance: 'FN', admissions: 'AM', tutor: 'TU', student: 'ST' }[role] || 'ST';
@@ -83,7 +94,9 @@ export async function onRequestPatch({ request, env, params }) {
     safeString(body.jobTitle, 120) || null, safeString(body.employmentType, 40) || null,
     joinedOn || null, safeString(body.address, 240) || null
   ).run();
-  return json({ updated: true, id });
+  if (safeString(body.phone, 32)) await env.DB.prepare('UPDATE enrollments SET phone=? WHERE lower(email)=lower(?)').bind(safeString(body.phone, 32), nextEmail).run();
+  await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(), access.user.id, 'admin_user_profile_updated', 'user', id).run().catch(()=>{});
+  return json({ updated: true, id, email: nextEmail });
 }
 
 
