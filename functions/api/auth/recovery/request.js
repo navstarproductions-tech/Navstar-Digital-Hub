@@ -74,6 +74,24 @@ export async function onRequestPost({ request, env }) {
   if (channel === 'email' && (!env.RESEND_API_KEY || !env.MAIL_FROM)) return error('Email recovery is temporarily unavailable. Contact Navstar support.', 503);
   if (channel === 'sms' && (!env.TEXTSMS_API_KEY || !env.TEXTSMS_PARTNER_ID)) return error('SMS recovery is temporarily unavailable. Contact Navstar support.', 503);
 
+  const activeCode = await env.DB.prepare(`
+    SELECT id,delivery_channel,expires_at
+    FROM student_recovery_codes
+    WHERE user_id=? AND used_at IS NULL AND verified_at IS NULL
+      AND reset_token_hash IS NULL AND julianday(expires_at)>julianday('now')
+    ORDER BY created_at DESC LIMIT 1
+  `).bind(account.id).first();
+  if (activeCode) {
+    const activeChannel = activeCode.delivery_channel === 'sms' ? 'sms' : 'email';
+    const remainingSeconds = Math.max(1,Math.ceil((new Date(activeCode.expires_at).getTime()-Date.now())/1000));
+    return json({
+      sent:true, reused:true, channel:activeChannel,
+      destination:activeChannel === 'sms' ? maskPhone(account.phone) : maskEmail(account.email),
+      expiresInSeconds:remainingSeconds,
+      message:`A verification code has already been sent to your registered ${activeChannel === 'sms' ? 'phone number' : 'email address'}. Use that same code. You can request another only after this code expires.`
+    });
+  }
+
   const recent = await env.DB.prepare("SELECT COUNT(*) AS count FROM student_recovery_codes WHERE email=? AND delivery_channel=? AND julianday(created_at)>julianday('now','-1 hour')").bind(email,channel).first();
   if (Number(recent?.count || 0) >= 3) return error('Too many recovery requests. Please wait before requesting another code.', 429);
 
