@@ -92,14 +92,27 @@ export async function onRequestPost(context) {
     .bind(email, phone, await digest(verificationToken), new Date().toISOString()).first();
   if (!verification) return error('Your contact verification has expired or has already been used. Request a new code and verify again.', 403);
 
-  const identityNumber = safeString(body.identityNumber, 80);
+  const identityNumber = safeString(body.identityNumber, 80).replace(/\s+/g, '');
   const rules = await enrollmentRules(env.DB);
-  const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityNumber, email });
-  if (studentRecord.sameCourse) return error('This student is already registered for the selected course. Please choose another course or contact Admissions.', 409);
-  const maximumCourses = Number(rules.maximumCourses);
-  if (Number.isInteger(maximumCourses) && maximumCourses > 0 && studentRecord.courseCount >= maximumCourses) {
-    return error(`The student has reached the maximum of ${maximumCourses} course(s) allowed by Navstar. Please contact Admissions for assistance.`, 409);
+  const digitRules = { 'national-id': Number(rules.nationalIdDigits || 8), 'maisha-card': Number(rules.maishaCardDigits || 10), 'birth-certificate': Number(rules.birthCertificateDigits || 10) };
+  if (['national-id','maisha-card','birth-certificate'].includes(identityType)) {
+    const requiredDigits = digitRules[identityType];
+    if (!Number.isInteger(requiredDigits) || requiredDigits < 1 || requiredDigits > 30 || identityNumber.length !== requiredDigits || !/^\d+$/.test(identityNumber)) return error(`Your ${identityType.replace(/-/g,' ')} number must contain exactly ${requiredDigits} digits.`);
+  } else if (identityType === 'passport') {
+    const passportLength = Number(rules.passportLength || 9);
+    if (!/^[A-Za-z0-9]+$/.test(identityNumber) || (rules.passportDigits === true && (!Number.isInteger(passportLength) || passportLength < 1 || passportLength > 30 || identityNumber.length !== passportLength))) return error('Enter a valid passport number using letters and numbers only.');
   }
+  const configuredPhoneDigits = Number(rules.phoneDigits || 10);
+  const rawPhoneDigits = String(body.phone || '').replace(/\D/g, '');
+  if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits, configuredPhoneDigits + 3, configuredPhoneDigits + 4].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
+  const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityNumber, email });
+  if (studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
+  if (rules.blockSuspendedEnrollments !== false) {
+    const suspended = await env.DB.prepare(`SELECT 1 AS found FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE ((e.identity_number=? OR p.national_id=?) OR lower(e.email)=lower(?)) AND lower(e.status)='suspended' LIMIT 1`).bind(identityNumber, identityNumber, email).first();
+    if (suspended) return error('Your existing course is suspended. Resolve the suspension before applying for another course.', 409);
+  }
+  const maximumCourses = Number(rules.maximumCourses || 2);
+  if (Number.isInteger(maximumCourses) && maximumCourses > 0 && studentRecord.courseCount >= maximumCourses) return error(`The student has reached the maximum of ${maximumCourses} active course(s) allowed by Navstar. Please log in to your existing account or contact Admissions.`, 409);
 
   const admissionFeeRow = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM course_fee_items WHERE course_id=? AND lower(item_name)='admission fee' AND active=1 AND due_stage='enrollment' AND required=1").bind(course.id).first();
   const amountDueNow = Number(admissionFeeRow?.total || 0);
