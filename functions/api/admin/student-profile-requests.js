@@ -46,12 +46,25 @@ export async function onRequestPatch({ request, env }) {
   try { changes = JSON.parse(row.changes_json || '{}'); } catch { return error('The stored change request is invalid. Contact technical support.', 500); }
   const statements = [];
   if (action === 'approve') {
+    const email = Object.prototype.hasOwnProperty.call(changes, 'email') ? safeString(changes.email, 254).toLowerCase() : '';
+    const currentAccount = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(row.user_id).first();
+    if (email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return error('The requested email address is invalid.');
+      const duplicate = await env.DB.prepare('SELECT id FROM users WHERE lower(email)=lower(?) AND id<>?').bind(email, row.user_id).first();
+      if (duplicate) return error('The requested email address is already used by another account.', 409);
+      statements.push(env.DB.prepare('UPDATE users SET email=? WHERE id=?').bind(email, row.user_id));
+      if (currentAccount?.email) statements.push(env.DB.prepare('UPDATE enrollments SET email=? WHERE lower(email)=lower(?)').bind(email, currentAccount.email));
+    }
     const name = Object.prototype.hasOwnProperty.call(changes, 'name') ? safeString(changes.name, 120) : '';
     if (Object.prototype.hasOwnProperty.call(changes, 'name') && name.length < 2) return error('The requested student name is invalid.');
     if (name) statements.push(env.DB.prepare('UPDATE users SET name=? WHERE id=?').bind(name, row.user_id));
     for (const [column, value] of Object.entries(changes)) {
       if (!profileFields.has(column)) continue;
       statements.push(env.DB.prepare(`UPDATE user_profiles SET ${column}=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`).bind(value === '' ? null : value, row.user_id));
+      if (column === 'phone' && value) {
+        const targetEmail = email || currentAccount?.email;
+        if (targetEmail) statements.push(env.DB.prepare('UPDATE enrollments SET phone=? WHERE lower(email)=lower(?)').bind(value, targetEmail));
+      }
     }
   }
   statements.push(env.DB.prepare('UPDATE student_profile_change_requests SET status=?,review_note=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status=\'pending\'')
