@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env }) {
     const delivery = await sendCustomerNotice(env, {
       email: account.email,
       subject: 'Reset your Navstar student account password',
-      message: 'A password reset was requested for your Navstar Digital Hub student account. Open the secure link below to choose a new password. No OTP is required. This link expires in exactly 10 minutes and can only be used once.\\n\\n' + resetUrl + '\\n\\nIf you did not request this change, ignore this email.'
+      message: 'A password reset was requested for your Navstar Digital Hub student account. Open the secure link below to choose a new password. No OTP is required. This link expires in exactly 10 minutes and can only be used once.' + String.fromCharCode(10,10) + resetUrl + String.fromCharCode(10,10) + 'If you did not request this change, ignore this email.'
     });
     if (!delivery.some(result => result.status === 'fulfilled' && result.value?.ok !== false)) {
       await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE user_id=? AND recovery_identifier=? AND delivery_channel='email_link' AND used_at IS NULL").bind(account.id,email).run();
