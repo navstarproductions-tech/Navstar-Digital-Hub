@@ -99,9 +99,9 @@ export async function onRequestGet({request,env}){
     return json({gradingPolicy:g,configured:valid});
   }
   if(!['student',...staffRoles].includes(user.role))return error('This account cannot access academic records.',403);
-  // Expired papers automatically leave active exam lists; historical marks and attempts are preserved.
-  await env.DB.prepare("UPDATE course_assessments SET status='draft' WHERE status IN ('published','active') AND archived_at IS NULL AND due_at IS NOT NULL AND julianday(due_at)<=julianday('now')").run();
-  await env.DB.prepare("UPDATE course_assessments SET status='published' WHERE lower(status)='active' AND archived_at IS NULL AND (due_at IS NULL OR julianday(due_at)>julianday('now'))").run();
+  // Do not rewrite assessment publication status during a read request.
+  // Closed papers remain published records and are displayed as closed; the runner
+  // independently blocks attempts after the scheduled finish time.
   const ids=await visibleCourseIds(env.DB,user);
   if(!ids.length){
     const certificates=user.role==='student'?(await env.DB.prepare('SELECT c.*,co.title AS course_title FROM student_certificates c JOIN courses co ON co.id=c.course_id WHERE c.user_id=? ORDER BY c.issued_at DESC').bind(user.id).all()).results||[]:[];
