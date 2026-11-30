@@ -29,7 +29,7 @@ export function ExamManagementWorkspace({courses,exams,onRefresh}:Props){
  const [candidates,setCandidates]=useState<any[]>([]),[runtime,setRuntime]=useState<any[]>([]);
  const [form,setForm]=useState<any>({courseId:'',moduleId:'',type:'exam',marksCategory:'Final',categoryOutOf:'0',duration:'60',total:'100',pass:'50',attempts:'1',description:'',instructions:'',date:nextWeekdayDate(),time:'09:00',requireFees:false,requireAssignment:false,allowReview:true,requireApproval:true,shuffle:false,shuffleOptions:true,selectionMode:'marks',questionCount:'10',disableCopy:false,strict:true});
  const [auto,setAuto]=useState({startDate:'',endDate:'',papersPerDay:'10',morning:'09:20',evening:'15:50',courseId:'all'});
- const visibleExams=exams.filter(e=>!e.archived_at);
+ const visibleExams=exams.filter(e=>!e.archived_at&&['exam','final','final_exam','final examination'].includes(String(e.assessment_type||'').trim().toLowerCase()));
  const selected=visibleExams.find(e=>e.id===selectedId)||null;
  const formCourse=courses.find(c=>c.id===form.courseId);
  const formModule=modules.find(m=>m.id===form.moduleId);
