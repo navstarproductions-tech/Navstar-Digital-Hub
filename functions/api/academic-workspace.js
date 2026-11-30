@@ -107,7 +107,7 @@ export async function onRequestGet({request,env}){
   if(!staff.includes(user.role))return error('Not authorised.',403);
   const courseId=clean(url.searchParams.get('courseId'),80);
   if(!await canCourse(env.DB,user,courseId))return error('Course access denied.',403);
-  const rows=await env.DB.prepare("SELECT u.id,u.name,u.email,e.admission_number,e.preferred_intake FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) WHERE e.course_id=? AND e.status='accepted' AND u.role='student' ORDER BY u.name").bind(courseId).all();
+  const rows=await env.DB.prepare("SELECT u.id,u.name,u.email,e.admission_number,e.preferred_intake,CASE WHEN gr.status='graduated' OR e.status='graduated' THEN 'Graduated' WHEN gr.status='completed' OR e.status='completed' THEN 'Completed' ELSE 'Active' END AS academic_status FROM users u JOIN enrollments e ON lower(e.email)=lower(u.email) LEFT JOIN student_graduation_records gr ON gr.user_id=u.id AND gr.course_id=e.course_id WHERE e.course_id=? AND e.status IN ('accepted','active','completed','graduated') AND u.status='active' AND u.role='student' ORDER BY u.name").bind(courseId).all();
   return json({students:rows.results||[]});
  }
  return error('Unknown academic workspace view.',400);
