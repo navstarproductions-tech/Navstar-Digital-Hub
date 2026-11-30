@@ -157,31 +157,37 @@ async function handleQuestionPost({request,env}){
   if(aiSettings.aiEnabled===false||aiSettings.aiExamQuestionGeneration===false)return error('AI exam question generation is currently disabled in Admin Settings → Navstar AI.',403);
   if(!env.AI||typeof env.AI.run!=='function')return error('Cloudflare Workers AI is not connected to this deployment. Check the Production AI binding.',503);
   const model='@cf/meta/llama-3.1-8b-instruct-fast';
-  const prompt='Create exactly '+count+' original '+level+' assessment questions for the module "'+module.title+'" in the course "'+module.course_title+'". Exam title: "'+assessment.title+'". '+(topic?'Focus specifically on this topic: '+topic+'.':'Cover the full module syllabus and its key learning outcomes.')+' Question type: '+questionType+'. Each question must carry exactly '+pointsPerQuestion+' marks. Return ONLY compact valid JSON with a "questions" array. Each item must contain questionText, questionType (single_choice, multiple_choice, true_false, short_answer, essay), options (four concise strings for choice questions; [] otherwise), correctAnswer (exact option text or an array for multiple choice; null for written answers), points exactly `+pointsPerQuestion+`, and a brief explanation. Include exactly `+count+` questions. No markdown or commentary.';
-  let generated;
-  try{
-   const result=await env.AI.run(model,{
-    messages:[
-     {role:'system',content:'You are an expert Kenyan educational assessment author. Produce valid JSON only. Questions must be clear, age-appropriate, academically sound, original and aligned to the stated topic and level. Do not invent a curriculum code.'},
-     {role:'user',content:prompt}
-    ],
-    max_tokens:Math.min(3072,Math.max(700,count*140)),
-    temperature:0.2,
-    response_format:{type:'json_object'}
-   });
-   let content=result?.choices?.[0]?.message?.content??result?.response??result?.output_text??'';
-   if(Array.isArray(content))content=content.map(part=>typeof part?.text==='string'?part.text:'').filter(Boolean).join('\\n');
-   content=String(content||'').trim().replace(/^`{3}(?:json)?/i,'').replace(/`{3}$/,'').trim();
-   const first=content.indexOf('{'),last=content.lastIndexOf('}');
-   if(first<0||last<=first)throw new Error('The AI model did not return a valid JSON question set.');
-   const parsed=JSON.parse(content.slice(first,last+1));
-   generated=Array.isArray(parsed)?parsed:parsed.questions;
-  }catch(e){
-   console.error('Cloudflare AI exam question generation failed',e?.name||'Error',safeString(e?.message,240));
-   return error(safeString(e?.message,300)||'Cloudflare AI could not generate questions. Please try again.',502);
+  const generated=[];
+  // Generate in smaller complete sets and retry any short response. This avoids
+  // silently failing when the model truncates a large JSON response.
+  for(let batch=0;batch<3&&generated.length<count;batch++){
+   const needed=count-generated.length;
+   const prompt='Create exactly '+needed+' original '+level+' assessment questions for module "'+module.title+'" in course "'+module.course_title+'". Exam: "'+assessment.title+'". '+(topic?'Focus: '+topic+'.':'Cover the module syllabus and key learning outcomes.')+' Type: '+questionType+'. Each is exactly '+pointsPerQuestion+' marks. Return ONLY valid JSON object {"questions":[...]}. Each item: questionText, questionType (single_choice, multiple_choice, true_false, short_answer, essay), options (four strings for objective questions, [] otherwise), correctAnswer (exact option text or array for multiple choice; null for written), points '+pointsPerQuestion+', explanation. Return exactly '+needed+' items; do not omit or number outside JSON.';
+   try{
+    const result=await env.AI.run(model,{
+     messages:[
+      {role:'system',content:'You are an expert Kenyan educational assessment author. Return complete valid JSON only. Questions must be clear, age-appropriate, academically sound, original and aligned to the topic and level. Do not invent curriculum codes. Never stop midway through JSON.'},
+      {role:'user',content:prompt}
+     ],
+     max_tokens:8192,
+     temperature:0.1,
+     response_format:{type:'json_object'}
+    });
+    let content=result?.choices?.[0]?.message?.content??result?.response??result?.output_text??'';
+    if(Array.isArray(content))content=content.map(part=>typeof part?.text==='string'?part.text:'').filter(Boolean).join('\\n');
+    content=String(content||'').trim().replace(/^\x60{3}(?:json)?/i,'').replace(/\x60{3}$/,'').trim();
+    const first=content.indexOf('{'),last=content.lastIndexOf('}');
+    if(first<0||last<=first)throw new Error('The AI model did not return a complete valid JSON question set.');
+    const parsed=JSON.parse(content.slice(first,last+1));
+    const batchQuestions=Array.isArray(parsed)?parsed:parsed.questions;
+    if(Array.isArray(batchQuestions))generated.push(...batchQuestions.slice(0,needed));
+   }catch(e){
+    console.error('Cloudflare AI exam question batch failed',batch+1,e?.name||'Error',safeString(e?.message,240));
+    if(batch===2)return error('AI could generate only '+generated.length+' of '+count+' requested questions after retries. No new questions were saved. Please retry with a smaller set or a more focused topic.',502);
+   }
   }
   if(!Array.isArray(generated)||!generated.length)return error('Cloudflare AI returned no questions. Try adjusting the topic or question count.',502);
-  if(generated.length<count)return error('AI returned fewer questions than requested. Please try again.');
+  if(generated.length<count)return error('AI returned '+generated.length+' of '+count+' requested questions after three attempts. No new questions were saved. Try a smaller set or a more focused topic.',502);
   const normalized=generated.slice(0,count).map(q=>({...q,points:pointsPerQuestion}));
   const totalMarks=normalized.reduce((n,q)=>n+Number(q.points||0),0);
   if(totalMarks>paperMaximum)return error('Generated questions exceed the paper maximum.');
