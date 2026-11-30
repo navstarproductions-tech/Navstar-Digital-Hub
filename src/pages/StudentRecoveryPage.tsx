@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 
 type Stage='email'|'channel'|'otp'|'password'|'complete'|'expired';
 type Channel='email'|'sms';
-type RecoveryResponse={error?:string;valid?:boolean;email?:string;phone?:string;available?:{email:boolean;sms:boolean};sent?:boolean;reused?:boolean;destination?:string;expiresInSeconds?:number;message?:string;resetToken?:string;verified?:boolean;recovered?:boolean};
+type RecoveryResponse={error?:string;valid?:boolean;email?:string;phone?:string;available?:{email:boolean;sms:boolean};channel?:Channel;sent?:boolean;reused?:boolean;destination?:string;expiresInSeconds?:number;message?:string;resetToken?:string;verified?:boolean;recovered?:boolean};
 export function StudentRecoveryPage(){
  const navigate=useNavigate();
  const [stage,setStage]=useState<Stage>('email');
