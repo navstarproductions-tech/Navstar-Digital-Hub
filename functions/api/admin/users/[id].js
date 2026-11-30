@@ -78,10 +78,10 @@ export async function onRequestPatch({ request, env, params }) {
   await env.DB.prepare(`
     INSERT INTO user_profiles (user_id, staff_id, portal_role, national_id, phone, date_of_birth, gender, citizenship, country,
       county, sub_county, constituency, ward, location, sub_location, department, job_title, employment_type, joined_on, address)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET portal_role=excluded.portal_role, national_id=excluded.national_id, phone=excluded.phone,
       date_of_birth=excluded.date_of_birth, gender=excluded.gender, citizenship=excluded.citizenship, country=excluded.country,
-      county=excluded.county, sub_county=excluded.sub_county, constituency=excluded.constituency, ward=excluded.ward,
+      province=excluded.province, county=excluded.county, sub_county=excluded.sub_county, constituency=excluded.constituency, ward=excluded.ward,
       location=excluded.location, sub_location=excluded.sub_location, department=excluded.department, job_title=excluded.job_title,
       employment_type=excluded.employment_type, joined_on=excluded.joined_on, address=excluded.address, updated_at=CURRENT_TIMESTAMP
   `).bind(
