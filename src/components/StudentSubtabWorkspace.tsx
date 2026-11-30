@@ -8,7 +8,7 @@ import { parseCsv } from '@/lib/navstar-data-tools';
 
 type StudentAccount = {
   id: string; name: string; email: string; role: string; status: string;
-  staffId?: string; profilePhotoUrl?: string | null; phone?: string; dateOfBirth?: string; county?: string; subCounty?: string; ward?: string; location?: string; subLocation?: string;
+  staffId?: string; profilePhotoUrl?: string | null; phone?: string; division?: string; dateOfBirth?: string; county?: string; subCounty?: string; ward?: string; location?: string; subLocation?: string;
 };
 type ApplicationRow = Record<string, unknown>;
 type ProfileChangeRequest = { id: string; userId: string; studentName: string; email: string; studentId?: string; changes: Record<string, unknown>; status: string; reviewNote?: string; createdAt: string; reviewedAt?: string | null };
