@@ -33,7 +33,7 @@ export function StudentExamRunner({exams,attempts=[]}:{exams:Exam[];attempts?:an
    const paper=await preflight.json();if(!preflight.ok)throw new Error(paper.error||'Question paper unavailable.');
    if(Number(paper.questionCount||0)<1)throw new Error('This examination has no questions yet. Contact your tutor or administrator.');
    const sr=await fetch('/api/exam-questions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start_runtime',assessmentId:selected.id})});
-   const sj=await sr.json();if(!sr.ok)throw new Error(sj.error||'Examination could not be started.');
+   const sj=await sr.json();if(!sr.ok)throw new Error([sj.error||'Examination could not be started.',sj.code?'Code: '+sj.code:'',sj.reference?'Reference: '+sj.reference:''].filter(Boolean).join(' · '));
    if(sj.waiting){if(document.fullscreenElement)await document.exitFullscreen().catch(()=>undefined);cameraStreamRef.current?.getTracks().forEach(t=>t.stop());cameraStreamRef.current=null;setCameraReady(false);setLocationReady(false);locationRef.current=null;setEntryRequested(current=>({...current,[selected.id]:true}));setMessage(sj.message||'Entry request received. This examination is now waiting for tutor/administrator approval. Select “Check approval & enter” after approval is granted.');return;}
    setEntryRequested(current=>({...current,[selected.id]:false}));
    const qr=await fetch('/api/exam-questions?assessmentId='+encodeURIComponent(selected.id)+'&attemptId='+encodeURIComponent(sj.attemptId),{credentials:'same-origin',cache:'no-store'});
