@@ -41,6 +41,31 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
+  if (body.action === 'send_link') {
+    if (!account) return error('The student account could not be validated. Start again with your registered email address.', 404);
+    if (!env.RESEND_API_KEY || !env.MAIL_FROM) return error('Email password-reset links are temporarily unavailable. Contact Navstar support.', 503);
+    const recentLinks = await env.DB.prepare("SELECT COUNT(*) AS count FROM student_recovery_codes WHERE email=? AND delivery_channel='email_link' AND julianday(created_at)>julianday('now','-1 hour')").bind(email).first();
+    if (Number(recentLinks?.count || 0) >= 3) return error('Too many password-reset link requests. Please wait before requesting another link.', 429);
+    const resetToken = makeToken();
+    const tokenHash = await digest(resetToken);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const verifiedAt = new Date().toISOString();
+    await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE user_id=? AND used_at IS NULL").bind(account.id).run();
+    await env.DB.prepare("INSERT INTO student_recovery_codes (id,user_id,email,otp_hash,expires_at,recovery_identifier,delivery_channel,verified_at,reset_token_hash) VALUES (?,?,?,?,?,?,?,?,?)")
+      .bind(uuid(),account.id,email,tokenHash,expiresAt,email,'email_link',verifiedAt,tokenHash).run();
+    const resetUrl = new URL('/student-recovery?token=' + encodeURIComponent(resetToken), request.url).toString();
+    const delivery = await sendCustomerNotice(env, {
+      email: account.email,
+      subject: 'Reset your Navstar student account password',
+      message: 'A password reset was requested for your Navstar Digital Hub student account. Open the secure link below to choose a new password. No OTP is required. This link expires in exactly 10 minutes and can only be used once.\\n\\n' + resetUrl + '\\n\\nIf you did not request this change, ignore this email.'
+    });
+    if (!delivery.some(result => result.status === 'fulfilled' && result.value?.ok !== false)) {
+      await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE user_id=? AND recovery_identifier=? AND delivery_channel='email_link' AND used_at IS NULL").bind(account.id,email).run();
+      return error('The password-reset email could not be delivered. Please try again later.', 502);
+    }
+    return json({ sent:true, channel:'email_link', destination:maskEmail(account.email), expiresInSeconds:600, message:'A secure password-reset link has been sent to your registered email address. It expires in 10 minutes.' });
+  }
+
   const channel = body.channel === 'sms' ? 'sms' : body.channel === 'email' ? 'email' : '';
   if (!channel) return error('Choose email or SMS to receive your verification code.');
   if (!account) return error('The student account could not be validated. Start again with your registered email address.', 404);
