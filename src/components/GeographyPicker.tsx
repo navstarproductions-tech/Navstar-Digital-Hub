@@ -89,7 +89,7 @@ export function GeographyPicker({ county, subCounty, ward = '', division = '', l
   const selectClass = 'h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600';
   const update = (patch: Partial<GeoValues>) => onChange({ county, subCounty, ward, division, location, subLocation, ...patch });
   const manualInput = (field: 'county'|'subCounty'|'ward'|'division'|'location'|'subLocation', value: string, placeholder: string) => (
-    <input aria-label={'Enter ' + field} className={selectClass} placeholder={placeholder} value={value === manualOption ? '' : value} onChange={event => update({ [field]: event.target.value })}/>
+    <input required={requireAll} aria-label={'Enter ' + field} className={selectClass} placeholder={placeholder} value={value === manualOption ? '' : value} onChange={event => update({ [field]: event.target.value })}/>
   );
 
   return <div className="grid gap-3 sm:grid-cols-2">
