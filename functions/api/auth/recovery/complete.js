@@ -38,6 +38,8 @@ export async function onRequestPost({ request, env }) {
   if (policyError) return error(policyError);
   if (password !== confirmPassword) return error('The passwords do not match.');
 
+  const claim = await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE id=? AND used_at IS NULL AND ((delivery_channel='email_link' AND julianday(expires_at)>julianday('now')) OR (delivery_channel!='email_link' AND julianday(verified_at)>julianday('now','-15 minutes')))").bind(record.id).run();
+  if (Number(claim?.meta?.changes ?? 0) < 1) return error('This password reset link has expired or has already been used. Please request a new link.', 403);
   const hashed = await hashPassword(password);
   const update = await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,must_change_password=0 WHERE id=? AND lower(email)=? AND status=\'active\'')
     .bind(hashed.hash,hashed.salt,record.user_id,record.email).run();
