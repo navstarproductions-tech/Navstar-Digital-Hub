@@ -27,12 +27,12 @@ export async function onRequestPost({ request, env }) {
     JOIN users u ON u.id=r.user_id
     LEFT JOIN user_profiles p ON p.user_id=u.id
     WHERE r.reset_token_hash=? AND r.verified_at IS NOT NULL AND r.used_at IS NULL
-      AND ((r.delivery_channel='email_link' AND datetime(r.expires_at)>datetime('now'))
+      AND ((r.delivery_channel='email_link' AND julianday(r.expires_at)>julianday('now'))
         OR (r.delivery_channel!='email_link' AND datetime(r.verified_at)>datetime('now','-15 minutes')))
       AND lower(u.email)=r.email AND u.status='active'
     ORDER BY r.created_at DESC LIMIT 1
   `).bind(await digest(resetToken)).first();
-  if (!record) return error('This password reset link has expired or is invalid. Please request a new link.', 403);
+  if (!record) return error(body.action === 'validate' || body.resetToken ? 'This password reset link has expired. Please request a new link.' : 'Your OTP recovery session has expired. Request a new verification code.', 403);
   if (body.action === 'validate') return json({ valid:true, expiresAt:record.expires_at, message:'Secure reset link validated. Choose a new password.' });
   const policyError = record.role === 'admin' ? strongAdminPasswordError(password) : passwordPolicyError(password);
   if (policyError) return error(policyError);
@@ -43,7 +43,6 @@ export async function onRequestPost({ request, env }) {
     .bind(hashed.hash,hashed.salt,record.user_id,record.email).run();
   if (Number(update?.meta?.changes ?? 0) < 1) return error('This account is no longer active. Contact Navstar support.', 409);
 
-  await env.DB.prepare("UPDATE student_recovery_codes SET used_at=datetime('now'),reset_token_hash=NULL WHERE id=?").bind(record.id).run();
   await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(record.user_id).run();
   try {
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
