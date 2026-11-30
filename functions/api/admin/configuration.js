@@ -97,6 +97,15 @@ export async function onRequestPut({ request, env }) {
       if (!portals.length || !valid(starts) || !valid(ends) || ends <= starts) return error('Select at least one portal and enter a valid maintenance start and expected return time in EAT. The return time must be later than the start.');
     }
   }
+  if (body.section === 'enrollment-settings') {
+    const maximumCourses = Number(values.maximumCourses ?? 2);
+    const autoAdmissionDelayHours = Number(values.autoAdmissionDelayHours ?? 24);
+    const autoAdmissionMinimumConfirmedPayment = Number(values.autoAdmissionMinimumConfirmedPayment ?? 150);
+    if (!Number.isInteger(maximumCourses) || maximumCourses < 1 || maximumCourses > 20) return error('Maximum courses must be between 1 and 20.');
+    if (!Number.isInteger(autoAdmissionDelayHours) || autoAdmissionDelayHours < 1 || autoAdmissionDelayHours > 168) return error('Automatic admission delay must be between 1 and 168 hours.');
+    if (!Number.isSafeInteger(autoAdmissionMinimumConfirmedPayment) || autoAdmissionMinimumConfirmedPayment < 150 || autoAdmissionMinimumConfirmedPayment > 1000000) return error('Automatic admission requires a minimum confirmed payment of at least KSh 150.');
+    values = {...values, maximumCourses, autoAdmissionDelayHours, autoAdmissionMinimumConfirmedPayment};
+  }
   if (body.section === 'enrollment-settings' && typeof values.installmentPlans === 'string' && values.installmentPlans.trim()) {
     const lines = values.installmentPlans.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const totals = new Map();
