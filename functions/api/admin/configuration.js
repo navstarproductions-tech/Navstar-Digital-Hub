@@ -104,7 +104,15 @@ export async function onRequestPut({ request, env }) {
     if (!Number.isInteger(maximumCourses) || maximumCourses < 1 || maximumCourses > 20) return error('Maximum courses must be between 1 and 20.');
     if (!Number.isInteger(autoAdmissionDelayHours) || autoAdmissionDelayHours < 1 || autoAdmissionDelayHours > 168) return error('Automatic admission delay must be between 1 and 168 hours.');
     if (!Number.isSafeInteger(autoAdmissionMinimumConfirmedPayment) || autoAdmissionMinimumConfirmedPayment < 150 || autoAdmissionMinimumConfirmedPayment > 1000000) return error('Automatic admission requires a minimum confirmed payment of at least KSh 150.');
-    values = {...values, maximumCourses, autoAdmissionDelayHours, autoAdmissionMinimumConfirmedPayment};
+    const nationalIdDigits = Number(values.nationalIdDigits ?? 8);
+    const maishaCardDigits = Number(values.maishaCardDigits ?? 10);
+    const birthCertificateDigits = Number(values.birthCertificateDigits ?? 10);
+    const phoneDigits = Number(values.phoneDigits ?? 10);
+    const passportLength = Number(values.passportLength ?? 9);
+    if (![nationalIdDigits, maishaCardDigits, birthCertificateDigits].every(value => Number.isInteger(value) && value >= 1 && value <= 30)) return error('Identity-document digit limits must be between 1 and 30.');
+    if (!Number.isInteger(phoneDigits) || phoneDigits < 9 || phoneDigits > 15) return error('Phone number digit limit must be between 9 and 15.');
+    if (!Number.isInteger(passportLength) || passportLength < 1 || passportLength > 30) return error('Passport length must be between 1 and 30 characters.');
+    values = {...values, maximumCourses, autoAdmissionDelayHours, autoAdmissionMinimumConfirmedPayment, nationalIdDigits, maishaCardDigits, birthCertificateDigits, phoneDigits, passportLength};
   }
   if (body.section === 'enrollment-settings' && typeof values.installmentPlans === 'string' && values.installmentPlans.trim()) {
     const lines = values.installmentPlans.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
