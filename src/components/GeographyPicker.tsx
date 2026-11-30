@@ -18,17 +18,23 @@ function parseRecords(value: unknown): GeoRecord[] {
   if (!value || typeof value !== 'object') return [];
   const root = value as Record<string, unknown>;
   const data = (root.data && typeof root.data === 'object' ? root.data : root) as Record<string, unknown>;
-  const direct = ['county', 'subcounty', 'ward'].flatMap(key => Array.isArray(data[key]) ? data[key] as GeoRecord[] : []);
-  if (direct.length) return direct;
   const result: GeoRecord[] = [];
+  const seen = new Set<string>();
   const visit = (node: unknown) => {
     if (Array.isArray(node)) { node.forEach(visit); return; }
     if (!node || typeof node !== 'object') return;
-    const record = node as GeoRecord;
-    if (record.id && (record.level || record.level_name || record.name || record.name_en)) result.push(record);
-    if (record.children) visit(record.children);
     const obj = node as Record<string, unknown>;
-    for (const key of ['divisions','records','items','administrative_units','counties','subcounties','sub_counties','wards','county','subcounty','ward']) if (obj[key]) visit(obj[key]);
+    const record = node as GeoRecord;
+    if (typeof record.id === 'string' && (record.level !== undefined || record.level_name || record.name || record.name_en)) {
+      if (!seen.has(record.id)) { seen.add(record.id); result.push(record); }
+    }
+    // The directory publishes flat county/subcounty/ward arrays in data.* and
+    // also nested children in county records. Walk all nested objects so both
+    // API shapes are supported rather than silently returning empty dropdowns.
+    for (const [key, child] of Object.entries(obj)) {
+      if (key === 'parent' || key === 'ancestors' || key === 'source' || key === 'geo' || key === 'metadata') continue;
+      if (Array.isArray(child) || (child && typeof child === 'object')) visit(child);
+    }
   };
   visit(data);
   return result;
