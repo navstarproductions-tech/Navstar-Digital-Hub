@@ -172,12 +172,16 @@ export function LoginPage() {
                     <p className="mt-4 max-w-sm text-sm leading-6 text-blue-100">Secure access to your administrator workspace.</p>
                   </div>
                 ) : (
-                  <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-5 text-center">
-                    <div className="mb-5 flex h-36 w-36 items-center justify-center overflow-hidden rounded-full border-4 border-amber-300 bg-slate-900 p-1 shadow-[0_0_42px_rgba(251,191,36,.24)]">
+                  <div className="relative z-10 flex flex-1 items-center justify-center gap-4 py-5 text-left sm:gap-5">
+                    <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-amber-300 bg-slate-900 p-1 shadow-[0_0_42px_rgba(251,191,36,.24)] sm:h-36 sm:w-36">
                       {staffPreview.profilePicture ? <img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/> : <span className="text-4xl font-black text-amber-200">{staffPreview.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}
                     </div>
-                    <p className="text-2xl font-black text-white sm:text-3xl">{staffPreview.name}</p>
-                    <p className="mt-2 text-sm font-bold uppercase tracking-[.2em] text-amber-200">{staffPreview.jobTitle || roleLabel+" account"}</p><p className="mt-2 text-xs font-semibold uppercase tracking-wider text-cyan-100">{roleLabel} · {staffPreview.department || 'Department not recorded'}</p><p className="mt-1 text-xs text-blue-100">{staffPreview.emailMasked || 'Secure email not registered'}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-xl font-black text-white sm:text-2xl">{staffPreview.name}</p>
+                      <p className="mt-2 text-xs font-bold uppercase tracking-[.16em] text-amber-200">{staffPreview.jobTitle || roleLabel+" account"}</p>
+                      <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-cyan-100">{roleLabel} · {staffPreview.department || 'Department not recorded'}</p>
+                      <div className="mt-3 border-t border-cyan-200/25 pt-2"><p className="text-[10px] font-black uppercase tracking-wider text-cyan-200">Secured email</p><p className="mt-1 break-all text-xs text-blue-100">{staffPreview.emailMasked || 'Not registered'}</p></div>
+                    </div>
                   </div>
                 )}
               </aside>
@@ -197,7 +201,6 @@ export function LoginPage() {
                   </form>
                 ) : (
                   <form onSubmit={verifyStaff} className="space-y-4">
-                    <div className="rounded-xl border border-green-300/30 bg-green-950/25 p-3 text-sm text-green-100"><p className="font-bold">Staff profile retrieved securely</p><p className="mt-1 text-xs">{staffPreview.name} · {roleLabel} · {staffPreview.department || 'Department not recorded'}</p><p className="mt-1 text-xs">Secured email: {staffPreview.emailMasked || 'Not registered'}</p></div>
                     <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-blue-100">National ID Number</Label><div className="relative overflow-hidden rounded-xl"><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>{setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12));setScanState('idle');setStatus('');}} placeholder="Enter your registered National ID" required className="h-12 rounded-xl border-blue-300/50 bg-white text-base font-semibold text-blue-950 placeholder:text-slate-400"/>{scanState==='scanning'&&<><style>{'@keyframes navstar-green-scan{0%{transform:translateX(110%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(-110%);opacity:0}}'}</style><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-transparent via-green-300/65 to-transparent blur-[2px]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/3 border-l-2 border-green-300/90 bg-green-400/10 shadow-[0_0_22px_rgba(34,197,94,.9)]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/></>}</div>{scanState==='scanning'&&<p className="text-xs font-semibold text-green-300">Green scan active · validating against your secured staff record…</p>}</div>
                     <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Scanning & verifying…':'Log in'}</Button>
                     <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
