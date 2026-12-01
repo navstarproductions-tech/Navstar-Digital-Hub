@@ -4,7 +4,8 @@ import { FeaturedCourses } from '@/components/home/FeaturedCourses';
 import { Gallery } from '@/components/home/Gallery';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, Code2, Cpu, GraduationCap, Lightbulb, MonitorCog, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Code2, Cpu, GraduationCap, Lightbulb, MonitorCog, ShieldCheck, Sparkles, Zap, ChevronDown, Phone, Mail } from 'lucide-react';
+import { useState } from 'react';
 
 const pillars = [
   { icon: GraduationCap, title: 'Learn with purpose', text: 'Build practical digital skills through guided, hands-on training and flexible learning.' },
@@ -13,6 +14,44 @@ const pillars = [
 ];
 
 const values = ['Practical, learner-centred digital training', 'Friendly support for individuals and businesses', 'Technology explained in a clear, useful way', 'A commitment to responsible and safer digital use'];
+
+
+const homepageFaqs = [
+  { q: 'What services does Navstar Digital Hub offer?', a: 'Computer training, printing and document services, online applications, graphic design, research support, website development and other digital services. Explore Services for the current offering.' },
+  { q: 'Can I enroll for computer training?', a: 'Yes. Visit the Courses page to view available courses and follow the enrollment steps. Intake availability is shown by the portal.' },
+  { q: 'Do you support students with online applications?', a: 'Yes. We provide guided assistance for services such as HELB and KUCCPS applications, subject to the service requirements and deadlines.' },
+  { q: 'How do I reach Navstar?', a: 'You can contact us by phone or WhatsApp, or use the website to explore services and courses.' },
+];
+
+function HomeFaqSection() {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <section className="bg-slate-50 py-16">
+      <div className="container mx-auto max-w-4xl px-4 sm:px-6">
+        <div className="mb-9 text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[.28em] text-blue-700">Need to know?</p>
+          <h2 className="mt-3 text-3xl font-black text-slate-950 sm:text-4xl">Frequently asked questions</h2>
+          <p className="mt-3 text-sm text-slate-600">Quick answers about training, services and how to get started.</p>
+        </div>
+        <div className="space-y-3">
+          {homepageFaqs.map((faq, index) => (
+            <article key={faq.q} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)} className="flex w-full items-center justify-between gap-4 p-5 text-left">
+                <span className="font-bold text-slate-900">{faq.q}</span>
+                <ChevronDown className={`h-5 w-5 shrink-0 text-blue-700 transition-transform ${open === index ? 'rotate-180' : ''}`} />
+              </button>
+              {open === index && <div className="border-t border-slate-100 px-5 pb-5 pt-4 text-sm leading-7 text-slate-600">{faq.a}</div>}
+            </article>
+          ))}
+        </div>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild className="rounded-full bg-blue-700 px-6 hover:bg-blue-800"><Link to="/services">View services <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          <Button asChild variant="outline" className="rounded-full border-slate-300 px-6"><Link to="/courses">Explore courses</Link></Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function HomePage() {
   return (
@@ -84,6 +123,7 @@ export function HomePage() {
 
       <FeaturedCourses />
       <Gallery />
+      <HomeFaqSection />
 
       <section className="relative isolate overflow-hidden bg-[#061127] py-20 text-center text-white sm:py-24">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_120%,rgba(37,99,235,.42),transparent_55%)]" />
