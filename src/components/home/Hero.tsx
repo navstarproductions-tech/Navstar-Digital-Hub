@@ -22,11 +22,11 @@ export function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-[#050b1b] text-white">
       <style>{`
-        .navstar-hero-slideshow { transition: opacity ${fadeSeconds}s ease-in-out, transform ${Math.max(slideSeconds,fadeSeconds)}s ease; }
+        .navstar-hero-slideshow { transition: opacity ${fadeSeconds}s ease-in-out, transform ${Math.max(slideSeconds,fadeSeconds)}s ease; will-change: opacity, transform; }
         @media (prefers-reduced-motion: reduce) { .navstar-hero-slideshow { transition: none; } }
       `}</style>
       <div className="absolute inset-0 -z-10" aria-hidden="true">
-        {heroPhotos.map((photo, index) => <div key={photo} className={`navstar-hero-slideshow absolute inset-0 bg-cover bg-center ${index === activePhoto ? "opacity-100 scale-105" : "opacity-0 scale-100"}`} style={{ backgroundImage: `url("${photo}")` }} aria-hidden="true" />)}
+        {heroPhotos.map((photo, index) => <div key={photo} className={`navstar-hero-slideshow absolute inset-0 bg-cover bg-center ${index === activePhoto ? "z-10 opacity-100 scale-105" : "z-0 opacity-0 scale-100"}`} style={{ backgroundImage: `url("${photo}")` }} aria-hidden="true" />)}
         <div className="absolute inset-0 bg-gradient-to-r from-[#030817]/70 via-[#06132b]/48 to-[#06132b]/35" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,rgba(37,99,235,.20),transparent_38%),radial-gradient(ellipse_at_85%_15%,rgba(14,165,233,.13),transparent_34%),radial-gradient(ellipse_at_75%_90%,rgba(202,138,4,.10),transparent_32%)]" />
       </div>
