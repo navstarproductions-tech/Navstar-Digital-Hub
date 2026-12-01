@@ -1,7 +1,6 @@
 import { Hero } from '@/components/home/Hero';
 import { Services } from '@/components/home/Services';
 import { FeaturedCourses } from '@/components/home/FeaturedCourses';
-import { Gallery } from '@/components/home/Gallery';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Code2, Cpu, GraduationCap, Lightbulb, MonitorCog, ShieldCheck, Sparkles, Zap, ChevronDown, Phone, Mail } from 'lucide-react';
@@ -122,7 +121,6 @@ export function HomePage() {
       </section>
 
       <FeaturedCourses />
-      <Gallery />
       <HomeFaqSection />
 
       <section className="relative isolate overflow-hidden bg-[#061127] py-20 text-center text-white sm:py-24">
