@@ -23,7 +23,7 @@ export async function onRequestGet({request,env}) {
     const host=await getPublicHost(request,env),sessionUser=await getSession(request,env);
     const owner=sessionUser||host;
     const meetings=owner?(await env.DB.prepare(`SELECT id,title,description,agenda,starts_at,ends_at,status,meeting_code,room_name,cover_image_url,theme,meeting_settings_json,created_at FROM navstar_meetings WHERE ${sessionUser?'created_by=? AND is_public=1':'public_host_id=?'} ORDER BY created_at DESC LIMIT 100`).bind(owner.id).all()).results||[]:[];
-    return json({authenticated:Boolean(owner),host:owner?{id:owner.id,name:owner.name,email:owner.email}:null,meetings});
+    return json({authenticated:Boolean(owner),host:owner?{id:owner.id,name:owner.name,email:owner.email,phone:owner.phone||''}:null,meetings});
   }
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
@@ -64,23 +64,23 @@ export async function onRequestPost({request,env}) {
   if(action==='public_host_logout')return json({loggedOut:true},200,{'Set-Cookie':'navstar_public_host=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});
   if(action==='public_host_register'||action==='public_host_login'){
     if(await rateLimited(env.DB,request,'public-meeting-host-auth',{maximum:8,minutes:15}))return error('Too many attempts. Please wait and try again.',429);
-    const name=safeString(body.name,80),email=safeString(body.email,180).toLowerCase(),password=safeString(body.password,128);
+    const name=safeString(body.name,120),email=safeString(body.email,180).toLowerCase(),phone=safeString(body.phone,32),password=safeString(body.password,128),confirmPassword=safeString(body.confirmPassword,128);
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return error('Enter a valid email and a password with at least 8 characters.');
     let host;
     if(action==='public_host_register'){
-      if(name.length<2)return error('Enter your full name to create your host account.');
+      if(name.trim().split(/\\s+/).length<2)return error('Enter your full names.');\n      if(!/^\\+?[0-9 ()-]{7,20}$/.test(phone))return error('Enter a valid phone number.');\n      if(password!==confirmPassword)return error('Your passwords do not match.');
       const existing=await env.DB.prepare('SELECT id FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
       if(existing)return error('An account already exists for this email. Sign in instead.',409);
       const hashed=await hashPassword(password),id=uuid();
-      await env.DB.prepare('INSERT INTO navstar_public_hosts(id,name,email,password_salt,password_hash) VALUES(?,?,?,?,?)').bind(id,name,email,hashed.salt,hashed.hash).run();
-      host={id,name,email};
+      await env.DB.prepare('INSERT INTO navstar_public_hosts(id,name,email,phone,password_salt,password_hash) VALUES(?,?,?,?,?,?)').bind(id,name,email,phone,hashed.salt,hashed.hash).run();
+      host={id,name,email,phone};
     }else{
-      const account=await env.DB.prepare('SELECT id,name,email,password_salt,password_hash FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
+      const account=await env.DB.prepare('SELECT id,name,email,phone,password_salt,password_hash FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
       if(!account||!await verifyPassword(password,account.password_salt,account.password_hash))return error('Email or password is incorrect.',403);
       await env.DB.prepare('UPDATE navstar_public_hosts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').bind(account.id).run();
-      host={id:account.id,name:account.name,email:account.email};
+      host={id:account.id,name:account.name,email:account.email,phone:account.phone||''};
     }
-    return json({authenticated:true,host:{name:host.name,email:host.email}},200,{'Set-Cookie':await publicHostCookie(host,env.LIVEKIT_API_SECRET)});
+    return json({authenticated:true,host:{id:host.id,name:host.name,email:host.email,phone:host.phone||''}},200,{'Set-Cookie':await publicHostCookie(host,env.LIVEKIT_API_SECRET)});
   }
   if(action==='public_create'){
     if(await rateLimited(env.DB,request,'public-meeting-create',{maximum:6,minutes:60}))return error('Too many public meetings have been created from this connection. Please try again later.',429);
