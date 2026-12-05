@@ -94,6 +94,7 @@ export async function onRequestPost({request,env}) {
   if (!user) return error('Sign in to manage meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
   if (action==='create') {
+    if(user.role==='public_host')return error('Public Navstar accounts can create public meetings from /meet. Institutional meetings require a portal account.',403);
     if (!adminRoles.includes(user.role)&&!await allowed(env.DB,user.role,'can_create')) return error('Your account is not currently allowed to create meetings.',403);
     const title=safeString(body.title,140),description=safeString(body.description,3000);
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40);
