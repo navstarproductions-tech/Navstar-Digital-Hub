@@ -21,7 +21,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  const password=safeString(body.password,100),displayName=safeString(body.displayName,80)||'Guest participant';
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120),publicHost= isPublic ? await getPublicHost(request,env) : null;
- const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
+ const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(user&&user.id===meeting.created_by)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
  const participantEmail=(safeString(body.email,180)||safeString(user?.email,180)||(isHost?publicHost?.email:'')).toLowerCase();
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
  if(!isPublic&&!user)return error('Sign in through your Navstar portal to join this institutional meeting.',401);
@@ -31,6 +31,19 @@ async function createParticipantToken(env,meeting,body,user,request) {
  const requiredFields=isPublic?JSON.parse(meeting.required_fields_json||'[]'):[];
  const details=body.details&&typeof body.details==='object'?body.details:{};
  if(isPublic&&!isHost){for(const field of requiredFields){if(!safeString(details[field],120))return error('Please complete the additional information required by the meeting host: '+field+'.');}}
+ if(isPublic&&!isHost){
+  const settings=(()=>{try{return JSON.parse(meeting.meeting_settings_json||'{}')}catch{return {}}})();
+  if(settings.waitingRoom){
+   const waiting=await env.DB.prepare('SELECT status FROM navstar_meeting_waiting_room WHERE meeting_id=? AND lower(email)=lower(?)').bind(meeting.id,participantEmail).first();
+   if(!waiting){
+    await env.DB.prepare('INSERT OR IGNORE INTO navstar_meeting_waiting_room(id,meeting_id,email,display_name,participant_role,details_json,status) VALUES(?,?,?,?,?,?,'waiting')')
+      .bind(uuid(),meeting.id,participantEmail,displayName,participantRole,JSON.stringify(details)).run();
+    return json({waiting:true,message:'Your request has been sent to the host. Please keep this page open.'},202);
+   }
+   if(waiting.status==='denied')return error('The host did not admit this account to the meeting.',403);
+   if(waiting.status!=='admitted')return json({waiting:true,message:'You are in the waiting room. The host will admit you shortly.'},202);
+  }
+ }
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||displayName;participantRole=meeting.host_role||'Host';}
  if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
@@ -70,7 +83,7 @@ export async function onRequestPost({request,env}) {
  if(!meetingId)return error('Meeting ID is required.');
  if(await rateLimited(env.DB,request,'livekit-room-join',{maximum:12,minutes:10},meetingId))return error('Too many join attempts. Please wait before trying again.',429);
  const user=await getSession(request,env);
- const universal=await env.DB.prepare('SELECT id,title,description,starts_at,ends_at,status,room_name,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme,public_host_id,meeting_code,required_fields_json FROM navstar_meetings WHERE id=?').bind(meetingId).first().catch(()=>null);
+ const universal=await env.DB.prepare('SELECT id,title,description,agenda,starts_at,ends_at,status,room_name,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme,public_host_id,meeting_code,required_fields_json,cover_image_url,meeting_settings_json FROM navstar_meetings WHERE id=?').bind(meetingId).first().catch(()=>null);
  if(universal){
   if(universal.status==='cancelled'||universal.status==='completed')return error('This meeting is closed.',410);
   if(user?.mustChangePassword)return error('Change your temporary password before joining meetings.',403);
