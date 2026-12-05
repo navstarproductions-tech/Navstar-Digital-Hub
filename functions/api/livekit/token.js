@@ -1,7 +1,7 @@
 import { getSession, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
 import { rateLimited } from '../../_shared/rate-limit.js';
-import { getPublicHost } from '../../_shared/public-meeting-host.js';
+import { getCustomerMeetingHost } from '../../_shared/public-meeting-host.js';
 
 function base64url(value) {
  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : new Uint8Array(value);
@@ -20,12 +20,12 @@ async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
 async function createParticipantToken(env,meeting,body,user,request) {
  const password=safeString(body.password,100);
  const isPublic=Number(meeting.is_public)===1;
- const hostKey=safeString(body.hostKey,120),publicHost= isPublic ? await getPublicHost(request,env) : null;
- const displayName=safeString(user?.name,80)||safeString(publicHost?.name,80)||safeString(body.displayName,80)||'Guest participant';
- const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(user&&user.id===meeting.created_by)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
- const participantEmail=(safeString(user?.email,180)||safeString(publicHost?.email,180)||safeString(body.email,180)).toLowerCase();
+ const hostKey=safeString(body.hostKey,120),customerHost=isPublic?await getCustomerMeetingHost(request,env):null;
+ const displayName=safeString(user?.name,80)||safeString(customerHost?.name,80)||safeString(body.displayName,80)||'Guest participant';
+ const isHost=isPublic&&((customerHost&&customerHost.id===meeting.public_host_id)||(user&&user.id===meeting.created_by)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
+ const participantEmail=(safeString(user?.email,180)||safeString(customerHost?.email,180)||safeString(body.email,180)).toLowerCase();
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
- if(isPublic&&!user&&!publicHost)return error('Sign in with your Navstar account before joining this public meeting.',401);
+ if(isPublic&&!user&&!customerHost)return error('Sign in with your Navstar account at /account before joining this public meeting.',401);
  const requestedRole=safeString(body.participantRole,60)||'Attendee';
  if(!isPublic&&!user)return error('Sign in through your Navstar portal to join this institutional meeting.',401);
  if(!isPublic&&user&&password.length>=8&&!await verifyPassword(password,meeting.join_password_salt,meeting.join_password_hash))return error('The meeting password is incorrect.',403);
@@ -49,7 +49,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  }
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||user?.name||displayName;participantRole=meeting.host_role||'Host';}
- else if(isPublic&&(user||publicHost)){identity=user?.id||publicHost.id;participantName=user?.name||publicHost.name||displayName;participantRole=user?.role||requestedRole;}
+ else if(isPublic&&(user||customerHost)){identity=user?.id||customerHost.id;participantName=user?.name||customerHost.name||displayName;participantRole=user?.role||requestedRole;}
  if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
  if(user&&!isPublic){
   if(user.role==='student'){const lifecycle=await env.DB.prepare('SELECT lifecycle_status FROM user_profiles WHERE user_id=?').bind(user.id).first().catch(()=>null);if(lifecycle&&lifecycle.lifecycle_status!=='active')return error('Your student lifecycle status does not currently permit joining live meetings.',403);}
@@ -74,7 +74,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  const token=await signToken(env.LIVEKIT_API_KEY,env.LIVEKIT_API_SECRET,meeting.room_name,identity,participantName,isHost);
  await env.DB.prepare(`INSERT INTO navstar_meeting_participants(id,meeting_id,user_id,identity,display_name,participant_role,is_host,participant_email,participant_details_json)
   VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(meeting_id,identity) DO UPDATE SET user_id=excluded.user_id,display_name=excluded.display_name,participant_role=excluded.participant_role,participant_email=excluded.participant_email,participant_details_json=excluded.participant_details_json,is_host=excluded.is_host,last_joined_at=CURRENT_TIMESTAMP,last_left_at=NULL`)
-  .bind(uuid(),meeting.id,user?.id||null,identity,participantName,participantRole,isHost?1:0,participantEmail,JSON.stringify(details)).run();
+  .bind(uuid(),meeting.id,(user&&user.role!=='public_host'?user.id:null),identity,participantName,participantRole,isHost?1:0,participantEmail,JSON.stringify(details)).run();
  if(meeting.status==='scheduled')await env.DB.prepare("UPDATE navstar_meetings SET status='live',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='scheduled'").bind(meeting.id).run();
  return json({serverUrl,participantToken:token,canManageMinutes:Boolean(isHost||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))),isHost,meeting:{id:meeting.id,title:meeting.title,description:meeting.description,agenda:meeting.agenda,courseTitle:meeting.is_public?'Public meeting':(meeting.host_name||'Navstar meeting'),startsAt:meeting.starts_at,endsAt:meeting.ends_at,theme:meeting.theme||'navstar-blue',coverImageUrl:meeting.cover_image_url||'',settings:(()=>{try{return JSON.parse(meeting.meeting_settings_json||'{}')}catch{return {}}})(),isPublic:isPublic,isUniversal:true},participant:{identity,name:participantName,role:participantRole}});
 }
