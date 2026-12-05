@@ -21,8 +21,8 @@ export async function onRequestGet({request,env}) {
   if(publicMeetingId){const meeting=await env.DB.prepare('SELECT id,title,description,is_public,host_name,host_role,host_email,theme,required_fields_json FROM navstar_meetings WHERE id=? AND is_public=1').bind(publicMeetingId).first();if(!meeting)return error('Public meeting not found.',404);return json({meeting:{id:meeting.id,title:meeting.title,description:meeting.description,isPublic:true,hostName:meeting.host_name,hostRole:meeting.host_role,theme:meeting.theme,requiredFields:JSON.parse(meeting.required_fields_json||'[]')}});}
   if(url.searchParams.get('publicHost')==='1'){
     const host=await getPublicHost(request,env),sessionUser=await getSession(request,env);
-    const owner=host||sessionUser;
-    const meetings=owner?(await env.DB.prepare(`SELECT id,title,description,agenda,starts_at,ends_at,status,meeting_code,room_name,cover_image_url,theme,meeting_settings_json,created_at FROM navstar_meetings WHERE ${host?'public_host_id=?':'created_by=? AND is_public=1'} ORDER BY created_at DESC LIMIT 100`).bind(owner.id).all()).results||[]:[];
+    const owner=sessionUser||host;
+    const meetings=owner?(await env.DB.prepare(`SELECT id,title,description,agenda,starts_at,ends_at,status,meeting_code,room_name,cover_image_url,theme,meeting_settings_json,created_at FROM navstar_meetings WHERE ${sessionUser?'created_by=? AND is_public=1':'public_host_id=?'} ORDER BY created_at DESC LIMIT 100`).bind(owner.id).all()).results||[]:[];
     return json({authenticated:Boolean(owner),host:owner?{id:owner.id,name:owner.name,email:owner.email}:null,meetings});
   }
   const user = await getSession(request,env);
