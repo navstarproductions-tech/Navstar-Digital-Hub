@@ -86,13 +86,6 @@ export function MeetingRoomPage(){
  useEffect(()=>{if(connected){attachTracks();addAudioSources();}},[connected,revision]);
  useEffect(()=>{if(!connected)return;const markLeft=()=>{const identity=roomRef.current?.localParticipant?.identity;if(identity)void fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity,action:'left'})}).catch(()=>undefined);};window.addEventListener('pagehide',markLeft);return()=>window.removeEventListener('pagehide',markLeft);},[connected,id]);
  useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();const identity=roomRef.current?.localParticipant?.identity;if(identity)void fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity,action:'left'})}).catch(()=>undefined);void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[id]);
- const authenticatePublic=async(e:any)=>{
-   e.preventDefault();setError('');
-   if(publicAuthMode==='register'&&publicPassword!==publicConfirmPassword){setError('Your passwords do not match.');return;}
-   if(publicAuthMode==='register'&&publicFullName.trim().split(/\s+/).length<2){setError('Enter your full names.');return;}
-   setPublicAuthBusy(true);
-   try{const response=await fetch('/api/meetings',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:publicAuthMode==='register'?'public_host_register':'public_host_login',name:publicFullName,email,phone:publicPhone,password:publicPassword,confirmPassword:publicConfirmPassword})});const data=await response.json();if(!response.ok||!data.host)throw new Error(data.error||'Your public meeting account could not be verified.');setSignedInAccount(data.host);setDisplayName(data.host.name||'');setEmail(data.host.email||'');setPublicFullName(data.host.name||'');setPublicPhone(data.host.phone||'');setPublicPassword('');setPublicConfirmPassword('');}catch(err){setError(err instanceof Error?err.message:'Public meeting sign-in failed.');}finally{setPublicAuthBusy(false);}
-  };
   const join=async()=>{
   if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}
    if(meeting?.isPublic&&!signedInAccount){setError('Create a public meeting account or sign in before joining.');return;}
