@@ -4,7 +4,7 @@ import { verifyPassword } from '../../_shared/auth.js';
 import { getPublicHost } from '../../_shared/public-meeting-host.js';
 
 async function access(env,request,meetingId,hostKey){
- const meeting=await env.DB.prepare('SELECT id,created_by,is_public,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
+ const meeting=await env.DB.prepare('SELECT id,created_by,is_public,public_host_id,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
  if(!meeting)return {error:error('Meeting not found.',404),meeting:null};
  const user=await getSession(request,env),publicHost=Number(meeting.is_public)===1?await getPublicHost(request,env):null;
  const host=Number(meeting.is_public)===1&&((publicHost&&publicHost.id===meeting.public_host_id)||(hostKey&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
