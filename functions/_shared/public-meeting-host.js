@@ -1,8 +1,22 @@
 import { safeString } from './http.js';
+import { getCustomerSession } from './customer-auth.js';
+import { hashPassword } from './auth.js';
 
-const COOKIE='navstar_public_host';
-function b64(value){const bytes=new TextEncoder().encode(value);let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
-function unb64(value){const normalized=value.replaceAll('-','+').replaceAll('_','/');const raw=atob(normalized+'='.repeat((4-normalized.length%4)%4));return new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));}
-async function sign(value,secret){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(value));let s='';for(const b of new Uint8Array(sig))s+=String.fromCharCode(b);return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
-export async function publicHostCookie(host,secret){const payload=b64(JSON.stringify({id:host.id,email:host.email,name:host.name,exp:Math.floor(Date.now()/1000)+30*86400}));const value=payload+'.'+await sign(payload,secret);return COOKIE+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000';}
-export async function getPublicHost(request,env){try{const raw=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);if(!raw||!env.LIVEKIT_API_SECRET)return null;const [payload,signature]=raw.split('.');if(!payload||!signature||signature!==await sign(payload,env.LIVEKIT_API_SECRET))return null;const data=JSON.parse(unb64(payload));if(!data.id||!data.email||data.exp<Math.floor(Date.now()/1000))return null;const host=await env.DB.prepare('SELECT id,email,name,phone FROM navstar_public_hosts WHERE id=? AND lower(email)=lower(?)').bind(data.id,data.email).first();return host||null;}catch{return null;}}
+const randomSecret=()=>Array.from(crypto.getRandomValues(new Uint8Array(48)),b=>b.toString(16).padStart(2,'0')).join('');
+// Public meetings now use the same customer account as /account. This bridge preserves
+// the existing public_host_id relationship so historical meeting ownership is retained.
+export async function getCustomerMeetingHost(request,env){
+ const customer=await getCustomerSession(request,env);
+ if(!customer)return null;
+ let host=await env.DB.prepare('SELECT id,name,email,phone FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(customer.email).first();
+ if(!host){
+  const id=crypto.randomUUID(),credentials=await hashPassword(randomSecret());
+  await env.DB.prepare('INSERT INTO navstar_public_hosts(id,name,email,phone,password_salt,password_hash) VALUES(?,?,?,?,?,?)')
+   .bind(id,customer.fullName,customer.email,customer.phone||null,credentials.salt,credentials.hash).run();
+  host={id,name:customer.fullName,email:customer.email,phone:customer.phone||''};
+ }else{
+  await env.DB.prepare('UPDATE navstar_public_hosts SET name=?,phone=? WHERE id=?').bind(customer.fullName,customer.phone||null,host.id).run();
+  host={...host,name:customer.fullName,phone:customer.phone||''};
+ }
+ return host;
+}
