@@ -68,7 +68,9 @@ export async function onRequestPost({request,env}) {
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return error('Enter a valid email and a password with at least 8 characters.');
     let host;
     if(action==='public_host_register'){
-      if(name.trim().split(/\\s+/).length<2)return error('Enter your full names.');\n      if(!/^\\+?[0-9 ()-]{7,20}$/.test(phone))return error('Enter a valid phone number.');\n      if(password!==confirmPassword)return error('Your passwords do not match.');
+      if(name.trim().split(/\s+/).length<2)return error('Enter your full names.');
+      if(!/^\+?[0-9 ()-]{7,20}$/.test(phone))return error('Enter a valid phone number.');
+      if(password!==confirmPassword)return error('Your passwords do not match.');
       const existing=await env.DB.prepare('SELECT id FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
       if(existing)return error('An account already exists for this email. Sign in instead.',409);
       const hashed=await hashPassword(password),id=uuid();
