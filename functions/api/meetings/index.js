@@ -2,10 +2,13 @@ import { getSession, hashPassword, verifyPassword } from '../../_shared/auth.js'
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
 import { rateLimited } from '../../_shared/rate-limit.js';
 import { getPublicHost, publicHostCookie } from '../../_shared/public-meeting-host.js';
+import { sendCustomerNotice } from '../../_shared/notifications.js';
 
 const adminRoles = ['admin', 'principal'];
 const datePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const randomPassword = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[n % 56]).join('');
+const digestToken = async value => { const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)); return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join(''); };
+const createResetToken = () => { const bytes=crypto.getRandomValues(new Uint8Array(32)); let raw=''; for(const b of bytes)raw+=String.fromCharCode(b); return btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''); };
 
 async function allowed(db, role, column) {
   const row = await db.prepare('SELECT can_create,can_join FROM navstar_meeting_role_permissions WHERE role=?').bind(role).first().catch(() => null);
@@ -61,10 +64,41 @@ export async function onRequestPost({request,env}) {
   if (!env.DB) return error('Meetings database is unavailable.',503);
   let body; try { body=await readJson(request,12000); } catch { return error('Invalid meeting request.'); }
   const action=safeString(body.action,30)||'create';
+  if(action==='public_host_recovery_request'){
+    if(await rateLimited(env.DB,request,'public-meeting-host-recovery',{maximum:4,minutes:60}))return error('Too many reset requests. Please wait and try again.',429);
+    const email=safeString(body.email,180).toLowerCase();
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return error('Enter the email address used for your public meeting account.');
+    const account=await env.DB.prepare('SELECT id,email FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
+    if(account){
+      if(!env.RESEND_API_KEY||!env.MAIL_FROM)return error('Password-reset email is temporarily unavailable. Please try again later.',503);
+      const token=createResetToken(),tokenHash=await digestToken(token),expiresAt=new Date(Date.now()+15*60*1000).toISOString();
+      await env.DB.prepare('UPDATE navstar_public_hosts SET password_reset_token_hash=?,password_reset_expires_at=? WHERE id=?').bind(tokenHash,expiresAt,account.id).run();
+      const resetUrl=new URL('/meet?resetToken='+encodeURIComponent(token),request.url).toString();
+      const sent=await sendCustomerNotice(env,{email:account.email,subject:'Reset your Navstar public meeting password',message:'A password reset was requested for your Navstar public meeting account. Open the secure link below to create a new password. The link expires in 15 minutes and can be used once.\\n\\n'+resetUrl+'\\n\\nIf you did not request this reset, ignore this email.'});
+      if(!sent.some(x=>x.status==='fulfilled'&&x.value?.ok!==false)){await env.DB.prepare('UPDATE navstar_public_hosts SET password_reset_token_hash=NULL,password_reset_expires_at=NULL WHERE id=?').bind(account.id).run();return error('The password-reset email could not be delivered. Please try again later.',502);}
+    }
+    return json({sent:true,message:'If that email belongs to a public meeting account, a password-reset link has been sent. Check your inbox. The link is valid for 15 minutes.'});
+  }
+  if(action==='public_host_recovery_complete'){
+    const resetToken=String(body.resetToken||''),password=String(body.password??''),confirmPassword=String(body.confirmPassword??'');
+    if(resetToken.length<32)return error('This password-reset link is invalid. Request a new link.');
+    if(password.length<8||password.length>128)return error('Use a password between 8 and 128 characters.');
+    if(password!==confirmPassword)return error('Your passwords do not match.');
+    const tokenHash=await digestToken(resetToken);
+    const account=await env.DB.prepare("SELECT id,name,email,phone FROM navstar_public_hosts WHERE password_reset_token_hash=? AND julianday(password_reset_expires_at)>julianday('now')").bind(tokenHash).first();
+    if(!account){
+      const used=await env.DB.prepare('SELECT id FROM navstar_public_hosts WHERE password_reset_token_hash=?').bind('used:'+tokenHash).first();
+      return error(used?'This password-reset link has already been used. Request a new link if you still need to reset your password.':'This password-reset link has expired or is invalid. Request a new link.',403);
+    }
+    const hashed=await hashPassword(password);
+    const changed=await env.DB.prepare('UPDATE navstar_public_hosts SET password_salt=?,password_hash=?,password_reset_token_hash=?,password_reset_expires_at=NULL,last_login_at=CURRENT_TIMESTAMP WHERE id=? AND password_reset_token_hash=?').bind(hashed.salt,hashed.hash,'used:'+tokenHash,account.id,tokenHash).run();
+    if(Number(changed?.meta?.changes??0)<1)return error('This password-reset link has already been used. Request a new link.',403);
+    return json({recovered:true,host:{id:account.id,name:account.name,email:account.email,phone:account.phone||''}},200,{'Set-Cookie':await publicHostCookie(account,env.LIVEKIT_API_SECRET)});
+  }
   if(action==='public_host_logout')return json({loggedOut:true},200,{'Set-Cookie':'navstar_public_host=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'});
   if(action==='public_host_register'||action==='public_host_login'){
     if(await rateLimited(env.DB,request,'public-meeting-host-auth',{maximum:8,minutes:15}))return error('Too many attempts. Please wait and try again.',429);
-    const name=safeString(body.name,120),email=safeString(body.email,180).toLowerCase(),phone=safeString(body.phone,32),password=safeString(body.password,128),confirmPassword=safeString(body.confirmPassword,128);
+    const name=safeString(body.name,120),email=safeString(body.email,180).toLowerCase(),phone=safeString(body.phone,32),password=String(body.password??''),confirmPassword=String(body.confirmPassword??'');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return error('Enter a valid email and a password with at least 8 characters.');
     let host;
     if(action==='public_host_register'){
@@ -78,7 +112,8 @@ export async function onRequestPost({request,env}) {
       host={id,name,email,phone};
     }else{
       const account=await env.DB.prepare('SELECT id,name,email,phone,password_salt,password_hash FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
-      if(!account||!await verifyPassword(password,account.password_salt,account.password_hash))return error('Email or password is incorrect.',403);
+      const passwordValid=account&&(await verifyPassword(password,account.password_salt,account.password_hash)||(password.trim()!==password&&await verifyPassword(password.trim(),account.password_salt,account.password_hash)));
+      if(!passwordValid)return error('Email or password is incorrect. Check the email used when you registered, or use Forgot password to reset this public meeting account.',403);
       await env.DB.prepare('UPDATE navstar_public_hosts SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').bind(account.id).run();
       host={id:account.id,name:account.name,email:account.email,phone:account.phone||''};
     }
