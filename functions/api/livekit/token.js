@@ -33,10 +33,10 @@ async function createParticipantToken(env,meeting,body,user,request) {
  if(isPublic&&!isHost){for(const field of requiredFields){if(!safeString(details[field],120))return error('Please complete the additional information required by the meeting host: '+field+'.');}}
  if(isPublic&&!isHost){
   const settings=(()=>{try{return JSON.parse(meeting.meeting_settings_json||'{}')}catch{return {}}})();
-  if(settings.waitingRoom){
+  if(settings.waitingRoom&&!settings.autoAdmit){
    const waiting=await env.DB.prepare('SELECT status FROM navstar_meeting_waiting_room WHERE meeting_id=? AND lower(email)=lower(?)').bind(meeting.id,participantEmail).first();
    if(!waiting){
-    await env.DB.prepare('INSERT OR IGNORE INTO navstar_meeting_waiting_room(id,meeting_id,email,display_name,participant_role,details_json,status) VALUES(?,?,?,?,?,?,'waiting')')
+    await env.DB.prepare("INSERT OR IGNORE INTO navstar_meeting_waiting_room(id,meeting_id,email,display_name,participant_role,details_json,status) VALUES(?,?,?,?,?,?,'waiting')")
       .bind(uuid(),meeting.id,participantEmail,displayName,participantRole,JSON.stringify(details)).run();
     return json({waiting:true,message:'Your request has been sent to the host. Please keep this page open.'},202);
    }
