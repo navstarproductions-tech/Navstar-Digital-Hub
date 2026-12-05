@@ -1,6 +1,6 @@
 import { getSession, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString } from '../../_shared/http.js';
-import { getPublicHost } from '../../_shared/public-meeting-host.js';
+import { getCustomerMeetingHost } from '../../_shared/public-meeting-host.js';
 
 function b64(value){const bytes=new TextEncoder().encode(value);let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
 async function serviceToken(env,roomName){
@@ -11,8 +11,8 @@ async function serviceToken(env,roomName){
  return input+'.'+btoa(binary).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 async function authorised(env,request,meeting,hostKey){
- const user=await getSession(request,env),publicHost=Number(meeting.is_public)===1?await getPublicHost(request,env):null;
- const host=Number(meeting.is_public)===1&&((publicHost&&publicHost.id===meeting.public_host_id)||(Boolean(hostKey)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
+ const user=await getSession(request,env),customerHost=Number(meeting.is_public)===1?await getCustomerMeetingHost(request,env):null;
+ const host=Number(meeting.is_public)===1&&((customerHost&&customerHost.id===meeting.public_host_id)||(Boolean(hostKey)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
  return Boolean(host)||(user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)));
 }
 async function lk(env,roomName,method,payload){
