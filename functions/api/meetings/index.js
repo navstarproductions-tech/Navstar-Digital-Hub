@@ -93,7 +93,7 @@ export async function onRequestPost({request,env}) {
     const title=safeString(body.title,140),description=safeString(body.description,3000),agenda=safeString(body.agenda,5000),hostRole=safeString(body.hostRole,60)||'Host';
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
     const coverImageUrl=safeString(body.coverImageUrl,1000),settings=body.settings&&typeof body.settings==='object'?body.settings:{};
-    const allowedFields=['idNumber','phone','organisation'];
+    const allowedFields=[];
     const requiredFields=Array.isArray(body.requiredFields)?[...new Set(body.requiredFields.filter(x=>allowedFields.includes(x)))]:[];
     if(title.length<3)return error('Enter a meeting title of at least 3 characters.');
     if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
@@ -158,7 +158,7 @@ export async function onRequestPost({request,env}) {
     const title=safeString(body.title,140),description=safeString(body.description,3000),agenda=safeString(body.agenda,5000);
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
     const coverImageUrl=safeString(body.coverImageUrl,1000),settings=body.settings&&typeof body.settings==='object'?body.settings:{};
-    const requiredFields=Array.isArray(body.requiredFields)?[...new Set(body.requiredFields.filter(x=>['idNumber','phone','organisation'].includes(x)))]:[];
+    const requiredFields=[];
     if(title.length<3)return error('Enter a meeting title of at least 3 characters.');
     if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
     if(endsAt&&!datePattern.test(endsAt))return error('Enter a valid meeting end date and time.');
