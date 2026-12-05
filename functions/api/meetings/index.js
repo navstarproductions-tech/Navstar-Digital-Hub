@@ -67,7 +67,7 @@ export async function onRequestPost({request,env}) {
   if(action==='public_host_recovery_request'){
     if(await rateLimited(env.DB,request,'public-meeting-host-recovery',{maximum:4,minutes:60}))return error('Too many reset requests. Please wait and try again.',429);
     const email=safeString(body.email,180).toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return error('Enter the email address used for your public meeting account.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return error('Enter the email address used for your public meeting account.');
     const account=await env.DB.prepare('SELECT id,email FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
     if(account){
       if(!env.RESEND_API_KEY||!env.MAIL_FROM)return error('Password-reset email is temporarily unavailable. Please try again later.',503);
