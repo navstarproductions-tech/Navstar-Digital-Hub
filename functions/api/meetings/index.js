@@ -19,7 +19,12 @@ export async function onRequestGet({request,env}) {
   if(accessCode){const meeting=await env.DB.prepare("SELECT id,title FROM navstar_meetings WHERE is_public=1 AND lower(replace(meeting_code,'-',''))=? AND status NOT IN ('completed','cancelled')").bind(accessCode).first();if(!meeting)return error('No active public meeting matches that access code.',404);return json({meeting:{id:meeting.id,title:meeting.title,meetingUrl:new URL('/meet/'+encodeURIComponent(meeting.id),request.url).toString()}});}
   const publicMeetingId=safeString(url.searchParams.get('publicMeeting'),80);
   if(publicMeetingId){const meeting=await env.DB.prepare('SELECT id,title,description,is_public,host_name,host_role,host_email,theme,required_fields_json FROM navstar_meetings WHERE id=? AND is_public=1').bind(publicMeetingId).first();if(!meeting)return error('Public meeting not found.',404);return json({meeting:{id:meeting.id,title:meeting.title,description:meeting.description,isPublic:true,hostName:meeting.host_name,hostRole:meeting.host_role,theme:meeting.theme,requiredFields:JSON.parse(meeting.required_fields_json||'[]')}});}
-  if(url.searchParams.get('publicHost')==='1'){const host=await getPublicHost(request,env);const meetings=host?(await env.DB.prepare('SELECT id,title,description,starts_at,ends_at,status,meeting_code,room_name,created_at FROM navstar_meetings WHERE public_host_id=? ORDER BY created_at DESC LIMIT 100').bind(host.id).all()).results||[]:[];return json({authenticated:Boolean(host),host:host?{name:host.name,email:host.email}:null,meetings});}
+  if(url.searchParams.get('publicHost')==='1'){
+    const host=await getPublicHost(request,env),sessionUser=await getSession(request,env);
+    const owner=host||sessionUser;
+    const meetings=owner?(await env.DB.prepare(`SELECT id,title,description,agenda,starts_at,ends_at,status,meeting_code,room_name,cover_image_url,theme,meeting_settings_json,created_at FROM navstar_meetings WHERE ${host?'public_host_id=?':'created_by=? AND is_public=1'} ORDER BY created_at DESC LIMIT 100`).bind(owner.id).all()).results||[]:[];
+    return json({authenticated:Boolean(owner),host:owner?{id:owner.id,name:owner.name,email:owner.email}:null,meetings});
+  }
   const user = await getSession(request,env);
   if (!user) return error('Sign in to access Navstar Meetings.',401);
   if (user.mustChangePassword) return error('Change your temporary password before using Meetings.',403);
@@ -79,10 +84,13 @@ export async function onRequestPost({request,env}) {
   }
   if(action==='public_create'){
     if(await rateLimited(env.DB,request,'public-meeting-create',{maximum:6,minutes:60}))return error('Too many public meetings have been created from this connection. Please try again later.',429);
-    const host=await getPublicHost(request,env);
-    if(!host)return error('Create a public host account or sign in before creating a meeting.',401);
-    const title=safeString(body.title,140),description=safeString(body.description,3000),hostRole=safeString(body.hostRole,60)||'Host';
+    const sessionUser=await getSession(request,env),legacyHost=await getPublicHost(request,env);
+    const host=sessionUser?{id:sessionUser.id,name:sessionUser.name,email:sessionUser.email}:legacyHost;
+    if(!host)return error('Sign in to your Navstar account before creating a meeting.',401);
+    if(sessionUser?.mustChangePassword)return error('Change your temporary password before creating a meeting.',403);
+    const title=safeString(body.title,140),description=safeString(body.description,3000),agenda=safeString(body.agenda,5000),hostRole=safeString(body.hostRole,60)||'Host';
     const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
+    const coverImageUrl=safeString(body.coverImageUrl,1000),settings=body.settings&&typeof body.settings==='object'?body.settings:{};
     const allowedFields=['idNumber','phone','organisation'];
     const requiredFields=Array.isArray(body.requiredFields)?[...new Set(body.requiredFields.filter(x=>allowedFields.includes(x)))]:[];
     if(title.length<3)return error('Enter a meeting title of at least 3 characters.');
@@ -93,11 +101,12 @@ export async function onRequestPost({request,env}) {
     const meetingCode=joinCode.slice(0,3)+'-'+joinCode.slice(3);
     const passwordHash=await hashPassword(meetingCode),hostKey=randomPassword()+randomPassword().slice(0,8),hostHash=await hashPassword(hostKey);
     const id=uuid(),roomName='navstar-public-'+id.replace(/[^a-zA-Z0-9-]/g,'').slice(0,52);
-    await env.DB.prepare(`INSERT INTO navstar_meetings(id,title,description,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme,host_email,audience_type,public_host_id,meeting_code,required_fields_json)
-      VALUES(?,?,?,?,?,?,'link',?,?,?,1,?,?,?,?,?,?, 'all',?,?,?)`)
-      .bind(id,title,description,roomName,startsAt||null,endsAt||null,passwordHash.salt,passwordHash.hash,'navstar-public-meeting-host',host.name,hostRole,hostHash.salt,hostHash.hash,theme,host.email,host.id,meetingCode,JSON.stringify(requiredFields)).run();
+    const createdBy=sessionUser?.id||'navstar-public-meeting-host';
+    await env.DB.prepare(`INSERT INTO navstar_meetings(id,title,description,agenda,room_name,starts_at,ends_at,access_type,join_password_salt,join_password_hash,created_by,is_public,host_name,host_role,host_key_salt,host_key_hash,theme,host_email,audience_type,public_host_id,meeting_code,required_fields_json,cover_image_url,meeting_settings_json)
+      VALUES(?,?,?,?,?,?,?,'link',?,?,?,1,?,?,?,?,?,?, 'all',?,?,?,?,?)`)
+      .bind(id,title,description,agenda,roomName,startsAt||null,endsAt||null,passwordHash.salt,passwordHash.hash,createdBy,host.name,hostRole,hostHash.salt,hostHash.hash,theme,host.email,legacyHost&&!sessionUser?legacyHost.id:null,meetingCode,JSON.stringify(requiredFields),coverImageUrl,JSON.stringify({waitingRoom:Boolean(settings.waitingRoom),autoAdmit:Boolean(settings.autoAdmit),chatEnabled:settings.chatEnabled!==false,allowScreenShare:settings.allowScreenShare!==false,recordingNotice:settings.recordingNotice!==false})).run();
     const meetingUrl=new URL('/meet/'+encodeURIComponent(id),request.url).toString();
-    return json({created:true,meeting:{id,title,description,host_name:host.name,host_role:hostRole,host_email:host.email,is_public:1,theme,required_fields:requiredFields},meetingUrl,joinCode:meetingCode,hostKey,hostIdentity:'host-'+id},201);
+    return json({created:true,meeting:{id,title,description,agenda,host_name:host.name,host_role:hostRole,host_email:host.email,is_public:1,theme,cover_image_url:coverImageUrl,required_fields:requiredFields,starts_at:startsAt||null,ends_at:endsAt||null},meetingUrl,joinCode:meetingCode,hostKey:sessionUser?null:hostKey,hostIdentity:'host-'+id},201);
   }
   const publicHost=await getPublicHost(request,env);
   const sessionUser=await getSession(request,env);
@@ -143,6 +152,20 @@ export async function onRequestPost({request,env}) {
   if(!meeting)return error('Meeting not found.',404);
   const publicMeetingOwner=Boolean(publicHost&&await env.DB.prepare('SELECT id FROM navstar_meetings WHERE id=? AND public_host_id=?').bind(meetingId,publicHost.id).first());
   if(!(adminRoles.includes(user.role)||meeting.created_by===user.id||publicMeetingOwner))return error('Only the organiser or an administrator can manage this meeting.',403);
+  if(action==='update_public_meeting'){
+    const title=safeString(body.title,140),description=safeString(body.description,3000),agenda=safeString(body.agenda,5000);
+    const startsAt=safeString(body.startsAt,40),endsAt=safeString(body.endsAt,40),theme=safeString(body.theme,30)||'navstar-blue';
+    const coverImageUrl=safeString(body.coverImageUrl,1000),settings=body.settings&&typeof body.settings==='object'?body.settings:{};
+    const requiredFields=Array.isArray(body.requiredFields)?[...new Set(body.requiredFields.filter(x=>['idNumber','phone','organisation'].includes(x)))]:[];
+    if(title.length<3)return error('Enter a meeting title of at least 3 characters.');
+    if(startsAt&&!datePattern.test(startsAt))return error('Enter a valid meeting start date and time.');
+    if(endsAt&&!datePattern.test(endsAt))return error('Enter a valid meeting end date and time.');
+    if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))return error('Meeting end time must be later than its start time.');
+    const settingsJson=JSON.stringify({waitingRoom:Boolean(settings.waitingRoom),autoAdmit:Boolean(settings.autoAdmit),chatEnabled:settings.chatEnabled!==false,allowScreenShare:settings.allowScreenShare!==false,recordingNotice:settings.recordingNotice!==false});
+    await env.DB.prepare('UPDATE navstar_meetings SET title=?,description=?,agenda=?,starts_at=?,ends_at=?,theme=?,cover_image_url=?,required_fields_json=?,meeting_settings_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
+      .bind(title,description,agenda,startsAt||null,endsAt||null,theme,coverImageUrl,JSON.stringify(requiredFields),settingsJson,meetingId).run();
+    return json({updated:true,meetingId,settings:JSON.parse(settingsJson)});
+  }
   if(action==='delete'){
     if(!adminRoles.includes(user.role))return error('Only administrators can permanently delete meetings.',403);
     await env.DB.prepare('DELETE FROM navstar_meetings WHERE id=?').bind(meetingId).run();
