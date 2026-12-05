@@ -20,7 +20,7 @@ export async function onRequestPost({request,env}){
    if(!env.RESEND_API_KEY||!env.MAIL_FROM)return error('Password recovery email is not configured. Please contact Navstar support.',503);
    const token=tokenValue(),tokenHash=await sha256(token),expires=new Date(Date.now()+15*60*1000).toISOString();
    await env.DB.prepare('INSERT INTO customer_password_resets(id,customer_id,token_hash,expires_at) VALUES(?,?,?,?)').bind(uuid(),account.id,tokenHash,expires).run();
-   const resetUrl=new URL('/account?resetToken='+encodeURIComponent(token),request.url).toString();
+   const returnTo=String(body.returnTo||'');const safeReturnTo=returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:'';const resetUrl=new URL('/account?resetToken='+encodeURIComponent(token)+(safeReturnTo?'&returnTo='+encodeURIComponent(safeReturnTo):''),request.url).toString();
    const sent=await sendBrandedEmail(env,{email:account.email,subject:'Reset your Navstar account password',heading:'Password reset requested',preheader:'Your secure reset link expires in 15 minutes.',message:'Hello '+account.full_name+',\n\nA password reset was requested for your Navstar account. Use the secure link below to choose a new password. The link expires in 15 minutes and can be used once.\n\n'+resetUrl+'\n\nIf you did not request this, ignore this email.\n\nNavstar Digital Hub'});
    if(!sent.ok){await env.DB.prepare('DELETE FROM customer_password_resets WHERE token_hash=?').bind(tokenHash).run();return error('The password-reset email could not be delivered. Please try again later.',502);}
   }
