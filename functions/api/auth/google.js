@@ -7,7 +7,8 @@ const safeNext=(role)=>role==='student'?'/student-portal':role==='admin'?'/admin
 const returnCookie='navstar_google_return';
 const clearState=cookie+'=; Path=/api/auth/google; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
 const clearReturn=returnCookie+'=; Path=/api/auth/google; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
-const safeReturn=(value)=>typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\\\')?value:'/account';
+const safeReturn=(value)=>typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\')&&!/[\\r\\n]/.test(value)?value:'/account';
+const redirect=(location,cookies=[])=>{const headers=new Headers({Location:location,'Cache-Control':'no-store'});for(const value of cookies)headers.append('Set-Cookie',value);return new Response(null,{status:302,headers});};
 
 export async function onRequestGet({request,env}){
  const url=new URL(request.url),callback=url.searchParams.get('callback')==='1';
@@ -24,7 +25,7 @@ export async function onRequestGet({request,env}){
  const state=url.searchParams.get('state')||'',saved=cookies.find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'';
  const returnTo=safeReturn(decodeURIComponent(cookies.find(x=>x.startsWith(returnCookie+'='))?.slice(returnCookie.length+1)||'%2Faccount'));
  const clearCookies=[clearState,clearReturn];
- if(!state||!saved||state!==saved||!url.searchParams.get('code'))return new Response(null,{status:302,headers:{Location:'/account?google=state-error','Set-Cookie':clearCookies}});
+ if(!state||!saved||state!==saved||!url.searchParams.get('code'))return redirect('/account?google=state-error',clearCookies);
  try{
   const tokenResponse=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:url.searchParams.get('code'),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:redirectUri,grant_type:'authorization_code'})});
   const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.id_token)throw new Error('Google could not verify this sign-in.');
@@ -33,8 +34,8 @@ export async function onRequestGet({request,env}){
   const email=String(identity.email).trim().toLowerCase();
   if(!env.DB)throw new Error('Customer account storage is not configured.');
   let customer=await env.DB.prepare('SELECT id,full_name,email,phone,google_sub,status FROM customer_accounts WHERE lower(email)=lower(?) LIMIT 1').bind(email).first();
-  if(customer&&customer.status!=='active')return new Response(null,{status:302,headers:{Location:'/account?google=account-suspended','Set-Cookie':clearCookies}});
-  if(customer?.google_sub&&customer.google_sub!==identity.sub)return new Response(null,{status:302,headers:{Location:'/account?google=account-link-conflict','Set-Cookie':clearCookies}});
+  if(customer&&customer.status!=='active')return redirect('/account?google=account-suspended',clearCookies);
+  if(customer?.google_sub&&customer.google_sub!==identity.sub)return redirect('/account?google=account-link-conflict',clearCookies);
   if(!customer){
    const fullName=String(identity.name||email.split('@')[0]).trim().slice(0,120)||'Navstar Customer';
    const randomPassword=Array.from(crypto.getRandomValues(new Uint8Array(48)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -45,9 +46,9 @@ export async function onRequestGet({request,env}){
    await env.DB.prepare('UPDATE customer_accounts SET google_sub=?,updated_at=strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE id=? AND (google_sub IS NULL OR google_sub=?)').bind(identity.sub,customer.id,identity.sub).run();
   }
   const session=await setCustomerSession(env,customer.id);
-  const headers=new Headers({Location:returnTo,'Cache-Control':'no-store'});headers.append('Set-Cookie',session);for(const item of clearCookies)headers.append('Set-Cookie',item);return new Response(null,{status:302,headers});
+  return redirect(returnTo,[session,...clearCookies]);
  }catch(e){
   console.error('Public Google customer sign-in failed:',String(e?.message||e));
-  return new Response(null,{status:302,headers:{Location:'/account?google=failed','Set-Cookie':clearCookies}});
+  return redirect('/account?google=failed',clearCookies);
  }
 }
