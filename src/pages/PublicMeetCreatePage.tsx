@@ -52,7 +52,9 @@ export function PublicMeetCreatePage(){
   meeting.agenda?'Agenda:\n'+meeting.agenda:'',
   meeting.description?'Details:\n'+meeting.description:'',
   'Join meeting: '+url,
+  'Entry: '+(()=>{try{const s=typeof meeting.meeting_settings_json==='string'?JSON.parse(meeting.meeting_settings_json):(meeting.settings||{});return s.waitingRoom?(s.autoAdmit?'Waiting room enabled with automatic admission':'Host approval required in waiting room'):'Direct entry after Navstar sign-in';}catch{return 'Sign in required';}})(),
   meeting.meeting_code||created?.joinCode?'Meeting code: '+(meeting.meeting_code||created?.joinCode):'',
+  (meeting.cover_image_url||meeting.coverImageUrl)?'Meeting cover: '+(meeting.cover_image_url||meeting.coverImageUrl):'',
   'Please sign in with your email account before joining.'
  ].filter(Boolean).join('\n\n');
  const joinByCode=async(e:React.FormEvent)=>{e.preventDefault();setJoining(true);setError('');try{const r=await fetch('/api/meetings?joinCode='+encodeURIComponent(joinCodeInput),{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw new Error(d.error||'Meeting code not found.');window.location.assign(d.meeting.meetingUrl);}catch(e){setError(e instanceof Error?e.message:'Meeting code not found.');}finally{setJoining(false);}};
