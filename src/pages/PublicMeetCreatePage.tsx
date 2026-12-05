@@ -41,7 +41,6 @@ export function PublicMeetCreatePage(){
     if(!active)return;
     if(!currentAccount){window.location.replace('/account?returnTo='+encodeURIComponent('/meet'));return;}
     setAccount(currentAccount);
-    setPublicFullName(currentAccount.name||'');setPublicEmail(currentAccount.email||'');setPublicPhone(currentAccount.phone||'');
     const list=await fetch('/api/meetings?publicHost=1',{credentials:'same-origin',cache:'no-store'}),data=await list.json();
     if(active&&list.ok)setHostMeetings(data.meetings||[]);
    }catch{if(active)setError('Could not verify your Navstar sign-in. Refresh the page and try again.');}
