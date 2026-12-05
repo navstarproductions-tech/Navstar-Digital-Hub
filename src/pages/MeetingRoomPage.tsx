@@ -82,7 +82,7 @@ export function MeetingRoomPage(){
  const authenticatePublic=async(e:any)=>{
    e.preventDefault();setError('');
    if(publicAuthMode==='register'&&publicPassword!==publicConfirmPassword){setError('Your passwords do not match.');return;}
-   if(publicAuthMode==='register'&&publicFullName.trim().split(/\\s+/).length<2){setError('Enter your full names.');return;}
+   if(publicAuthMode==='register'&&publicFullName.trim().split(/\s+/).length<2){setError('Enter your full names.');return;}
    setPublicAuthBusy(true);
    try{const response=await fetch('/api/meetings',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:publicAuthMode==='register'?'public_host_register':'public_host_login',name:publicFullName,email,phone:publicPhone,password:publicPassword,confirmPassword:publicConfirmPassword})});const data=await response.json();if(!response.ok||!data.host)throw new Error(data.error||'Your public meeting account could not be verified.');setSignedInAccount(data.host);setDisplayName(data.host.name||'');setEmail(data.host.email||'');setPublicFullName(data.host.name||'');setPublicPhone(data.host.phone||'');setPublicPassword('');setPublicConfirmPassword('');}catch(err){setError(err instanceof Error?err.message:'Public meeting sign-in failed.');}finally{setPublicAuthBusy(false);}
   };
