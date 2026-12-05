@@ -7,7 +7,7 @@ const safeNext=(role)=>role==='student'?'/student-portal':role==='admin'?'/admin
 const returnCookie='navstar_google_return';
 const clearState=cookie+'=; Path=/api/auth/google; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
 const clearReturn=returnCookie+'=; Path=/api/auth/google; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
-const safeReturn=(value)=>typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\')&&!/[\\r\\n]/.test(value)?value:'/account';
+const safeReturn=(value)=>typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//')&&!value.includes(String.fromCharCode(92))&&!value.split('').some(char=>char.charCodeAt(0)<32)?value:'/account';
 const redirect=(location,cookies=[])=>{const headers=new Headers({Location:location,'Cache-Control':'no-store'});for(const value of cookies)headers.append('Set-Cookie',value);return new Response(null,{status:302,headers});};
 
 export async function onRequestGet({request,env}){
@@ -23,7 +23,9 @@ export async function onRequestGet({request,env}){
  }
  const cookies=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim());
  const state=url.searchParams.get('state')||'',saved=cookies.find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'';
- const returnTo=safeReturn(decodeURIComponent(cookies.find(x=>x.startsWith(returnCookie+'='))?.slice(returnCookie.length+1)||'%2Faccount'));
+ const rawReturn=cookies.find(x=>x.startsWith(returnCookie+'='))?.slice(returnCookie.length+1)||'%2Faccount';
+ let decodedReturn='/account';try{decodedReturn=decodeURIComponent(rawReturn);}catch{}
+ const returnTo=safeReturn(decodedReturn);
  const clearCookies=[clearState,clearReturn];
  if(!state||!saved||state!==saved||!url.searchParams.get('code'))return redirect('/account?google=state-error',clearCookies);
  try{
