@@ -64,7 +64,7 @@ export function MeetingRoomPage(){
   try{const saved=JSON.parse(sessionStorage.getItem('navstar:meeting-entry:'+id)||'{}');if(saved.displayName)setDisplayName(saved.displayName);if(saved.email)setEmail(saved.email);if(saved.joinCode)setJoinCode(saved.joinCode);if(saved.details)setDetails(saved.details);}catch{}
   fetch('/api/meetings?publicMeeting='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(async r=>{if(!r.ok)return null;return r.json();}).then(async d=>{
    if(!d?.meeting)return;
-   const m=d.meeting;setMeeting(m);setRequiredFields(m.requiredFields||[]);
+   const m=d.meeting;setMeeting(m);setRequiredFields([]);
    setEditTitle(m.title||'');setEditDescription(m.description||'');setEditAgenda(m.agenda||'');
    const local=(v:string|null)=>v?new Date(v).toISOString().slice(0,16):'';
    setEditStartsAt(local(m.startsAt));setEditEndsAt(local(m.endsAt));
