@@ -1,8 +1,9 @@
 import { getSession, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../../_shared/http.js';
+import { getCustomerMeetingHost } from '../../_shared/public-meeting-host.js';
 
 async function meetingAccess(env,request,user,meetingId,hostKey){
- const universal=await env.DB.prepare('SELECT id,title,created_by,status,is_public,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
+ const universal=await env.DB.prepare('SELECT id,title,created_by,status,is_public,public_host_id,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
  if(universal){
   const customerHost=Number(universal.is_public)===1?await getCustomerMeetingHost(request,env):null;
   const publicHost=Boolean(customerHost&&customerHost.id===universal.public_host_id)||(Number(universal.is_public)===1&&Boolean(hostKey)&&await verifyPassword(hostKey,universal.host_key_salt,universal.host_key_hash));
@@ -29,7 +30,7 @@ export async function onRequestPost({request,env}){
  if(!env.DB||!env.AI)return error('AI minutes generation is not configured.',503);
  const user=await getSession(request,env);let body;try{body=await readJson(request,2048)}catch{return error('Invalid minutes request.');}
  const id=safeString(body.meetingId,80),hostKey=safeString(body.hostKey,120);if(!id)return error('Meeting ID is required.');
- const access=await meetingAccess(env,user,id,hostKey);if(access.error)return access.error;
+ const access=await meetingAccess(env,request,user,id,hostKey);if(access.error)return access.error;
  const transcriptTable=access.universal?'navstar_meeting_transcript_segments':'meeting_transcript_segments';
  const rows=await env.DB.prepare('SELECT speaker_name,transcript_text,created_at FROM '+transcriptTable+' WHERE meeting_id=? ORDER BY created_at,id LIMIT 500').bind(id).all();
  const transcript=(rows.results||[]).map(row=>'['+row.created_at+'] '+row.speaker_name+': '+row.transcript_text).join('\n').slice(0,80000);
