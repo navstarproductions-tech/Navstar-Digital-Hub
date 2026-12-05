@@ -1,5 +1,6 @@
 import { getSession, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, uuid } from '../../_shared/http.js';
+import { getCustomerMeetingHost } from '../../_shared/public-meeting-host.js';
 
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
@@ -9,10 +10,11 @@ export async function onRequestPost({request,env}){
  let form;try{form=await request.formData()}catch{return error('Upload a valid temporary audio segment.');}
  const meetingId=String(form.get('meetingId')||'').slice(0,80),audio=form.get('audio'),hostKey=String(form.get('hostKey')||'').slice(0,120);
  if(!meetingId||!(audio instanceof File)||!audio.type.startsWith('audio/')||audio.size<1||audio.size>2.5*1024*1024)return error('Choose a valid audio segment smaller than 2.5 MB.');
- const universal=await env.DB.prepare('SELECT id,created_by,status,is_public,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
+ const universal=await env.DB.prepare('SELECT id,created_by,status,is_public,public_host_id,host_key_salt,host_key_hash FROM navstar_meetings WHERE id=?').bind(meetingId).first();
  let table='meeting_transcript_segments',speaker='Meeting audio';
  if(universal){
-  const publicHost=Number(universal.is_public)===1&&Boolean(hostKey)&&await verifyPassword(hostKey,universal.host_key_salt,universal.host_key_hash);
+  const customerHost=Number(universal.is_public)===1?await getCustomerMeetingHost(request,env):null;
+  const publicHost=Boolean(customerHost&&customerHost.id===universal.public_host_id)||(Number(universal.is_public)===1&&Boolean(hostKey)&&await verifyPassword(hostKey,universal.host_key_salt,universal.host_key_hash));
   if(!publicHost&&!(user&&(user.role==='admin'||user.role==='principal'||universal.created_by===user.id)))return error('Only the meeting host or an administrator can process meeting audio.',403);
   if(universal.status==='cancelled'||universal.status==='completed')return error('This meeting is closed.',410);
   table='navstar_meeting_transcript_segments';
