@@ -1,11 +1,11 @@
 import { getSession, verifyPassword } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, readJson, safeString } from '../../_shared/http.js';
-import { getPublicHost } from '../../_shared/public-meeting-host.js';
+import { getCustomerMeetingHost } from '../../_shared/public-meeting-host.js';
 
 async function resolveHost(request,env,meeting,hostKey=''){
- const user=await getSession(request,env),legacy=Number(meeting.is_public)===1?await getPublicHost(request,env):null;
+ const user=await getSession(request,env),customerHost=Number(meeting.is_public)===1?await getCustomerMeetingHost(request,env):null;
  const keyMatch=Boolean(hostKey&&meeting.host_key_hash&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash));
- return Boolean((user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))||(legacy&&legacy.id===meeting.public_host_id)||keyMatch);
+ return Boolean((user&&(user.id===meeting.created_by||['admin','principal'].includes(user.role)))||(customerHost&&customerHost.id===meeting.public_host_id)||keyMatch);
 }
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Meeting service is unavailable.',503);
