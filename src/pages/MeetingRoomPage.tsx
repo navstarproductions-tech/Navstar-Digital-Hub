@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Mic, MicOff, Video, VideoOff, MonitorUp, MonitorStop, MessageSquare, Settings2, LogOut, Maximize, Users, Volume2, Shield, Palette, Clock, Sparkles, X } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, MonitorUp, MonitorStop, MessageSquare, Settings2, LogOut, Maximize, Minimize2, Users, Volume2, Shield, Palette, Clock, Sparkles, X } from 'lucide-react';
 
 declare global { interface Window { LivekitClient?: any } }
 function loadLiveKit():Promise<any>{
@@ -17,13 +17,13 @@ function loadLiveKit():Promise<any>{
 export function MeetingRoomPage(){
  const {id=''}=useParams();
  const [displayName,setDisplayName]=useState(''),[email,setEmail]=useState(''),[hostKey,setHostKey]=useState(''),[joinCode,setJoinCode]=useState(''),[requiredFields,setRequiredFields]=useState<string[]>([]),[details,setDetails]=useState<Record<string,string>>({}),[participantRole,setParticipantRole]=useState('Attendee');
- const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[error,setError]=useState('');
+ const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false),[error,setError]=useState(''),[waitingForAdmission,setWaitingForAdmission]=useState(false),[minimised,setMinimised]=useState(false),[waitingRequests,setWaitingRequests]=useState<any[]>([]);
  const [presenterName,setPresenterName]=useState('');
  const [meeting,setMeeting]=useState<any>(null),[participants,setParticipants]=useState<string[]>([]);
  const [micOn,setMicOn]=useState(true),[cameraOn,setCameraOn]=useState(true),[sharing,setSharing]=useState(false),[revision,setRevision]=useState(0);
  const [canManageMinutes,setCanManageMinutes]=useState(false),[isHost,setIsHost]=useState(false),[attendees,setAttendees]=useState<any[]>([]),[showSettings,setShowSettings]=useState(false),[showAttendance,setShowAttendance]=useState(true),[hostBusy,setHostBusy]=useState(''),[chatMessages,setChatMessages]=useState<any[]>([]),[chatDraft,setChatDraft]=useState(''),[showChat,setShowChat]=useState(false),[devices,setDevices]=useState<{audio:{id:string;label:string}[];video:{id:string;label:string}[]}>({audio:[],video:[]}),[transcribing,setTranscribing]=useState(false),[minutesBusy,setMinutesBusy]=useState(false),[minutes,setMinutes]=useState(''),[minutesNotice,setMinutesNotice]=useState('');
  const [roomSettings,setRoomSettings]=useState({echoCancellation:true,noiseSuppression:true,autoGainControl:true,startMuted:false,startCameraOff:false,chatEnabled:true,chatEveryone:true,allowScreenShare:true,waitingRoom:false,hostOnlyChat:false,hideParticipantNames:false,background:'navstar-blue',autoAdmit:false,recordingNotice:true});
- const [chatSettingsOpen,setChatSettingsOpen]=useState(false),[chatOnlyHosts,setChatOnlyHosts]=useState(false);
+ const [chatSettingsOpen,setChatSettingsOpen]=useState(false),[chatOnlyHosts,setChatOnlyHosts]=useState(false);\n const [editTitle,setEditTitle]=useState(''),[editDescription,setEditDescription]=useState(''),[editAgenda,setEditAgenda]=useState(''),[editStartsAt,setEditStartsAt]=useState(''),[editEndsAt,setEditEndsAt]=useState('');
  const roomRef=useRef<any>(null),videoGridRef=useRef<HTMLDivElement>(null),audioRef=useRef<HTMLDivElement>(null);
  const audioContextRef=useRef<AudioContext|null>(null),audioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null),audioSourcesRef=useRef<Set<string>>(new Set()),recorderRef=useRef<MediaRecorder|null>(null),recorderTimerRef=useRef<number|null>(null),transcribingRef=useRef(false),uploadsRef=useRef<Promise<void>[]>([]);
  const addAudioSources=()=>{
@@ -56,18 +56,42 @@ export function MeetingRoomPage(){
   }
   setParticipants(people.map((p:any)=>p.name||p.identity||'Participant'));
  };
- useEffect(()=>{if(!id)return;fetch('/api/meetings?publicMeeting='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(async r=>{if(!r.ok)return null;return r.json();}).then(d=>{if(d?.meeting){setMeeting(d.meeting);setRequiredFields(d.meeting.requiredFields||[]);}}).catch(()=>undefined);},[id]);
+ useEffect(()=>{
+  if(!id)return;
+  try{const saved=JSON.parse(sessionStorage.getItem('navstar:meeting-entry:'+id)||'{}');if(saved.displayName)setDisplayName(saved.displayName);if(saved.email)setEmail(saved.email);if(saved.joinCode)setJoinCode(saved.joinCode);if(saved.details)setDetails(saved.details);}catch{}
+  fetch('/api/meetings?publicMeeting='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store'}).then(async r=>{if(!r.ok)return null;return r.json();}).then(async d=>{
+   if(!d?.meeting)return;
+   const m=d.meeting;setMeeting(m);setRequiredFields(m.requiredFields||[]);
+   setEditTitle(m.title||'');setEditDescription(m.description||'');setEditAgenda(m.agenda||'');
+   const local=(v:string|null)=>v?new Date(v).toISOString().slice(0,16):'';
+   setEditStartsAt(local(m.startsAt));setEditEndsAt(local(m.endsAt));
+   if(m.settings)setRoomSettings(v=>({...v,...m.settings}));
+   if(m.isPublic){
+    const auth=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+    if(!auth.ok){window.location.replace('/login?returnTo='+encodeURIComponent('/meet/'+id));return;}
+    const user=await auth.json();if(user?.user){setDisplayName(user.user.name||'');setEmail(user.user.email||'');}
+   }
+  }).catch(()=>undefined);
+ },[id]);
  useEffect(()=>{if(connected){attachTracks();addAudioSources();}},[connected,revision]);
  useEffect(()=>{if(!connected)return;const markLeft=()=>{const identity=roomRef.current?.localParticipant?.identity;if(identity)void fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity,action:'left'})}).catch(()=>undefined);};window.addEventListener('pagehide',markLeft);return()=>window.removeEventListener('pagehide',markLeft);},[connected,id]);
  useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
  const join=async()=>{
-  if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}
+  if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}\n  try{sessionStorage.setItem('navstar:meeting-entry:'+id,JSON.stringify({displayName,email,joinCode,details}));}catch{}
   if(meeting?.isPublic&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError('Enter a valid email address to join this public meeting.');return;}
   for(const field of requiredFields){if(!String(details[field]||'').trim()){setError('Complete all additional details requested by the host.');return;}}
   setBusy(true);setError('');
   try{
-   const response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,email,displayName,hostKey,participantRole,joinCode,details})});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not join the meeting.');
+   let response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,email,displayName,hostKey,participantRole,joinCode,details})});
+   let data=await response.json();let waitCount=0;
+   while(response.ok&&data.waiting&&waitCount<120){
+    setWaitingForAdmission(true);await new Promise(resolve=>window.setTimeout(resolve,4000));waitCount++;
+    response=await fetch('/api/livekit/token',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,email,displayName,hostKey,participantRole,joinCode,details})});
+    data=await response.json();
+   }
+   setWaitingForAdmission(false);
+   if(!response.ok)throw new Error(data.error||'Could not join the meeting.');
+   if(data.waiting)throw new Error('You are still waiting for the host. Please try again shortly.');
    const sdk=await loadLiveKit(),room=new sdk.Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:roomSettings.echoCancellation,noiseSuppression:roomSettings.noiseSuppression,autoGainControl:roomSettings.autoGainControl}});roomRef.current=room;
    const refresh=()=>{setRevision(v=>v+1);if(recorderRef.current)addAudioSources();const presenters=[room.localParticipant,...Array.from(room.remoteParticipants.values())].filter((p:any)=>Array.from(p.trackPublications.values() as Iterable<any>).some((pub:any)=>pub.source===sdk.Track.Source.ScreenShare&&pub.track));setPresenterName(presenters[0]?.name||presenters[0]?.identity||'');};
    room.on(sdk.RoomEvent.TrackSubscribed,refresh).on(sdk.RoomEvent.TrackUnsubscribed,refresh).on(sdk.RoomEvent.ParticipantConnected,()=>{refresh();void refreshAttendance();}).on(sdk.RoomEvent.ParticipantDisconnected,()=>{refresh();void refreshAttendance();}).on(sdk.RoomEvent.DataReceived,(payload:any,participant:any)=>{try{const item=JSON.parse(new TextDecoder().decode(payload));if(item?.text)setChatMessages(items=>[...items,{name:item.name||participant?.name||'Participant',text:String(item.text).slice(0,1000),at:new Date().toLocaleTimeString()}]);}catch{}}).on(sdk.RoomEvent.LocalTrackPublished,refresh).on(sdk.RoomEvent.LocalTrackUnpublished,refresh).on(sdk.RoomEvent.Disconnected,()=>{setConnected(false);setSharing(false);setTranscribing(false);});
@@ -124,7 +148,7 @@ export function MeetingRoomPage(){
  };
  const refreshAttendance=async()=>{if(!canManageMinutes||!meeting?.isUniversal)return;try{const url='/api/meetings/attendance?meetingId='+encodeURIComponent(id);const r=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:hostKey?{'X-Navstar-Host-Key':hostKey}:{}});const d=await r.json();if(r.ok)setAttendees(d.attendees||[]);}catch{}};
  const hostAction=async(action:string,identity?:string)=>{setHostBusy(action+(identity||''));setError('');try{const r=await fetch('/api/livekit/control',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,hostKey,action,identity})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Host control failed.');setMinutesNotice(action==='mute_all'?'All participant microphones have been muted.':action==='end_meeting'?'Meeting ended for everyone.':'Host control applied.');if(action==='end_meeting'){await roomRef.current?.disconnect();roomRef.current=null;setConnected(false);setSharing(false);setParticipants([]);setAttendees([]);}}catch(e){setError(e instanceof Error?e.message:'Host control failed.');}finally{setHostBusy('');}};
- const leave=async()=>{if(transcribing)await stopAndGenerateMinutes();try{await fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity:roomRef.current?.localParticipant?.identity,action:'left'})});}catch{}await roomRef.current?.disconnect();roomRef.current=null;try{sessionStorage.removeItem('navstar:meeting-host:'+id);sessionStorage.removeItem('navstar:meeting-email:'+id);}catch{}setConnected(false);setSharing(false);setParticipants([]);setAttendees([]);};
+ const leave=async()=>{if(transcribing)await stopAndGenerateMinutes();try{await fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity:roomRef.current?.localParticipant?.identity,action:'left'})});}catch{}await roomRef.current?.disconnect();roomRef.current=null;try{sessionStorage.setItem('navstar:meeting-entry:'+id,JSON.stringify({displayName,email,joinCode,details}));}catch{}setConnected(false);setSharing(false);setParticipants([]);setAttendees([]);};
  const copyMinutes=async()=>{try{await navigator.clipboard.writeText(minutes);setMinutesNotice('Minutes copied to clipboard.');}catch{setMinutesNotice('Clipboard access was blocked by the browser.');}};
  const themes:Record<string,string>={'navstar-blue':'from-[#071a35] via-blue-950 to-[#16477e]','emerald':'from-emerald-950 via-teal-900 to-emerald-700','violet':'from-violet-950 via-indigo-900 to-violet-700','sunset':'from-rose-950 via-orange-900 to-amber-700','midnight':'from-slate-950 via-slate-900 to-slate-700','ocean':'from-cyan-950 via-sky-900 to-blue-700'};
  const themeClass=themes[roomSettings.background]||themes[meeting?.theme]||themes['navstar-blue'];
