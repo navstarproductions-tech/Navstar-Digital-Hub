@@ -67,7 +67,7 @@ export function MeetingRoomPage(){
    setEditTitle(m.title||'');setEditDescription(m.description||'');setEditAgenda(m.agenda||'');
    const local=(v:string|null)=>v?new Date(v).toISOString().slice(0,16):'';
    setEditStartsAt(local(m.startsAt));setEditEndsAt(local(m.endsAt));
-   if(m.settings)setRoomSettings(v=>({...v,...m.settings}));
+   if(m.settings)setRoomSettings(v=>({...v,...m.settings,background:m.theme||v.background}));
    if(m.isPublic){
     const auth=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
     if(!auth.ok){window.location.replace('/login?returnTo='+encodeURIComponent('/meet/'+id));return;}
@@ -77,7 +77,7 @@ export function MeetingRoomPage(){
  },[id]);
  useEffect(()=>{if(connected){attachTracks();addAudioSources();}},[connected,revision]);
  useEffect(()=>{if(!connected)return;const markLeft=()=>{const identity=roomRef.current?.localParticipant?.identity;if(identity)void fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity,action:'left'})}).catch(()=>undefined);};window.addEventListener('pagehide',markLeft);return()=>window.removeEventListener('pagehide',markLeft);},[connected,id]);
- useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[]);
+ useEffect(()=>()=>{transcribingRef.current=false;if(recorderTimerRef.current!==null)window.clearInterval(recorderTimerRef.current);recorderRef.current?.stop();const identity=roomRef.current?.localParticipant?.identity;if(identity)void fetch('/api/meetings/attendance',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({meetingId:id,identity,action:'left'})}).catch(()=>undefined);void audioContextRef.current?.close();void roomRef.current?.disconnect();roomRef.current=null;},[id]);
  const join=async()=>{
   if(!id||displayName.trim().length<2){setError('Enter the name participants should see.');return;}
   try{sessionStorage.setItem('navstar:meeting-entry:'+id,JSON.stringify({displayName,email,joinCode,details}));}catch{}
