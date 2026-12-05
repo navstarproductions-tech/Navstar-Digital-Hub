@@ -48,7 +48,8 @@ export function MeetingRoomPage(){
    let hasVideo=false;
    for(const publication of person.trackPublications.values()){
     const track=publication.track;if(!track)continue;
-    if(track.kind==='video'){const element=track.attach();element.className='absolute inset-0 h-full min-h-56 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;}
+    const isScreenShare=publication.source===window.LivekitClient?.Track?.Source?.ScreenShare;
+    if(track.kind==='video'){if(isScreenShare)card.className='relative col-span-full flex min-h-[75vh] items-center justify-center overflow-hidden rounded-2xl border border-cyan-400/30 bg-black shadow-2xl';const element=track.attach();element.className=isScreenShare?'absolute inset-0 h-full min-h-[75vh] w-full bg-black object-contain':'absolute inset-0 h-full min-h-56 w-full object-cover';(element as HTMLVideoElement).playsInline=true;card.appendChild(element);hasVideo=true;}
     else if(track.kind==='audio'){const element=track.attach();element.autoplay=true;audio.appendChild(element);void element.play?.().catch(()=>{});}
    }
    if(hasVideo)placeholder.remove();
