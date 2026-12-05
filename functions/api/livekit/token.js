@@ -22,7 +22,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120),publicHost= isPublic ? await getPublicHost(request,env) : null;
  const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(user&&user.id===meeting.created_by)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
- const participantEmail=(safeString(user?.email,180)||safeString(body.email,180)||(isHost?publicHost?.email:'')).toLowerCase();
+ const participantEmail=(safeString(user?.email,180)||safeString(publicHost?.email,180)||safeString(body.email,180)).toLowerCase();
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
  if(isPublic&&!user&&!publicHost)return error('Sign in with your Navstar account before joining this public meeting.',401);
  const requestedRole=safeString(body.participantRole,60)||'Attendee';
@@ -48,7 +48,7 @@ async function createParticipantToken(env,meeting,body,user,request) {
  }
  let identity='guest-'+uuid(),participantName=displayName,participantRole=safeString(body.participantRole,60)||'Guest';
  if(isHost){identity='host-'+meeting.id;participantName=meeting.host_name||user?.name||displayName;participantRole=meeting.host_role||'Host';}
- else if(isPublic&&user){identity=user.id;participantName=user.name||displayName;participantRole=user.role||requestedRole;}
+ else if(isPublic&&(user||publicHost)){identity=user?.id||publicHost.id;participantName=user?.name||publicHost.name||displayName;participantRole=user?.role||requestedRole;}
  if(!isPublic&&!user)return error('Sign in with your Navstar account to join an institutional meeting. Public meetings are available separately at /meet.',401);
  if(user&&!isPublic){
   if(user.role==='student'){const lifecycle=await env.DB.prepare('SELECT lifecycle_status FROM user_profiles WHERE user_id=?').bind(user.id).first().catch(()=>null);if(lifecycle&&lifecycle.lifecycle_status!=='active')return error('Your student lifecycle status does not currently permit joining live meetings.',403);}
