@@ -67,14 +67,14 @@ export async function onRequestPost({request,env}) {
   if(action==='public_host_recovery_request'){
     if(await rateLimited(env.DB,request,'public-meeting-host-recovery',{maximum:4,minutes:60}))return error('Too many reset requests. Please wait and try again.',429);
     const email=safeString(body.email,180).toLowerCase();
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return error('Enter the email address used for your public meeting account.');
+    if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return error('Enter the email address used for your public meeting account.');
     const account=await env.DB.prepare('SELECT id,email FROM navstar_public_hosts WHERE lower(email)=lower(?)').bind(email).first();
     if(account){
       if(!env.RESEND_API_KEY||!env.MAIL_FROM)return error('Password-reset email is temporarily unavailable. Please try again later.',503);
       const token=createResetToken(),tokenHash=await digestToken(token),expiresAt=new Date(Date.now()+15*60*1000).toISOString();
       await env.DB.prepare('UPDATE navstar_public_hosts SET password_reset_token_hash=?,password_reset_expires_at=? WHERE id=?').bind(tokenHash,expiresAt,account.id).run();
       const resetUrl=new URL('/meet?resetToken='+encodeURIComponent(token),request.url).toString();
-      const sent=await sendCustomerNotice(env,{email:account.email,subject:'Reset your Navstar public meeting password',message:'A password reset was requested for your Navstar public meeting account. Open the secure link below to create a new password. The link expires in 15 minutes and can be used once.\\n\\n'+resetUrl+'\\n\\nIf you did not request this reset, ignore this email.'});
+      const sent=await sendCustomerNotice(env,{email:account.email,subject:'Reset your Navstar public meeting password',message:'A password reset was requested for your Navstar public meeting account. Open the secure link below to create a new password. The link expires in 15 minutes and can be used once.\n\n'+resetUrl+'\n\nIf you did not request this reset, ignore this email.'});
       if(!sent.some(x=>x.status==='fulfilled'&&x.value?.ok!==false)){await env.DB.prepare('UPDATE navstar_public_hosts SET password_reset_token_hash=NULL,password_reset_expires_at=NULL WHERE id=?').bind(account.id).run();return error('The password-reset email could not be delivered. Please try again later.',502);}
     }
     return json({sent:true,message:'If that email belongs to a public meeting account, a password-reset link has been sent. Check your inbox. The link is valid for 15 minutes.'});
