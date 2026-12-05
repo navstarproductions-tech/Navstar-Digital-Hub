@@ -18,9 +18,10 @@ async function signToken(apiKey,apiSecret,roomName,identity,name,isHost=false) {
  return input+'.'+base64url(signature);
 }
 async function createParticipantToken(env,meeting,body,user,request) {
- const password=safeString(body.password,100),displayName=safeString(user?.name,80)||safeString(body.displayName,80)||'Guest participant';
+ const password=safeString(body.password,100);
  const isPublic=Number(meeting.is_public)===1;
  const hostKey=safeString(body.hostKey,120),publicHost= isPublic ? await getPublicHost(request,env) : null;
+ const displayName=safeString(user?.name,80)||safeString(publicHost?.name,80)||safeString(body.displayName,80)||'Guest participant';
  const isHost=isPublic&&((publicHost&&publicHost.id===meeting.public_host_id)||(user&&user.id===meeting.created_by)||(Boolean(hostKey)&&Boolean(meeting.host_key_hash)&&await verifyPassword(hostKey,meeting.host_key_salt,meeting.host_key_hash)));
  const participantEmail=(safeString(user?.email,180)||safeString(publicHost?.email,180)||safeString(body.email,180)).toLowerCase();
  if(isPublic&&hostKey&&!isHost)return error('That host access key is incorrect. Join as an attendee without entering a host key, or check the key supplied when the meeting was created.',403);
