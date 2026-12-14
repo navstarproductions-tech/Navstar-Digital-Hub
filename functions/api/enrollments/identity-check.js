@@ -73,7 +73,7 @@ export async function onRequestPost({request,env}) {
   if(validation)return error(validation);
   const course=await env.DB.prepare('SELECT id,title FROM courses WHERE id=? AND status=?').bind(courseId,'active').first();
   if(!course)return error('The selected course is not available.',404);
-  const match=await env.DB.prepare(`SELECT e.id,e.full_name,e.email,e.phone,e.date_of_birth,e.identity_type,e.identity_number,e.gender,e.nationality,
+  const match=await env.DB.prepare(`SELECT e.id,e.full_name,e.email,COALESCE(NULLIF(e.phone,''),p.phone) AS phone,e.date_of_birth,e.identity_type,e.identity_number,e.gender,e.nationality,
     e.study_mode,e.education_level,e.preferred_intake,e.experience,e.county,e.sub_county,e.ward,e.location,e.sub_location,
     e.emergency_contact_name,e.emergency_contact_phone,e.emergency_contact_relationship,e.support_needs,e.application_details_json
     FROM enrollments e LEFT JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id
@@ -83,6 +83,9 @@ export async function onRequestPost({request,env}) {
   if(!match)return json({found:false,canContinue:true,message:'No matching Navstar student record was found. You can continue with a new application.'});
   const registeredPhone=normalizePhone(match.phone);
   const suppliedPhone=normalizePhone(body.phone);
+  const phoneDigits=Number(rules.phoneDigits||10);
+  const rawPhoneDigits=String(body.phone||'').replace(/\\D/g,'');
+  if(!Number.isInteger(phoneDigits)||phoneDigits<9||phoneDigits>15||![phoneDigits-1,phoneDigits,phoneDigits+2].includes(rawPhoneDigits.length))return error('Enter a valid mobile number using the configured digit length.');
   if(!registeredPhone||registeredPhone!==suppliedPhone){
     return json({found:true,phoneMismatch:true,canContinue:false,message:'A Navstar record matches this identity, but the phone number does not match the registered number. For your protection, no student details have been displayed. Contact Admissions to verify your identity and request a phone-number update.'});
   }
@@ -120,7 +123,7 @@ export async function onRequestPost({request,env}) {
     fullName:match.full_name||saved.fullName||'',email,phone:registeredPhone,dateOfBirth:match.date_of_birth||saved.dateOfBirth||'',
     identityType,identityNumber,gender:match.gender||saved.gender||'',nationality:match.nationality||saved.nationality||'Kenyan',studyMode:match.study_mode||saved.studyMode||'',educationLevel:match.education_level||saved.educationLevel||'',
     county:match.county||saved.county||'',subCounty:match.sub_county||saved.subCounty||'',ward:match.ward||saved.ward||'',
-    location:match.location||saved.location||'',subLocation:match.sub_location||saved.subLocation||'',
+    location:match.location||saved.location||'',subLocation:match.sub_location||saved.subLocation||'',division:saved.division||'',
     emergencyContactName:match.emergency_contact_name||saved.emergencyContactName||'',
     emergencyContactPhone:match.emergency_contact_phone||saved.emergencyContactPhone||'',
     emergencyContactRelationship:match.emergency_contact_relationship||saved.emergencyContactRelationship||'',
