@@ -233,6 +233,22 @@ export function EnrollmentPage() {
           <h1 className="mt-2 text-3xl font-bold text-slate-950">Student application</h1>
           <p className="mt-2 text-slate-600">Complete all six sections for <strong>{course.title}</strong>. Each section unlocks after the current section is complete.</p>
         </div>
+        {!identityCleared && <Card className="mb-6 overflow-hidden border-blue-200 shadow-md">
+          <CardHeader className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 text-white">
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-300">Step 1 · Existing student check</p>
+            <CardTitle className="text-xl text-white">Confirm your identity before applying</CardTitle>
+            <CardDescription className="text-blue-100">Selected course: {course.title} · {course.duration} · KSh {Number(course.price).toLocaleString('en-KE')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2"><Label htmlFor="precheck-identity-type">Choose identity document</Label><select id="precheck-identity-type" value={identityType} onChange={event=>setIdentityType(event.target.value)} className={fieldClass}><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
+            <div className="space-y-2"><Label htmlFor="precheck-identity-number">Identity document number</Label><Input id="precheck-identity-number" value={identityNumber} onChange={event=>setIdentityNumber(event.target.value.toUpperCase().replace(/\s/g,''))} autoComplete="off" placeholder="Enter document number" /></div>
+            <div className="space-y-2"><Label htmlFor="precheck-phone">Registered mobile number</Label><Input id="precheck-phone" value={identityPhone} onChange={event=>setIdentityPhone(event.target.value)} inputMode="tel" placeholder="07xx xxx xxx"/></div>
+            <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Navstar checks its own student register. If a record exists, verification codes go only to the email and phone already registered on that record. Your details will not be shown until both codes are verified.</p>
+            <div className="sm:col-span-2"><Button type="button" disabled={identityLoading||identityNumber.trim().length<3||identityPhone.trim().length<9} onClick={()=>void checkExistingIdentity()} className="w-full bg-blue-800 hover:bg-blue-900">{identityLoading?'Checking…':'Check identity and continue'}</Button></div>
+            {identityStatus&&<p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-5 text-blue-950 sm:col-span-2">{identityStatus}</p>}
+          </CardContent>
+        </Card>}
+        {identityCleared && <>
         <div className="mb-6 grid grid-cols-7 gap-1.5" aria-label="Application progress">
           {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-blue-800':'bg-slate-200'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-blue-900':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
         </div>
@@ -290,6 +306,7 @@ export function EnrollmentPage() {
             <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
+        </>}
       </div>
       {otpOpen&&<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-800"><ShieldCheck className="h-6 w-6"/></div><h2 className="text-xl font-bold text-slate-950">Verify your contacts</h2><p className="mt-2 text-sm leading-6 text-slate-600">Enter the separate six-digit codes sent to your email and mobile phone.</p><div className="mt-5 space-y-3"><div><Label htmlFor="application-email-otp">Code sent to your email</Label><Input id="application-email-otp" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Email code" className="mt-1 h-12 text-center text-xl tracking-[.4em]" maxLength={6}/></div><div><Label htmlFor="application-sms-otp">Code sent by SMS to your phone</Label><Input id="application-sms-otp" value={smsOtp} onChange={event=>setSmsOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="SMS code" className="mt-1 h-12 text-center text-xl tracking-[.4em]" maxLength={6}/></div></div><div className="mt-5 flex gap-2"><Button variant="outline" className="flex-1" disabled={loading} onClick={()=>setOtpOpen(false)}>Cancel</Button><Button className="flex-1 bg-blue-800" disabled={loading||emailOtp.length!==6||smsOtp.length!==6} onClick={()=>void verifyOtpAndPay()}>{loading?'Verifying…':'Verify and pay'}</Button></div><p className="mt-3 text-xs text-slate-500">Codes expire after 10 minutes. Do not share your code with anyone.</p></div></div>}
     </main>
