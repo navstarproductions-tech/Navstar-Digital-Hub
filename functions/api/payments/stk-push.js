@@ -114,7 +114,6 @@ export async function onRequestGet({ request, env }) {
       display_reference: payment.reference, amount: payment.amount, status: payment.status,
       receipt_number: payment.receipt_number, internal_receipt_number: payment.internal_receipt_number,
       result_description: payment.result_description, transaction_date: payment.transaction_date,
-      callback_phone: payment.callback_phone, callback_amount: payment.callback_amount,
       updated_at: payment.updated_at,
     } });
   }
