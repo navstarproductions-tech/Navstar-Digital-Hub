@@ -8,9 +8,9 @@ const digest = async value => {
 const makeCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
 const makeToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
-const normalizeIdentity = value => safeString(value, 80).replace(/\\s+/g, '').toUpperCase();
+const normalizeIdentity = value => safeString(value, 80).replace(/\s+/g, '').toUpperCase();
 
 async function getRules(DB) {
   const row = await DB.prepare("SELECT value FROM system_state WHERE key='admin-configuration'").first();
@@ -29,7 +29,7 @@ function validateIdentity(type, number, rules) {
     if (!/^[A-Z0-9]+$/.test(number) || (rules.passportDigits === true && (!Number.isInteger(length) || length < 1 || length > 30 || number.length !== length))) return 'Enter a valid passport number using letters and numbers only.';
   } else {
     const length = digits[type];
-    if (!Number.isInteger(length) || length < 1 || length > 30 || !/^\\d+$/.test(number) || number.length !== length) return `The ${type.replace(/-/g,' ')} number must contain exactly ${length} digits.`;
+    if (!Number.isInteger(length) || length < 1 || length > 30 || !/^\d+$/.test(number) || number.length !== length) return `The ${type.replace(/-/g,' ')} number must contain exactly ${length} digits.`;
   }
   return '';
 }
@@ -92,7 +92,7 @@ export async function onRequestPost({request,env}) {
   if(action!=='verify')return error('Unsupported identity-check action.');
   const emailOtp=safeString(body.emailOtp,6),smsOtp=safeString(body.smsOtp,6);
   const email=String(match.email||'').trim().toLowerCase();
-  if(!/^\\d{6}$/.test(emailOtp)||!/^\\d{6}$/.test(smsOtp))return error('Enter both six-digit verification codes.');
+  if(!/^\d{6}$/.test(emailOtp)||!/^\d{6}$/.test(smsOtp))return error('Enter both six-digit verification codes.');
   const otp=await env.DB.prepare(`SELECT id,otp_hash,sms_otp_hash,attempts,expires_at FROM enrollment_application_otps
     WHERE email=? AND phone=? AND consumed_at IS NULL AND verified_at IS NULL ORDER BY created_at DESC LIMIT 1`).bind(email,registeredPhone).first();
   if(!otp||Number(otp.attempts)>=5||Date.parse(otp.expires_at)<=Date.now())return error('The verification codes have expired. Start the identity check again.',400);
