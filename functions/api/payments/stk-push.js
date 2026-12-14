@@ -28,13 +28,13 @@ export async function onRequestPost({ request, env }) {
     const session = await getSession(request, env);
     if (!session && await rateLimited(env.DB, request, 'public-enrollment-payment', { maximum: 3, minutes: 15 })) return error('Too many payment prompts. Please wait before trying again.', 429);
     const enrollment = await env.DB.prepare(`
-      SELECT enrollments.id, enrollments.display_ref, enrollments.email, enrollments.phone, enrollments.payment_status, enrollments.status, enrollments.approved_initial_payment, courses.price
+      SELECT enrollments.id, enrollments.display_ref, enrollments.email, enrollments.phone, enrollments.payment_status, enrollments.status, enrollments.approved_initial_payment, enrollments.application_verified_at, courses.price
       FROM enrollments JOIN courses ON courses.id = enrollments.course_id WHERE enrollments.id = ?
     `).bind(reference).first();
     if (!enrollment || enrollment.payment_status === 'paid') return error('Enrollment payment is not available.', 404);
     if (session && !['student', 'admin', 'finance', 'admissions', 'principal'].includes(session.role)) return error('This account cannot make an enrollment payment.', 403);
     if (session?.role === 'student' && String(enrollment.email).toLowerCase() !== String(session.email).toLowerCase()) return error('You can only pay fees for your own student account.', 403);
-    if (!session && enrollment.status !== 'under_review') return error('Sign in to the Student Portal before requesting a payment for an existing enrolment.', 401);
+    if (!session && !(enrollment.status === 'under_review' || (enrollment.status === 'submitted' && enrollment.application_verified_at))) return error('Sign in to the Student Portal before requesting a payment for this enrolment.', 401);
     if (!session && enrollment.phone !== phone) return error('Use the registered phone number or sign in to pay from another phone.', 403);
     const feeSnapshot = await env.DB.prepare(`
       SELECT COUNT(*) AS item_count, COALESCE(SUM(amount),0) AS total_fee,
@@ -109,6 +109,19 @@ export async function onRequestGet({ request, env }) {
   // bearer reference. Return confirmation fields only; no account is required.
   const privilegedPaymentViewer = session && ['admin','finance','admissions','principal'].includes(session.role);
   if (['donation', 'service'].includes(payment.purpose) && !privilegedPaymentViewer) {
+    return json({ payment: {
+      id: payment.id, purpose: payment.purpose, reference: payment.reference,
+      display_reference: payment.reference, amount: payment.amount, status: payment.status,
+      receipt_number: payment.receipt_number, internal_receipt_number: payment.internal_receipt_number,
+      result_description: payment.result_description, transaction_date: payment.transaction_date,
+      updated_at: payment.updated_at,
+    } });
+  }
+  if (!session && payment.purpose === 'enrollment') {
+    const owner = await env.DB.prepare('SELECT phone, status, application_verified_at FROM enrollments WHERE id=?').bind(payment.reference_id).first();
+    const publicApplicantPayment = owner && normalizePhone(owner.phone) === normalizePhone(payment.phone)
+      && (owner.status === 'under_review' || (owner.status === 'submitted' && owner.application_verified_at));
+    if (!publicApplicantPayment) return error('Sign in required.', 401);
     return json({ payment: {
       id: payment.id, purpose: payment.purpose, reference: payment.reference,
       display_reference: payment.reference, amount: payment.amount, status: payment.status,

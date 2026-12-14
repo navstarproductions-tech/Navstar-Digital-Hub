@@ -31,6 +31,7 @@ export function EnrollmentPage() {
   const [smsOtp, setSmsOtp] = useState('');
   const [paymentMessage, setPaymentMessage] = useState('');
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState(0);
   const [registrationId, setRegistrationId] = useState('');
   const [registrationReference, setRegistrationReference] = useState('');
   const [installments, setInstallments] = useState<Array<{label:string;amount:number;dueDate:string}>>([]);
@@ -117,6 +118,7 @@ export function EnrollmentPage() {
     setRegistrationId(result.id);
     setRegistrationReference(result.reference || result.id);
     setInstallments(result.installments || []);
+    setPaymentAmount(Number(result.amountDueNow || 0));
     setPaymentMessage(`Initial payment required: KSh ${Number(result.amountDueNow || 0).toLocaleString('en-KE')}. Approve the M-Pesa prompt on your phone. Your application remains pending until the payment provider confirms the transaction.`);
     const paymentResponse = await fetch('/api/payments/stk-push', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -223,6 +225,38 @@ export function EnrollmentPage() {
     finally { setLoading(false); }
   };
 
+  const retryEnrollmentPayment = async () => {
+    const form = document.getElementById('navstar-application-form') as HTMLFormElement | null;
+    if (!form || !registrationId) return;
+    const phone = String(new FormData(form).get('phone') || '').replace(/[\\s-]/g, '');
+    setLoading(true); setStatus('');
+    try {
+      const response = await fetch('/api/payments/stk-push', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ purpose:'enrollment', reference:registrationId, phone })
+      });
+      const payment = await response.json() as {id?:string;message?:string;error?:string};
+      if (!response.ok || !payment.id) throw new Error(payment.error || 'The M-Pesa prompt could not be started. Please try again.');
+      setStatus(payment.message || 'M-Pesa prompt sent. Approve it on your phone.');
+      let confirmed = false;
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await new Promise(resolve => window.setTimeout(resolve, 3000));
+        const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`);
+        const checkData = await check.json() as {payment?:{status?:string}};
+        if (checkData.payment?.status === 'paid') { confirmed = true; break; }
+        if (checkData.payment?.status === 'failed') throw new Error('Safaricom did not confirm this payment. You can request another prompt.');
+      }
+      if (confirmed) {
+        setPaymentConfirmed(true);
+        setStatus(`Payment confirmed. Your application ${registrationReference} has been received. Admissions will review it and send the decision to your verified contacts.`);
+      } else {
+        setStatus('The M-Pesa prompt is still awaiting confirmation. Do not submit another application; check your phone and try the payment button again if needed.');
+      }
+    } catch (cause) {
+      setStatus(cause instanceof Error ? cause.message : 'Could not start the M-Pesa payment.');
+    } finally { setLoading(false); }
+  };
+
   if (!course) return null;
   const fieldClass = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900';
   const textAreaClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
@@ -232,10 +266,11 @@ export function EnrollmentPage() {
     <main className="min-h-screen bg-slate-50 py-8 sm:py-12">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Link to="/courses" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950"><ArrowLeft className="h-4 w-4"/> Courses</Link>
-        <div className="mb-7 mt-5 border-b pb-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-800">NAVSTAR DIGITAL HUB / ADMISSIONS</p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-950">Student application</h1>
-          <p className="mt-2 text-slate-600">Complete all six sections for <strong>{course.title}</strong>. Each section unlocks after the current section is complete.</p>
+        <div className="mb-7 mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 px-6 py-7 text-white shadow-lg sm:px-8">
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-amber-300">NAVSTAR DIGITAL HUB · ADMISSIONS</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Student application</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">A guided application with secure identity checks, contact verification and M-Pesa payment confirmation.</p>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-white/15 px-3 py-1.5">{course.title}</span><span className="rounded-full bg-white/15 px-3 py-1.5">{course.duration}</span><span className="rounded-full bg-amber-300 px-3 py-1.5 text-blue-950">KSh {Number(course.price).toLocaleString('en-KE')}</span></div>
         </div>
         {!identityCleared && <Card className="mb-6 overflow-hidden border-blue-200 shadow-md">
           <CardHeader className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 text-white">
@@ -260,7 +295,7 @@ export function EnrollmentPage() {
         <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
           <form id="navstar-application-form" noValidate onSubmit={handleFinalSubmit} className="min-w-0 space-y-5">
             <Card>
-              <CardHeader><CardTitle>Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
+              <CardHeader className="border-b bg-slate-50/80"><CardTitle className="text-xl">Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div data-wizard-step={0} className={step===0?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
@@ -303,10 +338,10 @@ export function EnrollmentPage() {
             </div>
             {status&&<p role="status" className="rounded-xl border bg-white p-4 text-sm text-slate-700">{status}</p>}
             {paymentMessage&&<p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900">{paymentMessage}</p>}
-            {registrationId&&<Card className="border-emerald-200"><CardHeader><CardTitle className="flex items-center gap-2">{paymentConfirmed?<CheckCircle2 className="h-5 w-5 text-emerald-700"/>:<AlertCircle className="h-5 w-5 text-amber-700"/>}Application {paymentConfirmed?'received':'saved'}</CardTitle><CardDescription>Reference: {registrationReference}</CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-slate-700"><p>{paymentConfirmed?'Your payment is confirmed. Admissions will review your application and send a decision.':'Your application is saved while payment confirmation is pending. Do not submit another application.'}</p>{installments.length>0&&<div className="rounded-lg border p-3"><p className="font-bold">Published course fee instalments</p>{installments.map((item,index)=><p key={index} className="mt-1">{item.label}: KSh {item.amount.toLocaleString('en-KE')} {item.dueDate?'· Due '+item.dueDate:''}</p>)}</div>}<Link to="/login?role=student" className="inline-flex rounded-lg bg-blue-800 px-4 py-2.5 font-bold text-white">Student Portal</Link></CardContent></Card>}
+            {registrationId&&<Card className={paymentConfirmed?'border-emerald-300 shadow-md':'border-amber-300 shadow-md'}><CardHeader className={paymentConfirmed?'bg-emerald-50':'bg-amber-50'}><CardTitle className="flex items-center gap-2">{paymentConfirmed?<CheckCircle2 className="h-5 w-5 text-emerald-700"/>:<AlertCircle className="h-5 w-5 text-amber-700"/>}Application {paymentConfirmed?'received':'saved · payment required'}</CardTitle><CardDescription>Application reference: <strong>{registrationReference}</strong></CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-slate-700"><div className="rounded-xl border border-blue-200 bg-blue-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-blue-800">Initial M-Pesa payment</p><p className="mt-1 text-2xl font-extrabold text-blue-950">KSh {paymentAmount.toLocaleString('en-KE')}</p><p className="mt-1 text-xs leading-5 text-blue-900">Pay using the mobile number entered in your application. Your enrolment is not marked paid until Safaricom confirms the transaction.</p></div><p>{paymentConfirmed?'Your payment is confirmed. Admissions will review your application and send a decision.':'Your application is saved, but payment is not yet confirmed. Approve the M-Pesa prompt on your phone, or use the button below to retry. Do not submit another application.'}</p>{!paymentConfirmed&&<Button type="button" onClick={()=>void retryEnrollmentPayment()} disabled={loading} className="w-full bg-emerald-700 hover:bg-emerald-800">{loading?'Checking payment…':'Request / retry M-Pesa payment'}</Button>}{installments.length>0&&<div className="rounded-lg border p-3"><p className="font-bold">Published course fee instalments</p>{installments.map((item,index)=><p key={index} className="mt-1">{item.label}: KSh {item.amount.toLocaleString('en-KE')} {item.dueDate?'· Due '+item.dueDate:''}</p>)}</div>}<Link to="/login?role=student" className="inline-flex rounded-lg bg-blue-800 px-4 py-2.5 font-bold text-white">Student Portal</Link></CardContent></Card>}
           </form>
           <aside className="space-y-4 lg:sticky lg:top-24">
-            <Card><CardHeader><CardTitle className="text-lg">Application summary</CardTitle><CardDescription>Official published course details</CardDescription></CardHeader><CardContent className="space-y-4"><div className="aspect-video overflow-hidden rounded-lg bg-slate-100"><img src={course.image} alt={course.title} className="h-full w-full object-cover"/></div><div><h2 className="font-bold text-slate-950">{course.title}</h2><p className="mt-1 text-sm text-slate-500">{course.duration} · {course.category}</p></div><div className="flex justify-between border-t pt-4 text-sm"><span className="text-slate-600">Published course fee</span><strong>KSh {Number(course.price).toLocaleString('en-KE')}</strong></div></CardContent></Card>
+            <Card><CardHeader><CardTitle className="text-lg">Application summary</CardTitle><CardDescription>Official published course details</CardDescription></CardHeader><CardContent className="space-y-4"><div className="aspect-video overflow-hidden rounded-lg bg-slate-100"><img src={course.image} alt={course.title} className="h-full w-full object-cover"/></div><div><h2 className="font-bold text-slate-950">{course.title}</h2><p className="mt-1 text-sm text-slate-500">{course.duration} · {course.category}</p></div><div className="flex justify-between border-t pt-4 text-sm"><span className="text-slate-600">Published course fee</span><strong>KSh {Number(course.price).toLocaleString('en-KE')}</strong></div><div className="rounded-lg bg-blue-50 p-3 text-sm"><p className="font-bold text-blue-950">How payment works</p><p className="mt-1 leading-5 text-blue-900">After contact verification, Navstar sends an M-Pesa prompt for the configured admission fee. You must approve it on your phone. The remaining course balance can be paid later.</p></div></CardContent></Card>
             <div className="rounded-xl border-l-2 border-blue-800 bg-white p-4 text-sm text-slate-700"><p className="font-bold">Secure admissions</p><p className="mt-2 leading-5">Email and mobile OTP verification is required. Payment is only marked successful after Safaricom confirms it.</p></div>
             <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
