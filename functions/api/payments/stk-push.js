@@ -107,7 +107,8 @@ export async function onRequestGet({ request, env }) {
   const session = await getSession(request, env);
   // Public donation and service checkout use the unguessable payment UUID as a
   // bearer reference. Return confirmation fields only; no account is required.
-  if (!session && ['donation', 'service'].includes(payment.purpose)) {
+  const privilegedPaymentViewer = session && ['admin','finance','admissions','principal'].includes(session.role);
+  if (['donation', 'service'].includes(payment.purpose) && !privilegedPaymentViewer) {
     return json({ payment: {
       id: payment.id, purpose: payment.purpose, reference: payment.reference,
       display_reference: payment.reference, amount: payment.amount, status: payment.status,
