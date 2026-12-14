@@ -37,11 +37,14 @@ async function existingStudentCourse(DB, { courseId, identityType, identityNumbe
     SELECT COUNT(DISTINCT CASE WHEN e.status IN ('submitted','under_review','accepted') THEN e.course_id END) AS course_count,
       MAX(CASE WHEN e.course_id = ? AND e.status IN ('submitted','under_review','accepted') THEN 1 ELSE 0 END) AS same_course,
       MAX(CASE WHEN lower(e.email)=lower(?) AND e.phone=? THEN 1 ELSE 0 END) AS contacts_match,
-      MAX(CASE WHEN e.identity_number IS NOT NULL THEN 1 ELSE 0 END) AS identity_found
+      MAX(CASE WHEN e.identity_number IS NOT NULL OR p.national_id IS NOT NULL THEN 1 ELSE 0 END) AS identity_found
     FROM enrollments e
-    WHERE ((? <> '' AND e.identity_type=? AND upper(replace(e.identity_number,' ',''))=upper(?))
+    LEFT JOIN users u ON lower(u.email)=lower(e.email)
+    LEFT JOIN user_profiles p ON p.user_id=u.id
+    WHERE ((? <> '' AND ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=upper(?))
+      OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=upper(?))))
       OR (? <> '' AND lower(e.email)=lower(?)))
-  `).bind(courseId,email||'',phone||'',identityNumber||'',identityType||'',identityNumber||'',email||'',email||'').first();
+  `).bind(courseId,email||'',phone||'',identityNumber||'',identityType||'',identityNumber||'',identityType||'',identityNumber||'',email||'',email||'').first();
   return {
     identityFound:Number(row?.identity_found||0)===1,
     contactsMatch:Number(row?.contacts_match||0)===1,
