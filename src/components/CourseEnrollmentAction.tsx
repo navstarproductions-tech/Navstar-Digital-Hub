@@ -154,13 +154,18 @@ export function CourseEnrollmentAction({ courseId, className }: { courseId: stri
               </>}
             </div>
 
-            <div className="relative flex flex-col-reverse gap-2 border-t border-white/10 bg-slate-950/20 px-5 py-4 sm:flex-row sm:justify-between sm:px-6">
+            <div className="relative flex flex-col gap-2 border-t border-white/10 bg-slate-950/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <button type="button" onClick={closePopup} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/10">
                 <ArrowLeft className="h-4 w-4" /> Back to courses
               </button>
-              <a href="tel:+254797688576" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-black text-slate-950 transition hover:bg-cyan-300">
-                <PhoneCall className="h-4 w-4" /> Contact Navstar
-              </a>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {phase === 'open' && <button type="button" onClick={() => { closePopup(); navigate('/enroll/' + courseId); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-300 focus:outline-none focus:ring-4 focus:ring-emerald-200/30">
+                  Continue to application <ArrowRight className="h-4 w-4" />
+                </button>}
+                <a href="tel:+254797688576" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-sm font-black text-slate-950 transition hover:bg-cyan-300">
+                  <PhoneCall className="h-4 w-4" /> Contact Navstar
+                </a>
+              </div>
             </div>
           </section>
         </div>,
