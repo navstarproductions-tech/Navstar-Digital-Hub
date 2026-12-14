@@ -142,6 +142,10 @@ export async function onRequestPost(context) {
     setupUrl = new URL('/set-password', new URL(request.url).origin).toString() + '#token=' + encodeURIComponent(token);
     passwordSetupSent = true;
   }
+  const feeItems = await env.DB.prepare('SELECT item_name,amount,due_stage FROM enrollment_fee_items WHERE enrollment_id=? ORDER BY created_at,item_name').bind(enrollmentId).all();
+  const feeBreakdown = feeItems.results?.length
+    ? feeItems.results.map((item,index) => `${index+1}. ${item.item_name} — KSh ${Number(item.amount||0).toLocaleString('en-KE')} · ${String(item.due_stage||'as scheduled').replace(/_/g,' ')}`).join('\\n')
+    : 'The application has no separate fee-item snapshot. The published course fee above remains the authoritative total; contact Finance for the current itemised schedule.';
   const officialDate = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'long' });
   const common = `Applicant: ${enrollment.full_name}
 Application reference: ${enrollment.display_ref}
