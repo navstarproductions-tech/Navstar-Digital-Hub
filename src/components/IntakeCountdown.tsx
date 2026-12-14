@@ -21,7 +21,7 @@ function dateLabel(value?: string) {
     .format(new Date(value + 'T12:00:00+03:00'));
 }
 
-function CountdownUnits({ milliseconds }: { milliseconds: number }) {
+function unitsForCompact(milliseconds: number) {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
   const units = [
     { label: 'Days', value: Math.floor(total / 86400) },
@@ -29,12 +29,7 @@ function CountdownUnits({ milliseconds }: { milliseconds: number }) {
     { label: 'Minutes', value: Math.floor((total % 3600) / 60) },
     { label: 'Seconds', value: total % 60 },
   ];
-  return <div className="grid grid-cols-4 gap-2 sm:gap-3">
-    {units.map(unit => <div key={unit.label} className="rounded-xl border border-white/10 bg-slate-950/35 px-2 py-3 text-center">
-      <div className="font-mono text-2xl font-black tabular-nums tracking-tight text-white sm:text-3xl">{String(unit.value).padStart(2, '0')}</div>
-      <div className="mt-1 text-[9px] font-bold uppercase tracking-[.16em] text-blue-200 sm:text-[10px]">{unit.label}</div>
-    </div>)}
-  </div>;
+  return units;
 }
 
 export function IntakeCountdown({ intake: suppliedIntake }: { intake?: IntakeCountdownData | null } = {}) {
@@ -74,29 +69,27 @@ export function IntakeCountdown({ intake: suppliedIntake }: { intake?: IntakeCou
   }, [loaded, intake, opensAt, closesAt, now]);
   const target = phase === 'upcoming' ? opensAt : phase === 'open' ? closesAt : 0;
 
-  return <section className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#0c2854] via-[#102e62] to-[#07172f] p-5 text-white shadow-xl sm:p-6">
-    <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-cyan-400/10 blur-3xl" />
-    <div className="relative">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[.2em] text-amber-300"><CalendarClock className="h-4 w-4" /> Intake countdown</div>
-        {phase === 'open' ? <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200">Applications open</span>
-          : phase === 'upcoming' ? <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-100">Opening soon</span>
-          : phase === 'closed' ? <span className="rounded-full border border-rose-300/30 bg-rose-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-rose-200">Applications closed</span>
-          : null}
-      </div>
-      <h3 className="mt-3 text-xl font-black sm:text-2xl">{!loaded ? 'Loading intake dates…' : intake?.name || 'Next intake dates coming soon'}</h3>
-      {phase === 'upcoming' && <p className="mt-1 text-sm font-semibold text-cyan-100">Enrolment opens in</p>}
-      {phase === 'open' && <p className="mt-1 text-sm font-semibold text-emerald-100">Enrolment is open · Closes in</p>}
-      {phase === 'closed' && <p className="mt-1 text-sm text-blue-100">This enrolment window has ended. Watch this space for the next intake announcement.</p>}
-      {phase === 'unpublished' && <p className="mt-1 text-sm text-blue-100">The next application dates will be published here by Navstar.</p>}
-      {(phase === 'upcoming' || phase === 'open') && <div className="mt-4"><CountdownUnits milliseconds={target - now} /></div>}
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-blue-100">
-        <span><strong className="text-white">Opens:</strong> {dateLabel(intake?.enrollmentOpen)}</span>
-        <span><strong className="text-white">Closes:</strong> {dateLabel(intake?.enrollmentClose)}</span>
-        {intake?.trainingStart && <span><strong className="text-white">Training starts:</strong> {dateLabel(intake.trainingStart)}</span>}
-      </div>
-      {intake?.notice && phase === 'closed' && <p className="mt-3 text-xs leading-5 text-blue-200">{intake.notice}</p>}
-      <div className="mt-4 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-200"><Timer className="h-3.5 w-3.5" /> Live timer · East Africa Time (EAT)</div>
+  return <section className="rounded-xl border border-blue-100 bg-white px-3 py-3 text-slate-900 shadow-sm sm:px-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-blue-700"><CalendarClock className="h-3.5 w-3.5" /> Intake</div>
+      {phase === 'open' ? <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-extrabold uppercase text-emerald-700">Open</span>
+        : phase === 'upcoming' ? <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-extrabold uppercase text-cyan-700">Upcoming</span>
+        : phase === 'closed' ? <span className="rounded-full bg-rose-50 px-2 py-1 text-[9px] font-extrabold uppercase text-rose-700">Closed</span> : null}
     </div>
+    <h3 className="mt-1 text-sm font-extrabold text-slate-900">{!loaded ? 'Loading intake…' : intake?.name || 'Next intake dates coming soon'}</h3>
+    {(phase === 'upcoming' || phase === 'open') && <div className="mt-2 flex items-center gap-1.5">
+      {unitsForCompact(target - now).map(unit => <div key={unit.label} className="min-w-0 flex-1 rounded-lg bg-slate-50 px-1.5 py-1.5 text-center">
+        <div className="font-mono text-base font-black tabular-nums text-blue-900">{String(unit.value).padStart(2, '0')}</div>
+        <div className="text-[8px] font-bold uppercase tracking-wide text-slate-500">{unit.label}</div>
+      </div>)}
+    </div>}
+    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
+      <span><strong className="text-slate-700">Opens:</strong> {dateLabel(intake?.enrollmentOpen)}</span>
+      <span><strong className="text-slate-700">Closes:</strong> {dateLabel(intake?.enrollmentClose)}</span>
+      {intake?.trainingStart && <span><strong className="text-slate-700">Training:</strong> {dateLabel(intake.trainingStart)}</span>}
+    </div>
+    {phase === 'closed' && <p className="mt-1 text-[10px] text-slate-500">This enrolment window has ended. Watch for the next intake.</p>}
+    {phase === 'unpublished' && <p className="mt-1 text-[10px] text-slate-500">Application dates will be published here.</p>}
+    <div className="mt-2 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-blue-500"><Timer className="h-3 w-3" /> Live EAT countdown</div>
   </section>;
 }
