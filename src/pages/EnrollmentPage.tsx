@@ -36,6 +36,18 @@ export function EnrollmentPage() {
   const [installments, setInstallments] = useState<Array<{label:string;amount:number;dueDate:string}>>([]);
   const [preferredIntake, setPreferredIntake] = useState('');
   const [geo, setGeo] = useState({county:'',subCounty:'',ward:'',division:'',location:'',subLocation:''});
+  const [identityType, setIdentityType] = useState('national-id');
+  const [identityNumber, setIdentityNumber] = useState('');
+  const [identityPhone, setIdentityPhone] = useState('');
+  const [identityStatus, setIdentityStatus] = useState('');
+  const [identityLoading, setIdentityLoading] = useState(false);
+  const [identityOtpOpen, setIdentityOtpOpen] = useState(false);
+  const [identityEmailOtp, setIdentityEmailOtp] = useState('');
+  const [identitySmsOtp, setIdentitySmsOtp] = useState('');
+  const [identityCleared, setIdentityCleared] = useState(false);
+  const [verifiedToken, setVerifiedToken] = useState('');
+  const [prefill, setPrefill] = useState<Record<string,string>>({});
+  const [existingCourses, setExistingCourses] = useState<Array<{courseId:string;title:string;status:string}>>([]);
 
   useEffect(() => {
     let live = true;
@@ -148,13 +160,65 @@ export function EnrollmentPage() {
     } finally { setLoading(false); }
   };
 
+  const checkExistingIdentity = async () => {
+    if (!course) return;
+    setIdentityLoading(true); setIdentityStatus('');
+    try {
+      const response = await fetch('/api/enrollments/identity-check', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'check',courseId:course.id,identityType,identityNumber,phone:identityPhone})
+      });
+      const result = await response.json() as {found?:boolean;canContinue?:boolean;phoneMismatch?:boolean;verificationRequired?:boolean;message?:string;error?:string};
+      if (!response.ok) throw new Error(result.error || 'Identity check failed.');
+      if (result.phoneMismatch) { setIdentityStatus(result.message || 'The registered phone does not match. Contact Admissions.'); return; }
+      if (!result.found && result.canContinue) {
+        setPrefill({identityType,identityNumber,phone:identityPhone});
+        setIdentityCleared(true);
+        setIdentityStatus(result.message || 'No existing record found. Continue with a new application.');
+        return;
+      }
+      if (result.verificationRequired) {
+        setIdentityOtpOpen(true);
+        setIdentityStatus(result.message || 'Verify the existing student record using the registered contacts.');
+      }
+    } catch (cause) {
+      setIdentityStatus(cause instanceof Error ? cause.message : 'Could not verify identity.');
+    } finally { setIdentityLoading(false); }
+  };
+
+  const verifyExistingIdentity = async () => {
+    if (!course) return;
+    setIdentityLoading(true); setIdentityStatus('');
+    try {
+      const response = await fetch('/api/enrollments/identity-check', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'verify',courseId:course.id,identityType,identityNumber,phone:identityPhone,emailOtp:identityEmailOtp,smsOtp:identitySmsOtp})
+      });
+      const result = await response.json() as {verified?:boolean;verificationToken?:string;prefill?:Record<string,string>;activeCourses?:Array<{courseId:string;title:string;status:string}>;message?:string;error?:string};
+      if (!response.ok || !result.verified || !result.verificationToken) throw new Error(result.error || 'Identity verification failed.');
+      const values=result.prefill||{};
+      setPrefill(values);
+      setExistingCourses(result.activeCourses||[]);
+      setVerifiedToken(result.verificationToken);
+      setGeo({county:values.county||'',subCounty:values.subCounty||'',ward:values.ward||'',division:values.division||'',location:values.location||'',subLocation:values.subLocation||''});
+      if(values.preferredIntake)setPreferredIntake(values.preferredIntake);
+      setIdentityOtpOpen(false);
+      setIdentityCleared(true);
+      setIdentityStatus(result.message || 'Existing student details loaded.');
+      setStep(0);
+    } catch (cause) {
+      setIdentityOtpOpen(false);
+      setIdentityStatus(cause instanceof Error ? cause.message : 'Identity verification failed.');
+    } finally { setIdentityLoading(false); }
+  };
+
   const handleFinalSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!validateStep()) return;
     if (!course) return;
     const formData = new FormData(event.currentTarget);
     setLoading(true); setStatus('');
-    try { await requestOtp(formData); }
+    try { if (verifiedToken) await submitVerifiedApplication(verifiedToken); else await requestOtp(formData); }
     catch (cause) { setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
     finally { setLoading(false); }
   };
@@ -173,6 +237,23 @@ export function EnrollmentPage() {
           <h1 className="mt-2 text-3xl font-bold text-slate-950">Student application</h1>
           <p className="mt-2 text-slate-600">Complete all six sections for <strong>{course.title}</strong>. Each section unlocks after the current section is complete.</p>
         </div>
+        {!identityCleared && <Card className="mb-6 overflow-hidden border-blue-200 shadow-md">
+          <CardHeader className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 text-white">
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-300">Step 1 · Existing student check</p>
+            <CardTitle className="text-xl text-white">Confirm your identity before applying</CardTitle>
+            <CardDescription className="text-blue-100">Selected course: {course.title} · {course.duration} · KSh {Number(course.price).toLocaleString('en-KE')}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2"><Label htmlFor="precheck-identity-type">Choose identity document</Label><select id="precheck-identity-type" value={identityType} onChange={event=>setIdentityType(event.target.value)} className={fieldClass}><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
+            <div className="space-y-2"><Label htmlFor="precheck-identity-number">Identity document number</Label><Input id="precheck-identity-number" value={identityNumber} onChange={event=>setIdentityNumber(event.target.value.toUpperCase().replace(/\s/g,''))} autoComplete="off" placeholder="Enter document number" /></div>
+            <div className="space-y-2"><Label htmlFor="precheck-phone">Registered mobile number</Label><Input id="precheck-phone" value={identityPhone} onChange={event=>setIdentityPhone(event.target.value)} inputMode="tel" placeholder="07xx xxx xxx"/></div>
+            <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Navstar checks its own student register. If a record exists, verification codes go only to the email and phone already registered on that record. Your details will not be shown until both codes are verified. If you no longer have access to the registered phone, do not start a second account; contact <a className="font-semibold text-blue-800 underline" href="mailto:navstardigitalhub@gmail.com?subject=Secure%20student%20phone%20update">Admissions for a secure phone-number update</a>.</p>
+            <div className="sm:col-span-2"><Button type="button" disabled={identityLoading||identityNumber.trim().length<3||identityPhone.trim().length<9} onClick={()=>void checkExistingIdentity()} className="w-full bg-blue-800 hover:bg-blue-900">{identityLoading?'Checking…':'Check identity and continue'}</Button></div>
+            {identityStatus&&<p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-5 text-blue-950 sm:col-span-2">{identityStatus}</p>}
+          </CardContent>
+        </Card>}
+        {identityCleared && existingCourses.length>0 && <Card className="mb-5 border-emerald-200 bg-emerald-50/60"><CardHeader><CardTitle className="text-base text-emerald-950">Existing Navstar course records</CardTitle><CardDescription className="text-emerald-900">Your identity has been verified. These course records were checked against the configured maximum.</CardDescription></CardHeader><CardContent className="space-y-2">{existingCourses.map(item=><div key={item.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3 text-sm"><span className="font-semibold text-slate-900">{item.title}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold capitalize text-emerald-900">{item.status.replace(/_/g,' ')}</span></div>)}</CardContent></Card>}
+        {identityCleared && <>
         <div className="mb-6 grid grid-cols-7 gap-1.5" aria-label="Application progress">
           {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-blue-800':'bg-slate-200'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-blue-900':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
         </div>
@@ -182,33 +263,33 @@ export function EnrollmentPage() {
               <CardHeader><CardTitle>Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div data-wizard-step={0} className={step===0?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" autoComplete="name" required placeholder="As shown on your identity document"/></div>
-                  <div className="space-y-2"><Label htmlFor="birth-date">Date of birth *</Label><Input id="birth-date" name="dateOfBirth" type="date" max={new Date().toISOString().slice(0,10)} required/></div>
-                  <div className="space-y-2"><Label htmlFor="gender">Gender</Label><select id="gender" name="gender" className={fieldClass}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Another identity</option></select></div>
-                  <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Input id="nationality" name="nationality" autoComplete="country-name" defaultValue="Kenyan"/></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
+                  <div className="space-y-2"><Label htmlFor="birth-date">Date of birth *</Label><Input id="birth-date" name="dateOfBirth" defaultValue={prefill.dateOfBirth||''} type="date" max={new Date().toISOString().slice(0,10)} required/></div>
+                  <div className="space-y-2"><Label htmlFor="gender">Gender</Label><select id="gender" name="gender" defaultValue={prefill.gender||''} className={fieldClass}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Another identity</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Input id="nationality" name="nationality" autoComplete="country-name" defaultValue={prefill.nationality||'Kenyan'}/></div>
                 </div>
                 <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2"><Label htmlFor="email">Email address *</Label><Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></div>
-                  <div className="space-y-2"><Label htmlFor="phone">M-Pesa / mobile number *</Label><Input id="phone" name="phone" inputMode="tel" autoComplete="tel" required placeholder="07xx xxx xxx"/></div>
+                  <div className="space-y-2"><Label htmlFor="email">Email address *</Label><Input id="email" name="email" defaultValue={prefill.email||''} type="email" autoComplete="email" required placeholder="you@example.com"/></div>
+                  <div className="space-y-2"><Label htmlFor="phone">M-Pesa / mobile number *</Label><Input id="phone" name="phone" defaultValue={prefill.phone||''} inputMode="tel" autoComplete="tel" required placeholder="07xx xxx xxx"/></div>
                   <div className="sm:col-span-2 space-y-2"><Label>Residential location *</Label><p className="text-xs text-slate-500">Choose each administrative area from its dropdown. These details are required for your student record.</p><GeographyPicker county={geo.county} subCounty={geo.subCounty} ward={geo.ward} division={geo.division} location={geo.location} subLocation={geo.subLocation} requireAll onChange={values=>setGeo({...values,division:values.division||''})}/><input type="hidden" name="county" value={geo.county}/><input type="hidden" name="subCounty" value={geo.subCounty}/><input type="hidden" name="ward" value={geo.ward}/><input type="hidden" name="division" value={geo.division}/><input type="hidden" name="location" value={geo.location}/><input type="hidden" name="subLocation" value={geo.subLocation}/></div>
                 </div>
                 <div data-wizard-step={2} className={step===2?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2"><Label htmlFor="identity-type">Identity document *</Label><select id="identity-type" name="identityType" required className={fieldClass}><option value="">Select document</option><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
-                  <div className="space-y-2"><Label htmlFor="identity-number">Document number *</Label><Input id="identity-number" name="identityNumber" autoComplete="off" required/></div>
+                  <div className="space-y-2"><Label htmlFor="identity-type">Identity document *</Label><select id="identity-type" name="identityType" defaultValue={prefill.identityType||''} required className={fieldClass}><option value="">Select document</option><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="identity-number">Document number *</Label><Input id="identity-number" name="identityNumber" defaultValue={prefill.identityNumber||''} autoComplete="off" required/></div>
                   <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Your identity details are used only for admissions checks and are not displayed in public course listings.</p>
                 </div>
                 <div data-wizard-step={3} className={step===3?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label>Selected course</Label><Input value={course.title} readOnly/></div>
-                  <div className="space-y-2"><Label htmlFor="study-mode">Study mode *</Label><select id="study-mode" name="studyMode" required className={fieldClass}><option value="">Select mode</option><option>On campus</option><option>Online</option><option>Hybrid</option></select></div>
-                  <div className="space-y-2"><Label htmlFor="education-level">Highest education level *</Label><select id="education-level" name="educationLevel" required className={fieldClass}><option value="">Select level</option><option>Primary</option><option>Secondary</option><option>Certificate</option><option>Diploma</option><option>Degree or higher</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="study-mode">Study mode *</Label><select id="study-mode" name="studyMode" defaultValue={prefill.studyMode||''} required className={fieldClass}><option value="">Select mode</option><option>On campus</option><option>Online</option><option>Hybrid</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="education-level">Highest education level *</Label><select id="education-level" name="educationLevel" defaultValue={prefill.educationLevel||''} required className={fieldClass}><option value="">Select level</option><option>Primary</option><option>Secondary</option><option>Certificate</option><option>Diploma</option><option>Degree or higher</option></select></div>
                   <div className="space-y-2"><Label htmlFor="preferred-intake">Preferred intake</Label><Input id="preferred-intake" name="preferredIntake" value={preferredIntake} onChange={event=>setPreferredIntake(event.target.value)} readOnly={Boolean(preferredIntake)} placeholder="Assigned automatically from the current intake calendar"/></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="experience">Relevant experience or learning goals</Label><textarea id="experience" name="experience" rows={4} className={textAreaClass} placeholder="Tell us about your experience and what you hope to learn."/></div>
                 </div>
                 <div data-wizard-step={4} className={step===4?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2"><Label htmlFor="emergency-name">Emergency contact full name *</Label><Input id="emergency-name" name="emergencyContactName" required/></div>
-                  <div className="space-y-2"><Label htmlFor="emergency-phone">Emergency contact phone *</Label><Input id="emergency-phone" name="emergencyContactPhone" inputMode="tel" required/></div>
-                  <div className="space-y-2"><Label htmlFor="relationship">Relationship to applicant</Label><Input id="relationship" name="emergencyContactRelationship" placeholder="Parent, guardian, spouse, friend…"/></div>
-                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="support-needs">Accessibility or learning support needs</Label><textarea id="support-needs" name="supportNeeds" rows={4} className={textAreaClass} placeholder="Optional"/></div>
+                  <div className="space-y-2"><Label htmlFor="emergency-name">Emergency contact full name *</Label><Input id="emergency-name" name="emergencyContactName" defaultValue={prefill.emergencyContactName||''} required/></div>
+                  <div className="space-y-2"><Label htmlFor="emergency-phone">Emergency contact phone *</Label><Input id="emergency-phone" name="emergencyContactPhone" defaultValue={prefill.emergencyContactPhone||''} inputMode="tel" required/></div>
+                  <div className="space-y-2"><Label htmlFor="relationship">Relationship to applicant</Label><Input id="relationship" name="emergencyContactRelationship" defaultValue={prefill.emergencyContactRelationship||''} placeholder="Parent, guardian, spouse, friend…"/></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="support-needs">Accessibility or learning support needs</Label><textarea id="support-needs" name="supportNeeds" defaultValue={prefill.supportNeeds||''} rows={4} className={textAreaClass} placeholder="Optional"/></div>
                 </div>
                 <div data-wizard-step={5} className={step===5?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="rounded-xl border bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><p className="font-bold text-slate-950">Application review</p><p>Course: {course.title}</p><p>Published course fee: KSh {Number(course.price).toLocaleString('en-KE')}</p><p>The first payment must be at least KSh 100 and must cover the Admission fee configured by Navstar Administration. The Admission fee is included in the published course fee total. You may clear the remaining balance in later instalments through your Student Portal.</p><p className="mt-2">After you submit this section, a one-time code will be sent to both your email and mobile phone. You must verify both contact channels before the application is saved and the M-Pesa payment prompt is requested.</p></div>
@@ -230,7 +311,9 @@ export function EnrollmentPage() {
             <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
+        </>}
       </div>
+      {identityOtpOpen&&<div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-800"><ShieldCheck className="h-6 w-6"/></div><h2 className="text-xl font-bold text-slate-950">Verify existing student record</h2><p className="mt-2 text-sm leading-6 text-slate-600">Enter the separate six-digit codes sent to the registered email and phone on your Navstar student record.</p><div className="mt-5 space-y-3"><div><Label htmlFor="identity-email-otp">Registered email code</Label><Input id="identity-email-otp" value={identityEmailOtp} onChange={event=>setIdentityEmailOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6} className="mt-1 h-12 text-center text-xl tracking-[.4em]"/></div><div><Label htmlFor="identity-sms-otp">Registered SMS code</Label><Input id="identity-sms-otp" value={identitySmsOtp} onChange={event=>setIdentitySmsOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6} className="mt-1 h-12 text-center text-xl tracking-[.4em]"/></div></div><div className="mt-5 flex gap-2"><Button type="button" variant="outline" className="flex-1" disabled={identityLoading} onClick={()=>setIdentityOtpOpen(false)}>Cancel</Button><Button type="button" className="flex-1 bg-blue-800" disabled={identityLoading||identityEmailOtp.length!==6||identitySmsOtp.length!==6} onClick={()=>void verifyExistingIdentity()}>{identityLoading?'Verifying…':'Verify and load details'}</Button></div></div></div>}
       {otpOpen&&<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-800"><ShieldCheck className="h-6 w-6"/></div><h2 className="text-xl font-bold text-slate-950">Verify your contacts</h2><p className="mt-2 text-sm leading-6 text-slate-600">Enter the separate six-digit codes sent to your email and mobile phone.</p><div className="mt-5 space-y-3"><div><Label htmlFor="application-email-otp">Code sent to your email</Label><Input id="application-email-otp" value={emailOtp} onChange={event=>setEmailOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Email code" className="mt-1 h-12 text-center text-xl tracking-[.4em]" maxLength={6}/></div><div><Label htmlFor="application-sms-otp">Code sent by SMS to your phone</Label><Input id="application-sms-otp" value={smsOtp} onChange={event=>setSmsOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="SMS code" className="mt-1 h-12 text-center text-xl tracking-[.4em]" maxLength={6}/></div></div><div className="mt-5 flex gap-2"><Button variant="outline" className="flex-1" disabled={loading} onClick={()=>setOtpOpen(false)}>Cancel</Button><Button className="flex-1 bg-blue-800" disabled={loading||emailOtp.length!==6||smsOtp.length!==6} onClick={()=>void verifyOtpAndPay()}>{loading?'Verifying…':'Verify and pay'}</Button></div><p className="mt-3 text-xs text-slate-500">Codes expire after 10 minutes. Do not share your code with anyone.</p></div></div>}
     </main>
   );
