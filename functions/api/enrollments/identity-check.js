@@ -102,9 +102,11 @@ export async function onRequestPost({request,env}) {
     await env.DB.prepare('UPDATE enrollment_application_otps SET attempts=attempts+1 WHERE id=?').bind(otp.id).run();
     return error('The verification codes are incorrect.',400);
   }
-  const activeRows=await env.DB.prepare(`SELECT DISTINCT e.course_id,c.title,e.status FROM enrollments e JOIN courses c ON c.id=e.course_id
-    WHERE e.identity_type=? AND upper(replace(e.identity_number,' ',''))=? AND lower(e.status) IN ('submitted','under_review','accepted')`)
-    .bind(identityType,identityNumber,identityType,identityNumber).all();
+  const activeRows=await env.DB.prepare(`SELECT e.course_id,c.title,MAX(e.status) AS status FROM enrollments e
+    JOIN courses c ON c.id=e.course_id LEFT JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id
+    WHERE ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=?) OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=?))
+      AND lower(e.status) IN ('submitted','under_review','accepted')
+    GROUP BY e.course_id,c.title`).bind(identityType,identityNumber,identityType,identityNumber).all();
   const activeCourses=activeRows.results||[];
   const sameCourse=activeCourses.some(item=>item.course_id===course.id);
   const maximum=Number(rules.maximumCourses||2);
