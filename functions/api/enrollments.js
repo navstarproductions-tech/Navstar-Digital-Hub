@@ -31,20 +31,23 @@ async function enrollmentRules(DB) {
   } catch { return {}; }
 }
 
-async function existingStudentCourse(DB, { courseId, identityNumber, email }) {
-  if (!identityNumber && !email) return { sameCourse: false, courseCount: 0 };
+async function existingStudentCourse(DB, { courseId, identityType, identityNumber, email, phone }) {
+  if (!identityNumber && !email) return { identityFound:false, contactsMatch:false, sameCourse:false, courseCount:0 };
   const row = await DB.prepare(`
-    SELECT COUNT(DISTINCT e.course_id) AS course_count,
-      MAX(CASE WHEN e.course_id = ? THEN 1 ELSE 0 END) AS same_course
+    SELECT COUNT(DISTINCT CASE WHEN e.status IN ('submitted','under_review','accepted') THEN e.course_id END) AS course_count,
+      MAX(CASE WHEN e.course_id = ? AND e.status IN ('submitted','under_review','accepted') THEN 1 ELSE 0 END) AS same_course,
+      MAX(CASE WHEN lower(e.email)=lower(?) AND e.phone=? THEN 1 ELSE 0 END) AS contacts_match,
+      MAX(CASE WHEN e.identity_number IS NOT NULL THEN 1 ELSE 0 END) AS identity_found
     FROM enrollments e
-    JOIN users u ON lower(u.email) = lower(e.email)
-    LEFT JOIN user_profiles p ON p.user_id = u.id
-    WHERE u.role = 'student' AND u.status = 'active'
-      AND e.status IN ('submitted','under_review','accepted')
-      AND ((? <> '' AND (e.identity_number = ? OR p.national_id = ?))
-        OR (? <> '' AND lower(e.email) = lower(?)))
-  `).bind(courseId, identityNumber || '', identityNumber || '', identityNumber || '', email || '', email || '').first();
-  return { sameCourse: Number(row?.same_course || 0) === 1, courseCount: Number(row?.course_count || 0) };
+    WHERE ((? <> '' AND e.identity_type=? AND upper(replace(e.identity_number,' ',''))=upper(?))
+      OR (? <> '' AND lower(e.email)=lower(?)))
+  `).bind(courseId,email||'',phone||'',identityNumber||'',identityType||'',identityNumber||'',email||'',email||'').first();
+  return {
+    identityFound:Number(row?.identity_found||0)===1,
+    contactsMatch:Number(row?.contacts_match||0)===1,
+    sameCourse:Number(row?.same_course||0)===1,
+    courseCount:Number(row?.course_count||0)
+  };
 }
 
 export async function onRequestPost(context) {
@@ -105,7 +108,8 @@ export async function onRequestPost(context) {
   const configuredPhoneDigits = Number(rules.phoneDigits || 10);
   const rawPhoneDigits = String(body.phone || '').replace(/\D/g, '');
   if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits - 1, configuredPhoneDigits, configuredPhoneDigits + 2].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
-  const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityNumber, email });
+  const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityType, identityNumber, email, phone });
+  if (studentRecord.identityFound && !studentRecord.contactsMatch) return error('This identity is already registered with different contact details. Contact Admissions to verify your identity and update your registered phone or email before applying.', 409);
   if (studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
   if (rules.blockSuspendedEnrollments !== false) {
     const suspended = await env.DB.prepare(`SELECT 1 AS found FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE ((e.identity_number=? OR p.national_id=?) OR lower(e.email)=lower(?)) AND lower(e.status)='suspended' LIMIT 1`).bind(identityNumber, identityNumber, email).first();
