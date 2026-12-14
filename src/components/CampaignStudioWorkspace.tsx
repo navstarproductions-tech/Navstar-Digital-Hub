@@ -69,7 +69,8 @@ export function CampaignStudioWorkspace(){
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [intake,setIntake]=useState<Intake|null>(null);
  const [background,setBackground]=useState('');
- const [finalImage,setFinalImage]=useState('');\n const [finalImages,setFinalImages]=useState<string[]>([]);
+ const [finalImage,setFinalImage]=useState('');
+ const [finalImages,setFinalImages]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [progress,setProgress]=useState('');
@@ -98,7 +99,8 @@ export function CampaignStudioWorkspace(){
   'Visit navstardigitalhub.co.ke or contact our team for details.'
  ],[campaign,intake,extra]);
  const generate=async()=>{
-  setBusy(true);setError('');setProgress('Preparing a Navstar-branded AI art direction…');setFinalImage('');setFinalImages([]);\n  try{
+  setBusy(true);setError('');setProgress('Preparing a Navstar-branded AI art direction…');setFinalImage('');setFinalImages([]);
+  try{
    const prompt='Create a premium, visually striking, photorealistic digital advertising background for a Kenyan ICT and technology training hub called Navstar Digital Hub. Theme: '+(campaign==='intake'?'future-ready student intake and digital skills education':campaign==='course'?'modern computer programming, robotics, web design and digital creativity':'premium modern digital technology announcement')+'. Style: sophisticated cinematic blue, emerald green and gold lighting, modern technology campus, subtle holographic interface motifs, professional photography, elegant depth, premium commercial campaign art. No text, no letters, no logos, no watermarks, no typography. Leave a clean dark negative-space area for legible text overlay. Aspect ratio '+(format==='poster'?'4:5 portrait':'16:9 landscape')+'.';
    const response=await fetch('/api/ai-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,width:format==='poster'?1024:1536,height:format==='poster'?1280:864})});
    const payload=await response.json() as {image?:string;error?:string};if(!response.ok||!payload.image)throw new Error(payload.error||'Navstar AI image generation failed.');
