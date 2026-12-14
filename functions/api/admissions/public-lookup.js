@@ -1,14 +1,14 @@
 import { error, isSameOrigin, json, readJson, safeString } from '../../_shared/http.js';
 
 const digest=async value=>{const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');};
-const normalizePhone=value=>{const digits=String(value||'').replace(/\\D/g,'');if(digits.startsWith('254')&&digits.length===12)return digits;if(digits.startsWith('0')&&digits.length===10)return '254'+digits.slice(1);if(digits.length===9)return '254'+digits;return '';};
+const normalizePhone=value=>{const digits=String(value||'').replace(/\D/g,'');if(digits.startsWith('254')&&digits.length===12)return digits;if(digits.startsWith('0')&&digits.length===10)return '254'+digits.slice(1);if(digits.length===9)return '254'+digits;return '';};
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Request rejected.',403);
  if(!env.DB)return error('Admissions lookup is temporarily unavailable.',503);
  let body;try{body=await readJson(request,2048)}catch{return error('Enter your National ID and registered phone number.');}
- const nationalId=safeString(body.nationalId,30).replace(/\\s/g,'');
+ const nationalId=safeString(body.nationalId,30).replace(/\s/g,'');
  const phone=normalizePhone(body.phone);
- if(!/^\\d{6,12}$/.test(nationalId)||!phone)return error('Enter a valid National ID and phone number.');
+ if(!/^\d{6,12}$/.test(nationalId)||!phone)return error('Enter a valid National ID and phone number.');
  const ip=request.headers.get('CF-Connecting-IP')||'unknown',key=await digest(ip);
  const recent=await env.DB.prepare("SELECT COUNT(*) AS total FROM api_rate_limits WHERE scope='public-admissions-lookup' AND key_hash=? AND created_at>=datetime('now','-15 minutes')").bind(key).first();
  if(Number(recent?.total||0)>=12)return error('Too many attempts. Please wait 15 minutes and try again.',429);
@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}){
  const matches=await env.DB.prepare(`SELECT e.id,e.display_ref AS applicationReference,e.full_name AS applicantName,e.identity_number,e.phone,e.email,e.preferred_intake AS intake,e.status,e.payment_status AS paymentStatus,e.admission_number AS admissionNumber,e.created_at AS appliedAt,c.id AS courseId,c.title AS courseTitle,c.duration,c.price
   FROM enrollments e JOIN courses c ON c.id=e.course_id
   WHERE REPLACE(REPLACE(REPLACE(COALESCE(e.identity_number,''),' ',''),'-',''),'/','')=?
-  AND REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(e.phone,''),'+',''),' ',''),'-',''),'(','') IN (?,?)
+  AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(e.phone,''),'+',''),' ',''),'-',''),'(',''),')','') IN (?,?)
   ORDER BY e.created_at DESC LIMIT 20`).bind(nationalId,phone,'0'+phone.slice(3)).all();
  if(!matches.results?.length)return json({verified:false,message:'We could not match those details. Check that you entered the same National ID and phone number used in your application.'});
  const email=matches.results[0].email;
