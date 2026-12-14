@@ -142,11 +142,140 @@ export async function onRequestPost(context) {
     setupUrl = new URL('/set-password', new URL(request.url).origin).toString() + '#token=' + encodeURIComponent(token);
     passwordSetupSent = true;
   }
+  const officialDate = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'long' });
+  const common = `Applicant: ${enrollment.full_name}
+Application reference: ${enrollment.display_ref}
+Admission number: ${admissionNumber}
+Course: ${enrollment.course_title}
+Intake: ${enrollment.preferred_intake || 'As confirmed by Admissions'}
+Course duration: ${enrollment.duration || 'As published in the course catalogue'}
+Published course fee: KSh ${Number(enrollment.course_fee).toLocaleString('en-KE')}
+Payment status at admission: ${enrollment.payment_status}
+Payment arrangement: ${enrollment.payment_exception || 'Standard approved arrangement'}
+Payment due date: ${enrollment.payment_due_date || 'As shown in your approved fee plan'}
+Admissions decision: ${reason || 'Accepted by Admissions.'}`;
+  const officialDocuments = [
+    { type: 'offer', subject: 'OFFER OF ADMISSION', body: `NAVSTAR DIGITAL HUB
+HOME OF TECHNOCRATS
+OFFER OF ADMISSION
+
+Date: ${officialDate}
+Reference: ${enrollment.display_ref}
+
+Dear ${enrollment.full_name},
+
+Congratulations. Navstar Digital Hub is pleased to formally offer you a place in the programme listed below. Your application has been reviewed and accepted by the Admissions Office.
+
+${common}
+
+OFFER CONDITIONS
+1. This offer applies to the course and intake recorded above.
+2. Keep your admission number and application reference for all official communication.
+3. Review the attached admission and joining instructions and follow the approved fee arrangement.
+4. Any change of course or intake must be approved and recorded by Admissions.
+5. Your student portal access is personal and must not be shared.
+
+Please accept this offer by following the instructions sent to your registered email and completing the required student portal setup.
+
+We welcome you to Navstar Digital Hub.
+
+Yours faithfully,
+Admissions Office
+NAVSTAR DIGITAL HUB
+navstardigitalhub@gmail.com | +254 797 688 576 | +254 706 637 485
+P.O. Box 546-50200, Bungoma, Kenya` },
+    { type: 'admission', subject: 'OFFICIAL ADMISSION LETTER', body: `NAVSTAR DIGITAL HUB
+HOME OF TECHNOCRATS
+OFFICIAL ADMISSION LETTER
+
+Date: ${officialDate}
+Reference: ${enrollment.display_ref}
+
+Dear ${enrollment.full_name},
+
+This is to confirm your admission to Navstar Digital Hub in the programme and intake stated in this letter.
+
+${common}
+
+STUDENT REGISTRATION
+Your admission number is the official reference to use when communicating with the institution. Confirm your personal information in the Student Portal and notify Admissions promptly if any approved detail needs correction.
+
+ACADEMIC ARRANGEMENT
+Attend the orientation and programme activities communicated by the institution. Follow the official timetable and course requirements published in the Student Portal. Changes to course delivery or intake dates will be communicated through official Navstar channels.
+
+FEE AND FINANCE
+The published course fee and current payment arrangement are stated above. Use the official payment channels displayed by Navstar Digital Hub and retain every Safaricom confirmation and Navstar receipt. A payment request or pending transaction is not proof of payment.
+
+This letter is issued from the official Navstar admissions record.
+
+Yours faithfully,
+Admissions Office
+NAVSTAR DIGITAL HUB
+navstardigitalhub@gmail.com | +254 797 688 576 | +254 706 637 485` },
+    { type: 'fee_schedule', subject: 'COURSE FEE SCHEDULE & PAYMENT GUIDANCE', body: `NAVSTAR DIGITAL HUB
+HOME OF TECHNOCRATS
+COURSE FEE SCHEDULE & PAYMENT GUIDANCE
+
+Date: ${officialDate}
+Reference: ${enrollment.display_ref}
+
+Dear ${enrollment.full_name},
+
+This document summarises the published course fee and the payment arrangement recorded for your admission. It is a fee guidance document, not a live account statement or proof of payment.
+
+${common}
+
+APPROVED INSTALMENT PLAN
+${schedule}
+
+PAYMENT GUIDANCE
+1. Pay only through the official Navstar Digital Hub payment options shown on the website or in your Student Portal.
+2. Use your correct admission or application reference where an account reference is requested.
+3. Keep the Safaricom M-Pesa confirmation message and download the Navstar receipt after the transaction is confirmed.
+4. Contact Finance if the amount, reference or payment status shown in your portal does not match your records.
+
+For a current balance or transaction statement, sign in to the Student Portal or contact the Finance Office.
+
+NAVSTAR DIGITAL HUB
+navstardigitalhub@gmail.com | +254 797 688 576` },
+    { type: 'joining_instructions', subject: 'STUDENT JOINING INSTRUCTIONS', body: `NAVSTAR DIGITAL HUB
+HOME OF TECHNOCRATS
+STUDENT JOINING INSTRUCTIONS
+
+Date: ${officialDate}
+Reference: ${enrollment.display_ref}
+
+Dear ${enrollment.full_name},
+
+Welcome to Navstar Digital Hub. Please follow these instructions as you prepare to begin your programme.
+
+${common}
+
+BEFORE TRAINING
+1. Open the Student Portal using the official website: https://navstardigitalhub.co.ke/login?role=student
+2. If you received a one-time password setup link by email, use it privately and within its validity period. Never share the link or your password.
+3. Review your profile, course information, admission number and fee arrangement.
+4. Check the official intake calendar, orientation notice and timetable before attending.
+5. Keep a copy of this letter and your payment receipts for reference.
+
+DURING TRAINING
+Attend scheduled sessions, follow the course instructions, participate in practical activities and use the official support channels if you need assistance. All timetable and policy updates will be communicated through authorised Navstar channels.
+
+For assistance, contact navstardigitalhub@gmail.com or +254 797 688 576.
+
+We look forward to supporting your learning journey.
+
+Admissions Office
+NAVSTAR DIGITAL HUB
+HOME OF TECHNOCRATS` }
+  ];
   await env.DB.batch([
     env.DB.prepare("UPDATE enrollments SET status = 'accepted', admitted_user_id = ?, admissions_decision_reason = ? WHERE id = ?")
       .bind(user.id, reason || 'Accepted by Admissions.', enrollmentId),
     env.DB.prepare('INSERT INTO audit_logs (id,actor_id,action,entity_type,entity_id) VALUES (?,?,?,?,?)')
-      .bind(uuid(), access.user.id, 'enrollment_accepted', 'enrollment', enrollmentId)
+      .bind(uuid(), access.user.id, 'enrollment_accepted', 'enrollment', enrollmentId),
+    ...officialDocuments.map(document => env.DB.prepare('INSERT INTO enrollment_letters (id,enrollment_id,letter_type,subject,body,created_by) VALUES (?,?,?,?,?,?)')
+      .bind(uuid(), enrollmentId, document.type, document.subject, document.body, access.user.id))
   ]);
 
   const configRow = await env.DB.prepare("SELECT value FROM system_state WHERE key = 'admin-configuration'").first();
