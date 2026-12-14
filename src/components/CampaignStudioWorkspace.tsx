@@ -8,7 +8,7 @@ type Intake={name:string;enrollmentOpen:string;enrollmentClose:string;trainingSt
 type ArtworkKind='poster'|'banner';
 type CampaignKind='intake'|'course'|'general';
 
-function padSafe(value:number){return value;}\nfunction dateLabel(value?:string){if(!value)return 'To be confirmed';const d=new Date(value+'T12:00:00+03:00');return new Intl.DateTimeFormat('en-KE',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);}
+function dateLabel(value?:string){if(!value)return 'To be confirmed';const d=new Date(value+'T12:00:00+03:00');return new Intl.DateTimeFormat('en-KE',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);}
 function drawWrapped(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,maxWidth:number,lineHeight:number,maxLines=4){const words=text.split(/\s+/);let line='',lines=0;for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;lines++;if(lines>=maxLines)return y;}else line=test;}if(line)ctx.fillText(line,x,y);return y+lineHeight;}
 async function renderArtwork(background:string,kind:ArtworkKind,title:string,subtitle:string,details:string[],courses:Course[],intake:Intake|null,variant=0):Promise<Blob>{
  const width=kind==='poster'?1080:1600,height=kind==='poster'?1350:900;
@@ -20,7 +20,7 @@ async function renderArtwork(background:string,kind:ArtworkKind,title:string,sub
  const palette=palettes[variant%palettes.length];const gradient=ctx.createLinearGradient(0,0,outputWidth,outputHeight);gradient.addColorStop(0,palette[0]);gradient.addColorStop(.58,palette[1]);gradient.addColorStop(1,palette[2]);ctx.fillStyle=gradient;ctx.fillRect(0,0,outputWidth,outputHeight);
  ctx.scale(outputWidth/width,outputHeight/height);
  const accent=['#f5c75b','#65dfbd','#f2a85b'][variant%3];
- ctx.strokeStyle=accent;ctx.lineWidth=variant===1?10:variant===2?4:3;ctx.strokeRect(variant===1?18:padSafe(20),variant===1?18:padSafe(20),width-(variant===1?36:padSafe(40)),height-(variant===1?36:padSafe(40)));
+ ctx.strokeStyle=accent;ctx.lineWidth=variant===1?10:variant===2?4:3;ctx.strokeRect(variant===1?18:20,variant===1?18:padSafe(20),width-(variant===1?36:40),height-(variant===1?36:padSafe(40)));
  const logo=new Image();logo.src='/Navstar_Official_Logo.jpg';try{await new Promise<void>((resolve,reject)=>{logo.onload=()=>resolve();logo.onerror=()=>reject(new Error('Logo unavailable'));});ctx.fillStyle='rgba(255,255,255,.96)';ctx.beginPath();ctx.roundRect(20,20,145,88,12);ctx.fill();const logoScale=Math.min(125/logo.width,68/logo.height);ctx.drawImage(logo,30+(125-logo.width*logoScale)/2,30+(68-logo.height*logoScale)/2,logo.width*logoScale,logo.height*logoScale);}catch{/* keep artwork usable if the logo asset is unavailable */}
  const pad=kind==='poster'?68:72;
  const wrapped=(text:string,x:number,y:number,maxWidth:number,font:string,color:string,lineHeight:number,maxLines:number)=>{ctx.font=font;ctx.fillStyle=color;return drawWrapped(ctx,text,x,y,maxWidth,lineHeight,maxLines);};
