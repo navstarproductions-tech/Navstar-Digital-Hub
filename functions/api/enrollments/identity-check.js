@@ -24,7 +24,7 @@ function validateIdentity(type, number, rules) {
     const min = Number(rules[prefix + 'MinDigits'] ?? (type === 'national-id' ? 6 : 8));
     const max = Number(rules[prefix + 'MaxDigits'] ?? (type === 'national-id' ? 8 : 9));
     if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 30) return 'The identity document digit range is not configured correctly. Contact Navstar Admissions.';
-    if (!/^\\d+$/.test(number) || number.length < min || number.length > max) return `The ${type.replace(/-/g,' ')} number must contain ${min}–${max} digits.`;
+    if (!/^\d+$/.test(number) || number.length < min || number.length > max) return `The ${type.replace(/-/g,' ')} number must contain ${min}–${max} digits.`;
   } else if (!/^[A-Z0-9]+$/.test(number)) {
     return `Enter a valid ${type.replace(/-/g,' ')} number using letters and numbers only.`;
   }
