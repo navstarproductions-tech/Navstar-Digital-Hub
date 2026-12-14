@@ -79,7 +79,7 @@ export function CampaignStudioWorkspace(){
   fetch('/api/intake',{cache:'no-store'}).then(r=>r.ok?r.json():null),
   fetch('/api/courses',{cache:'no-store'}).then(r=>r.ok?r.json():null)
  ]).then(([i,c])=>{if(!active)return;const next=i?.intake as Intake|null;if(next?.name&&['open','upcoming'].includes(String(next.status))){setIntake(next);setTitle(next.name.toUpperCase());}else{setIntake(null);}
-  if(Array.isArray(c?.courses)&&c.courses.length){const ids=new Set(INITIAL_COURSES.map(x=>x.id));const live=(c.courses as Course[]).filter(x=>ids.has(x.id)).map(x=>({...x,image:x.image||INITIAL_COURSES.find(f=>f.id===x.id)?.image||''}));if(live.length)setCourses(live);}
+  if(Array.isArray(c?.courses)&&c.courses.length){const live=(c.courses as Course[]).map(x=>({...x,image:x.image||INITIAL_COURSES.find(f=>f.id===x.id)?.image||''}));if(live.length)setCourses(live);}
  }).catch(()=>{if(active)setError('Could not refresh the live intake or course catalogue. Check the published records before generating.');});return()=>{active=false;};},[]);
  const chosen=useMemo(()=>courses.filter(c=>selectedIds.includes(c.id)),[courses,selectedIds]);
  const isIntake=campaign==='intake';
