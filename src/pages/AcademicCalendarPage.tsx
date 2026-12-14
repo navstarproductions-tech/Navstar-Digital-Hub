@@ -10,6 +10,8 @@ export function AcademicCalendarPage(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [events,setEvents]=useState<Array<{date:string;label:string}>>([]);
+ const [coverImages,setCoverImages]=useState<string[]>([]);
+ useEffect(()=>{let active=true;fetch('/api/courses',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(result=>{if(!active)return;const images=Array.isArray(result?.courses)?result.courses.map((course:{image?:string})=>course.image).filter((image):image is string=>Boolean(image)):[];setCoverImages(images);}).catch(()=>undefined);return()=>{active=false;};},[]);
  useEffect(()=>{let active=true;fetch('/api/intake',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(result=>{if(!active)return;const intake=result?.intake;if(!intake||!['open','upcoming'].includes(String(intake.status)))return;const list=[['enrollmentOpen','Enrollment opens'],['enrollmentClose','Application deadline'],['trainingStart','Training begins'],['trainingEnd','Training ends'],['graduationDate','Graduation']] as const;setEvents(list.filter(([key])=>intake[key]).map(([key,label])=>({date:String(intake[key]),label})));}).catch(()=>undefined);return()=>{active=false;};},[]);
  const generate=async()=>{setBusy(true);setError('');try{await downloadNavstarAcademicCalendarPdf(year,events);}catch(cause){setError(cause instanceof Error?cause.message:'The calendar could not be generated.');}finally{setBusy(false);}};
  return <main className="min-h-screen bg-slate-50 pb-16">
