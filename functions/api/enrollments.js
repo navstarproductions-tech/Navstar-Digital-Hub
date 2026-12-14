@@ -131,7 +131,7 @@ export async function onRequestPost(context) {
 
   const admissionFeeRow = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM course_fee_items WHERE course_id=? AND lower(item_name)='admission fee' AND active=1 AND due_stage='enrollment' AND required=1").bind(course.id).first();
   const amountDueNow = Number(admissionFeeRow?.total || 0);
-  if (!Number.isSafeInteger(amountDueNow) || amountDueNow < 1 || amountDueNow > Number(course.price)) return error('Admission fee is not configured for this course. Administration must set it under Courses → Fee Structures before enrolment can proceed.', 409);
+  if (!Number.isSafeInteger(amountDueNow) || amountDueNow < 100 || amountDueNow > Number(course.price)) return error('The required Admission fee for this course must be configured between KSh 100 and the published course fee under Courses → Fee Structures before enrolment can proceed.', 409);
 
   const id = uuid();
   const displayRef = await nextReference(env.DB, 'ENR');
