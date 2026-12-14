@@ -194,7 +194,7 @@ export function EnrollmentPage() {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action:'verify',courseId:course.id,identityType,identityNumber,phone:identityPhone,emailOtp:identityEmailOtp,smsOtp:identitySmsOtp})
       });
-      const result = await response.json() as {verified?:boolean;verificationToken?:string;prefill?:Record<string,string>;activeCourses?:Array<{title:string;status:string}>;message?:string;error?:string};
+      const result = await response.json() as {verified?:boolean;verificationToken?:string;prefill?:Record<string,string>;activeCourses?:Array<{courseId:string;title:string;status:string}>;message?:string;error?:string};
       if (!response.ok || !result.verified || !result.verificationToken) throw new Error(result.error || 'Identity verification failed.');
       const values=result.prefill||{};
       setPrefill(values);
