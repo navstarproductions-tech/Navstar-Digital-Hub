@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Mail, Phone, MapPin, FileText, CalendarDays } from 'lucide-react';
+import { Mail, Phone, MapPin, FileText, CalendarDays, ImagePlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type DownloadDocument = {
@@ -105,6 +105,10 @@ export function Footer() {
                 <img src="/Navstar_Official_Logo.jpg" alt="" aria-hidden="true" className="absolute -right-3 -top-5 h-28 w-32 object-contain opacity-10"/>
                 <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-blue-950 shadow"><FileText className="h-6 w-6"/></span>
                 <span className="relative min-w-0"><strong className="block text-xs text-white">Official Course Booklet</strong><small className="mt-1 block text-[10px] text-blue-100">Photo catalogue · PDF edition</small><small className="mt-1 block text-[10px] font-black uppercase tracking-wider text-amber-200">Open booklet →</small></span>
+              </Link>
+              <Link to="/resources/posters" className="group relative isolate flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-amber-300/30 bg-gradient-to-r from-[#172554] to-[#7c2d12] p-3 transition hover:-translate-y-0.5 hover:border-amber-200">
+                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-blue-950 shadow"><ImagePlus className="h-6 w-6"/></span>
+                <span className="relative min-w-0"><strong className="block text-xs text-white">AI Posters & Intake Promotions</strong><small className="mt-1 block text-[10px] text-orange-100">Generate portrait & Facebook JPGs</small><small className="mt-1 block text-[10px] font-black uppercase tracking-wider text-amber-200">Create poster →</small></span>
               </Link>
               <Link to="/resources/calendar" className="group relative isolate flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-emerald-300/30 bg-gradient-to-r from-[#0a3157] to-[#087b70] p-3 transition hover:-translate-y-0.5 hover:border-emerald-200">
                 <img src="/Navstar_Official_Logo.jpg" alt="" aria-hidden="true" className="absolute -right-3 -top-5 h-28 w-32 object-contain opacity-10"/>
