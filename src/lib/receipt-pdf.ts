@@ -2,7 +2,7 @@ import { applyNavstarRubberStamp, fetchStampDesign, type NavstarStampDesign } fr
 type PdfDoc = {
  setFillColor(r:number,g:number,b:number):PdfDoc; setDrawColor(r:number,g:number,b:number):PdfDoc; setTextColor(r:number,g:number,b:number):PdfDoc;
  setFont(name:string,style?:string):PdfDoc; setFontSize(n:number):PdfDoc; rect(x:number,y:number,w:number,h:number,style:string):PdfDoc;
- roundedRect(x:number,y:number,w:number,h:number,rx:number,ry:number,style:string):PdfDoc; line(x1:number,y1:number,x2:number,y2:number):PdfDoc;
+ roundedRect(x:number,y:number,w:number,h:number,rx:number,ry:number,style:string):PdfDoc; ellipse(x:number,y:number,rx:number,ry:number,style:string):PdfDoc; line(x1:number,y1:number,x2:number,y2:number):PdfDoc;
  text(value:string|string[],x:number,y:number,opts?:Record<string,unknown>):PdfDoc; splitTextToSize(value:string,width:number):string[];
  addImage(data:string,format:string,x:number,y:number,w:number,h:number):PdfDoc; addPage():PdfDoc; save(name:string):Promise<void>|void;
  internal:{pageSize:{getWidth():number;getHeight():number}};
