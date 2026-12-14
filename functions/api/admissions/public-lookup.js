@@ -26,5 +26,6 @@ export async function onRequestPost({request,env}){
  const academic=await env.DB.prepare(`SELECT l.id,l.letter_no AS letterNo,l.document_type AS documentType,l.title,l.body,l.issued_at AS issuedAt,c.title AS courseTitle
   FROM student_academic_letters l JOIN users u ON u.id=l.user_id JOIN courses c ON c.id=l.course_id
   WHERE lower(u.email)=lower(?) AND l.status='issued' ORDER BY l.issued_at DESC LIMIT 30`).bind(email).all();
- return json({verified:true,applications:matches.results,letters,academicLetters:academic.results||[]});
+ const safeApplications=matches.results.map(row=>({id:row.id,applicationReference:row.applicationReference,applicantName:row.applicantName,intake:row.intake,status:row.status,paymentStatus:row.paymentStatus,admissionNumber:row.admissionNumber,appliedAt:row.appliedAt,courseId:row.courseId,courseTitle:row.courseTitle,duration:row.duration,price:row.price}));
+ return json({verified:true,applications:safeApplications,letters,academicLetters:academic.results||[]});
 }
