@@ -200,7 +200,8 @@ export function EnrollmentPage() {
       setPrefill(values);
       setExistingCourses(result.activeCourses||[]);
       setVerifiedToken(result.verificationToken);
-      setGeo({county:values.county||'',subCounty:values.subCounty||'',ward:values.ward||'',division:'',location:values.location||'',subLocation:values.subLocation||''});
+      setGeo({county:values.county||'',subCounty:values.subCounty||'',ward:values.ward||'',division:values.division||'',location:values.location||'',subLocation:values.subLocation||''});
+      if(values.preferredIntake)setPreferredIntake(values.preferredIntake);
       setIdentityOtpOpen(false);
       setIdentityCleared(true);
       setIdentityStatus(result.message || 'Existing student details loaded.');
@@ -246,7 +247,7 @@ export function EnrollmentPage() {
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="precheck-identity-type">Choose identity document</Label><select id="precheck-identity-type" value={identityType} onChange={event=>setIdentityType(event.target.value)} className={fieldClass}><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
             <div className="space-y-2"><Label htmlFor="precheck-identity-number">Identity document number</Label><Input id="precheck-identity-number" value={identityNumber} onChange={event=>setIdentityNumber(event.target.value.toUpperCase().replace(/\s/g,''))} autoComplete="off" placeholder="Enter document number" /></div>
             <div className="space-y-2"><Label htmlFor="precheck-phone">Registered mobile number</Label><Input id="precheck-phone" value={identityPhone} onChange={event=>setIdentityPhone(event.target.value)} inputMode="tel" placeholder="07xx xxx xxx"/></div>
-            <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Navstar checks its own student register. If a record exists, verification codes go only to the email and phone already registered on that record. Your details will not be shown until both codes are verified.</p>
+            <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Navstar checks its own student register. If a record exists, verification codes go only to the email and phone already registered on that record. Your details will not be shown until both codes are verified. If you no longer have access to the registered phone, do not start a second account; contact <a className="font-semibold text-blue-800 underline" href="mailto:navstardigitalhub@gmail.com?subject=Secure%20student%20phone%20update">Admissions for a secure phone-number update</a>.</p>
             <div className="sm:col-span-2"><Button type="button" disabled={identityLoading||identityNumber.trim().length<3||identityPhone.trim().length<9} onClick={()=>void checkExistingIdentity()} className="w-full bg-blue-800 hover:bg-blue-900">{identityLoading?'Checking…':'Check identity and continue'}</Button></div>
             {identityStatus&&<p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-5 text-blue-950 sm:col-span-2">{identityStatus}</p>}
           </CardContent>
