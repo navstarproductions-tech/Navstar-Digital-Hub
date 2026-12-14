@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Printer, ArrowLeft, Download, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Download, ShieldCheck } from 'lucide-react';
+import { downloadNavstarTablePdf } from '@/lib/receipt-pdf';
 
 type Course = { id: string; title: string; course_code?: string | null; duration?: string };
-type FeeItem = { itemName: string; amount: number };
+type FeeItem = { itemName: string; amount: number; dueStage?: string; required?: boolean };
 const money = (value: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 0 }).format(value || 0);
 
 export function PublicFeeStructurePage() {
@@ -14,6 +15,7 @@ export function PublicFeeStructurePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [pdfGenerating, setPdfGenerating] = useState(false);
 
   useEffect(() => {
     fetch('/api/courses')
@@ -50,9 +52,23 @@ export function PublicFeeStructurePage() {
   const issueDate = new Intl.DateTimeFormat('en-KE', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
   const canGenerate = Boolean(course && loaded && items.length > 0 && !loading);
 
-  function generatePdf() {
-    if (!canGenerate) return;
-    window.print();
+  async function generatePdf() {
+    if (!canGenerate || !course) return;
+    setPdfGenerating(true);
+    setError('');
+    try {
+      const safeTitle = course.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+      await downloadNavstarTablePdf(
+        course.title + ' — OFFICIAL FEE STRUCTURE',
+        ['Fee item', 'Due stage', 'Requirement', 'Amount (KES)'],
+        items.map(item => [item.itemName, item.dueStage || 'Anytime', item.required === false ? 'Optional' : 'Required', money(Number(item.amount))]),
+        'Navstar-Fee-Structure-' + safeTitle + '.pdf',
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The fee structure PDF could not be generated. Please try again.');
+    } finally {
+      setPdfGenerating(false);
+    }
   }
 
   return (
@@ -68,7 +84,7 @@ export function PublicFeeStructurePage() {
             <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="h-14 w-20 rounded-lg bg-white p-1 object-contain"/>
             <div><p className="text-xs font-bold uppercase tracking-[.2em] text-amber-300">Official public information</p><h1 className="text-2xl font-black sm:text-3xl">Fee Structure</h1></div>
           </div>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-blue-100">Choose a course below to view its currently published fee items and generate a printable A4 portrait fee schedule.</p>
+          <p className="mt-4 max-w-xl text-sm leading-6 text-blue-100">Choose a course to view its published fees and download the official Navstar PDF directly.</p>
           <label htmlFor="fee-course" className="mt-5 block text-sm font-bold text-white">Select course</label>
           <select id="fee-course" className="mt-2 min-h-12 w-full rounded-xl border border-white/30 bg-white px-4 py-3 text-base font-semibold text-slate-900 outline-none focus:ring-4 focus:ring-amber-300/50" value={courseId} onChange={event => void selectCourse(event.target.value)}>
             <option value="">Tap here to choose a course</option>
@@ -121,8 +137,8 @@ export function PublicFeeStructurePage() {
         {canGenerate && (
           <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 print:hidden">
             <p className="text-sm font-bold text-emerald-950">Your fee structure is ready.</p>
-            <p className="mt-1 text-xs leading-5 text-emerald-900">Tap below, then choose “Save as PDF” in your print options to save the official portrait document to your phone or computer.</p>
-            <button type="button" onClick={generatePdf} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-blue-900 px-4 py-3 text-sm font-extrabold text-white shadow-lg hover:brightness-110 sm:w-auto"><Download size={18}/> Generate &amp; Download PDF</button>
+            <p className="mt-1 text-xs leading-5 text-emerald-900">Download the official A4 fee schedule as a PDF file. No print dialog is required.</p>
+            <button type="button" onClick={() => void generatePdf()} disabled={pdfGenerating} className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-blue-900 px-4 py-3 text-sm font-extrabold text-white shadow-lg hover:brightness-110 disabled:opacity-60 sm:w-auto"><Download size={18}/> {pdfGenerating ? 'Generating PDF…' : 'Download Fee Structure PDF'}</button>
           </div>
         )}
       </div>

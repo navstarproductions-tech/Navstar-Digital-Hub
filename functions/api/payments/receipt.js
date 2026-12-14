@@ -14,7 +14,8 @@ export async function onRequestGet({ request, env }) {
       p.transaction_date,p.result_description,p.created_at,p.updated_at,
       e.full_name AS learner_name,e.email AS learner_email,e.display_ref AS learner_reference,
       c.title AS course_title,sr.customer_name AS service_customer,
-      sr.email AS service_email,sr.notes AS service_notes,d.phone AS donor_phone
+      sr.email AS service_email,sr.notes AS service_notes,d.phone AS donor_phone,
+      d.payer_name AS donor_name,d.contribution_type AS contribution_type,d.debt_reference AS donor_reference
     FROM payments p
     LEFT JOIN enrollments e ON p.purpose='enrollment' AND e.id=p.reference_id
     LEFT JOIN courses c ON c.id=e.course_id
@@ -23,8 +24,8 @@ export async function onRequestGet({ request, env }) {
     WHERE p.id=? AND p.status='paid'
   `).bind(id).first();
   if (!payment) return error('Confirmed payment receipt was not found.',404);
-  if (!user && payment.purpose !== 'service') return error('Sign in to view this receipt.',401);
-  if (user?.role === 'student' && (payment.purpose !== 'enrollment' || payment.learner_email?.toLowerCase() !== user.email.toLowerCase())) {
+  if (!user && !['service','donation'].includes(payment.purpose)) return error('Sign in to view this receipt.',401);
+  if (user?.role === 'student' && !['service','donation'].includes(payment.purpose) && (payment.purpose !== 'enrollment' || payment.learner_email?.toLowerCase() !== user.email.toLowerCase())) {
     return error('You are not allowed to view this receipt.',403);
   }
   let serviceDescription = '';
@@ -41,9 +42,9 @@ export async function onRequestGet({ request, env }) {
       receiptNumber:payment.receipt_number,
       paymentReference:payment.display_reference || payment.reference_id,
       paymentPurpose:payment.purpose,
-      payerName:payment.learner_name || payment.service_customer || 'Customer',
-      payerReference:payment.learner_reference || '',
-      description:payment.course_title || (payment.purpose === 'donation' ? 'Donation' : serviceDescription || 'Service payment'),
+      payerName:payment.learner_name || payment.service_customer || payment.donor_name || 'Customer',
+      payerReference:payment.learner_reference || payment.donor_reference || '',
+      description:payment.course_title || (payment.purpose === 'donation' ? (payment.contribution_type === 'debt_payment' ? 'Debt repayment' : payment.contribution_type === 'contribution' ? 'Contribution' : 'Donation') : serviceDescription || 'Service payment'),
       phone:payment.phone,
       amount:Number(payment.amount),
       currency:'KES',

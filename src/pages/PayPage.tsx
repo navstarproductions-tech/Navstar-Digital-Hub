@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, LoaderCircle, Smartphone, Wallet } from 'lucide-react';
 
 type Service = { id:string; name:string; category:string; price:string; priceAmount?:number|null; status:string };
-type PaymentState = { id:string; reference:string; status:string };
+type PaymentState = { id:string; reference:string; status:string; receiptNumber?:string; resultDescription?:string };
 
 export function PayPage() {
   const [services,setServices]=useState<Service[]>([]);
@@ -50,12 +50,12 @@ export function PayPage() {
       setMessage(prompt.message||'Prompt sent. Enter your M-Pesa PIN on your phone to complete payment.');
       const check=async(attempt:number):Promise<void>=>{
         const response=await fetch('/api/payments/stk-push?reference='+encodeURIComponent(prompt.id!),{credentials:'same-origin'});
-        const result=await response.json() as {payment?:{status:string};error?:string};
+        const result=await response.json() as {payment?:{status:string;receipt_number?:string;result_description?:string};error?:string};
         if(!response.ok)throw new Error(result.error||'Could not verify payment status.');
         const status=result.payment?.status||'pending';
-        setPayment({id:prompt.id!,reference:requestData.reference||'',status});
-        if(status==='paid'){setMessage('Payment confirmed by M-Pesa. Your official Navstar receipt is ready.');return;}
-        if(status==='failed'){setMessage('Payment was not completed. Please check your phone or try again.');return;}
+        setPayment({id:prompt.id!,reference:requestData.reference||'',status,receiptNumber:result.payment?.receipt_number,resultDescription:result.payment?.result_description});
+        if(status==='paid'){setMessage('Payment successful! Safaricom has confirmed your payment.'+(result.payment?.receipt_number?' M-Pesa receipt: '+result.payment.receipt_number+'.':''));return;}
+        if(status==='failed'){setMessage('Payment was not completed: '+(result.payment?.result_description||'Please check your phone or try again.'));return;}
         if(attempt<40){await new Promise(resolve=>window.setTimeout(resolve,3000));return check(attempt+1);}
         setMessage('Payment is still pending. You can leave this page and check again later.');
       };
@@ -88,7 +88,7 @@ export function PayPage() {
             <button disabled={loading} type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-blue-900/20 transition hover:brightness-110 disabled:opacity-60">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Processing payment…</>:<><Smartphone className="mr-2 h-4 w-4"/>Send M-Pesa prompt</>}</button>
           </form>
           {message&&<div role="status" className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">{message}</div>}
-          {payment?.status==='paid'&&<div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex items-center gap-2 font-bold text-emerald-800"><CheckCircle2 className="h-5 w-5"/>Payment verified</div><p className="mt-1 text-xs text-emerald-700">Reference: {payment.reference}</p><Link to={`/payment-receipt/${payment.id}`} className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white">View / download receipt</Link></div>}
+          {payment?.status==='paid'&&<div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex items-center gap-2 font-bold text-emerald-800"><CheckCircle2 className="h-5 w-5"/>Payment verified</div><p className="mt-1 text-xs text-emerald-700">Reference: {payment.reference}</p>{payment.receiptNumber&&<p className="mt-1 text-sm font-extrabold text-emerald-900">M-Pesa receipt: {payment.receiptNumber}</p>}<Link to={`/payment-receipt/${payment.id}`} className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white">View / download receipt</Link></div>}
         </section>
       </div>
     </div>
