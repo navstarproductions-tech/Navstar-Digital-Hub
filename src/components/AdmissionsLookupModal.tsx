@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, FileText, LoaderCircle, ShieldCheck, X } from 'lucide-react';
 
 type Application={id:string;applicationReference:string;applicantName:string;courseId:string;courseTitle:string;duration:string;price:number;intake:string;status:string;paymentStatus:string;admissionNumber?:string;appliedAt:string};
-type Letter={id:string;letterType?:string;subject?:string;body:string;createdAt?:string;source?:string;courseTitle?:string;letterNo?:string;title?:string;issuedAt?:string;enrollmentId?:string};
+type Letter={id:string;letterType?:string;documentType?:string;subject?:string;body:string;createdAt?:string;source?:string;courseTitle?:string;letterNo?:string;title?:string;issuedAt?:string;enrollmentId?:string};
 export function AdmissionsLookupModal({open,onClose}:{open:boolean;onClose:()=>void}){
  const [step,setStep]=useState<'id'|'phone'|'results'>('id'),[nationalId,setNationalId]=useState(''),[phone,setPhone]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[applications,setApplications]=useState<Application[]>([]),[letters,setLetters]=useState<Letter[]>([]),[academic,setAcademic]=useState<Letter[]>([]),[expanded,setExpanded]=useState<string[]>([]);
  const reset=()=>{setStep('id');setNationalId('');setPhone('');setError('');setApplications([]);setLetters([]);setAcademic([]);setExpanded([]);onClose();};
