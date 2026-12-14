@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 const navigation = [
   { label: 'Home', to: '/' },
   { label: 'Services', to: '/services' },
-  { label: 'Pay', to: '/pay' },
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Courses', to: '/courses' },
   { label: 'About', to: '/about' },
