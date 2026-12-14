@@ -13,7 +13,7 @@ export function CourseBookletPage() {
   useEffect(()=>{
     let active=true;
     fetch('/api/courses',{cache:'no-store'}).then(async response=>response.ok?response.json() as Promise<{courses?:Course[]}>:null)
-      .then(result=>{if(active&&result?.courses?.length){const known=new Set(INITIAL_COURSES.map(item=>item.id));if(result.courses.some(item=>known.has(item.id)))setCourses(result.courses);}})
+      .then(result=>{if(active&&result?.courses?.length){const known=new Set(INITIAL_COURSES.map(item=>item.id));if(result.courses.some(item=>known.has(item.id)))setCourses(result.courses.map(item=>({...item,image:item.image||INITIAL_COURSES.find(fallback=>fallback.id===item.id)?.image||''})));}})
       .catch(()=>{if(active)setError('The live catalogue could not be refreshed. Showing the latest available catalogue on this page.');})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
