@@ -99,13 +99,25 @@ export async function onRequestPost({ request, env }) {
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return error('Payments service is not configured.', 503);
-  const session = await getSession(request, env);
-  if (!session) return error('Sign in required.', 401);
   const url = new URL(request.url);
   const reference = safeString(url.searchParams.get('reference'), 80);
   if (!reference) return error('Payment reference is required.');
   const payment = await env.DB.prepare('SELECT id, purpose, reference_id, display_reference AS reference, phone, amount, status, receipt_number, internal_receipt_number, result_code, result_description, transaction_date, callback_phone, callback_amount, created_at, updated_at FROM payments WHERE id = ?').bind(reference).first();
   if (!payment) return error('Payment not found.', 404);
+  const session = await getSession(request, env);
+  // Public donation and service checkout use the unguessable payment UUID as a
+  // bearer reference. Return confirmation fields only; no account is required.
+  if (!session && ['donation', 'service'].includes(payment.purpose)) {
+    return json({ payment: {
+      id: payment.id, purpose: payment.purpose, reference: payment.reference,
+      display_reference: payment.reference, amount: payment.amount, status: payment.status,
+      receipt_number: payment.receipt_number, internal_receipt_number: payment.internal_receipt_number,
+      result_description: payment.result_description, transaction_date: payment.transaction_date,
+      callback_phone: payment.callback_phone, callback_amount: payment.callback_amount,
+      updated_at: payment.updated_at,
+    } });
+  }
+  if (!session) return error('Sign in required.', 401);
   if (payment.purpose === 'enrollment' && session.role === 'student') {
     const owner = await env.DB.prepare('SELECT email FROM enrollments WHERE id=?').bind(payment.reference_id).first();
     if (!owner || String(owner.email).toLowerCase() !== String(session.email).toLowerCase()) return error('You can only view payments linked to your own account.', 403);
