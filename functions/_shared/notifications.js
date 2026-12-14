@@ -40,8 +40,8 @@ function navstarSmsMessage(message) {
 }
 function classifySmsCategory(subjectOrMessage = '') {
   const value = String(subjectOrMessage).toLowerCase();
-  if (/\b(otp|one[- ]time|verification code|security code|passcode|reset code)\b/.test(value)) return 'otp';
-  if (/\b(admission|admitted|successfully enrolled|enrolment approved|enrollment approved|application approved)\b/.test(value)) return 'admission';
+  if (/\b(otp|one[- ]time|passcode|reset code)\b|\b(verification|security|login|sign[- ]?in)\s+(code|pin)\b/.test(value)) return 'otp';
+  if (/\b(admitted|successfully enrolled|enrolment approved|enrollment approved|application approved|admission offer)\b|\badmission.{0,30}(accepted|confirmed|successful|approved)\b/.test(value)) return 'admission';
   if (/\b(order|service request|service progress|ready for collection|delivery status|work is ready)\b/.test(value)) return 'service';
   if (/\b(payment|receipt|fee balance|transaction)\b/.test(value)) return 'payment';
   return 'general';
