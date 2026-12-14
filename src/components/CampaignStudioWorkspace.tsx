@@ -8,20 +8,26 @@ type Intake={name:string;enrollmentOpen:string;enrollmentClose:string;trainingSt
 type ArtworkKind='poster'|'banner';
 type CampaignKind='intake'|'course'|'general';
 
-function dateLabel(value?:string){if(!value)return 'To be confirmed';const d=new Date(value+'T12:00:00+03:00');return new Intl.DateTimeFormat('en-KE',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);}
+function padSafe(value:number){return value;}\nfunction dateLabel(value?:string){if(!value)return 'To be confirmed';const d=new Date(value+'T12:00:00+03:00');return new Intl.DateTimeFormat('en-KE',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);}
 function drawWrapped(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,maxWidth:number,lineHeight:number,maxLines=4){const words=text.split(/\s+/);let line='',lines=0;for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;lines++;if(lines>=maxLines)return y;}else line=test;}if(line)ctx.fillText(line,x,y);return y+lineHeight;}
-async function renderArtwork(background:string,kind:ArtworkKind,title:string,subtitle:string,details:string[],courses:Course[],intake:Intake|null):Promise<Blob>{
+async function renderArtwork(background:string,kind:ArtworkKind,title:string,subtitle:string,details:string[],courses:Course[],intake:Intake|null,variant=0):Promise<Blob>{
  const width=kind==='poster'?1080:1600,height=kind==='poster'?1350:900;
+ const outputWidth=kind==='poster'?2480:1920,outputHeight=kind==='poster'?3508:1080;
  const img=new Image();img.src=background;await new Promise<void>((resolve,reject)=>{img.onload=()=>resolve();img.onerror=()=>reject(new Error('Generated artwork could not be opened.'));});
- const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Artwork editor is unavailable.');
- const scale=Math.max(width/img.width,height/img.height),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(width-iw)/2,(height-ih)/2,iw,ih);
- const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'rgba(3,18,43,.95)');gradient.addColorStop(.58,'rgba(4,36,68,.76)');gradient.addColorStop(1,'rgba(0,96,83,.88)');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+ const canvas=document.createElement('canvas');canvas.width=outputWidth;canvas.height=outputHeight;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Artwork editor is unavailable.');
+ const scale=Math.max(outputWidth/img.width,outputHeight/img.height),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(outputWidth-iw)/2,(outputHeight-ih)/2,iw,ih);
+ const palettes=[['rgba(3,18,43,.95)','rgba(4,36,68,.76)','rgba(0,96,83,.88)'],['rgba(8,24,67,.96)','rgba(5,61,100,.78)','rgba(6,102,73,.9)'],['rgba(18,22,48,.96)','rgba(4,72,84,.82)','rgba(12,83,58,.92)']];
+ const palette=palettes[variant%palettes.length];const gradient=ctx.createLinearGradient(0,0,outputWidth,outputHeight);gradient.addColorStop(0,palette[0]);gradient.addColorStop(.58,palette[1]);gradient.addColorStop(1,palette[2]);ctx.fillStyle=gradient;ctx.fillRect(0,0,outputWidth,outputHeight);
+ ctx.scale(outputWidth/width,outputHeight/height);
+ const accent=['#f5c75b','#65dfbd','#f2a85b'][variant%3];
+ ctx.strokeStyle=accent;ctx.lineWidth=variant===1?10:variant===2?4:3;ctx.strokeRect(variant===1?18:padSafe(20),variant===1?18:padSafe(20),width-(variant===1?36:padSafe(40)),height-(variant===1?36:padSafe(40)));
+ const logo=new Image();logo.src='/Navstar_Official_Logo.jpg';try{await new Promise<void>((resolve,reject)=>{logo.onload=()=>resolve();logo.onerror=()=>reject(new Error('Logo unavailable'));});ctx.fillStyle='rgba(255,255,255,.96)';ctx.beginPath();ctx.roundRect(20,20,145,88,12);ctx.fill();const logoScale=Math.min(125/logo.width,68/logo.height);ctx.drawImage(logo,30+(125-logo.width*logoScale)/2,30+(68-logo.height*logoScale)/2,logo.width*logoScale,logo.height*logoScale);}catch{/* keep artwork usable if the logo asset is unavailable */}
  const pad=kind==='poster'?68:72;
  const wrapped=(text:string,x:number,y:number,maxWidth:number,font:string,color:string,lineHeight:number,maxLines:number)=>{ctx.font=font;ctx.fillStyle=color;return drawWrapped(ctx,text,x,y,maxWidth,lineHeight,maxLines);};
  if(kind==='banner'){
-  ctx.fillStyle='#e8bb54';ctx.fillRect(pad,70,125,9);
-  ctx.fillStyle='#fff';ctx.font='800 36px Arial';ctx.fillText('NAVSTAR DIGITAL HUB',pad,122);
-  ctx.fillStyle='#f4c85e';ctx.font='700 24px Arial';ctx.fillText('HOME OF TECHNOCRATS',pad,162);
+  ctx.fillStyle=accent;ctx.fillRect(pad,70,125,9);
+  ctx.fillStyle='#fff';ctx.font='800 36px Arial';ctx.fillText('NAVSTAR DIGITAL HUB',pad+112,122);
+  ctx.fillStyle=accent;ctx.font='700 24px Arial';ctx.fillText('HOME OF TECHNOCRATS',pad+112,162);
   wrapped(title.toUpperCase(),pad,275,665,'900 78px Arial','#fff',88,2);
   wrapped(subtitle,pad,480,650,'600 34px Arial','#b9eee5',45,3);
   ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(pad,700,665,120);
@@ -34,13 +40,13 @@ async function renderArtwork(background:string,kind:ArtworkKind,title:string,sub
   if(courses.length){y+=2;ctx.fillStyle='#f5c75b';ctx.font='800 23px Arial';ctx.fillText('AVAILABLE COURSES',px+38,y);y+=38;const list=courses.map(c=>c.title+(c.duration?' · '+c.duration:'')+(Number(c.price)>0?' · KSh '+Number(c.price).toLocaleString('en-KE'):' · Fee TBC')).join('  |  ');y=wrapped(list,px+38,y,pw-76,'600 19px Arial','#e9f5ff',27,5);}
   ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='700 16px Arial';ctx.textAlign='right';ctx.fillText('GENERATED BY NAVSTAR SYSTEMS',width-pad,height-20);ctx.textAlign='left';
  }else{
-  ctx.fillStyle='#e8bb54';ctx.fillRect(pad,65,112,8);
-  ctx.fillStyle='#fff';ctx.font='800 33px Arial';ctx.fillText('NAVSTAR DIGITAL HUB',pad,115);
-  ctx.fillStyle='#f4c85e';ctx.font='700 22px Arial';ctx.fillText('HOME OF TECHNOCRATS',pad,151);
+  ctx.fillStyle=accent;ctx.fillRect(pad,65,112,8);
+  ctx.fillStyle='#fff';ctx.font='800 33px Arial';ctx.fillText('NAVSTAR DIGITAL HUB',pad+112,115);
+  ctx.fillStyle=accent;ctx.font='700 22px Arial';ctx.fillText('HOME OF TECHNOCRATS',pad+112,151);
   let y=255;y=wrapped(title.toUpperCase(),pad,y,width-pad*2,'900 66px Arial','#fff',76,2);
   y=wrapped(subtitle,pad,y+12,width-pad*2,'600 28px Arial','#b9eee5',38,3)+20;
   for(const detail of details){ctx.fillStyle='#f5c75b';ctx.beginPath();ctx.arc(pad+6,y-8,6,0,Math.PI*2);ctx.fill();y=wrapped(detail,pad+28,y,width-pad*2-28,'600 23px Arial','#fff',32,2)+9;}
-  if(courses.length){y+=2;ctx.fillStyle='#f5c75b';ctx.font='800 22px Arial';ctx.fillText('AVAILABLE PROGRAMMES',pad,y);y+=34;const list=courses.slice(0,4).map(c=>c.title+(Number(c.price)>0?' · KSh '+Number(c.price).toLocaleString('en-KE'):'')).join('  |  ');wrapped(list,pad,y,width-pad*2,'600 19px Arial','#fff',27,3);}
+  if(courses.length){y+=2;ctx.fillStyle='#f5c75b';ctx.font='800 22px Arial';ctx.fillText('AVAILABLE PROGRAMMES',pad,y);y+=34;const list=courses.slice(0,10).map(c=>c.title+(Number(c.price)>0?' · KSh '+Number(c.price).toLocaleString('en-KE'):'')).join('  |  ');wrapped(list,pad,y,width-pad*2,'600 19px Arial','#fff',27,3);}
   const footerY=height-145;ctx.fillStyle='rgba(0,0,0,.42)';ctx.fillRect(0,footerY,width,height-footerY);
   ctx.fillStyle='#f5c75b';ctx.font='800 29px Arial';ctx.fillText('APPLY ONLINE',pad,footerY+48);
   ctx.fillStyle='#fff';ctx.font='700 24px Arial';ctx.fillText('navstardigitalhub.co.ke/courses',pad,footerY+88);
@@ -61,7 +67,7 @@ export function CampaignStudioWorkspace(){
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [intake,setIntake]=useState<Intake|null>(null);
  const [background,setBackground]=useState('');
- const [finalImage,setFinalImage]=useState('');
+ const [finalImage,setFinalImage]=useState('');\n const [finalImages,setFinalImages]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [progress,setProgress]=useState('');
@@ -90,19 +96,18 @@ export function CampaignStudioWorkspace(){
   'Visit navstardigitalhub.co.ke or contact our team for details.'
  ],[campaign,intake,extra]);
  const generate=async()=>{
-  setBusy(true);setError('');setProgress('Preparing a Navstar-branded AI art direction…');setFinalImage('');
-  try{
+  setBusy(true);setError('');setProgress('Preparing a Navstar-branded AI art direction…');setFinalImage('');setFinalImages([]);\n  try{
    const prompt='Create a premium, visually striking, photorealistic digital advertising background for a Kenyan ICT and technology training hub called Navstar Digital Hub. Theme: '+(campaign==='intake'?'future-ready student intake and digital skills education':campaign==='course'?'modern computer programming, robotics, web design and digital creativity':'premium modern digital technology announcement')+'. Style: sophisticated cinematic blue, emerald green and gold lighting, modern technology campus, subtle holographic interface motifs, professional photography, elegant depth, premium commercial campaign art. No text, no letters, no logos, no watermarks, no typography. Leave a clean dark negative-space area for legible text overlay. Aspect ratio '+(format==='poster'?'4:5 portrait':'16:9 landscape')+'.';
    const response=await fetch('/api/ai-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,width:format==='poster'?1024:1536,height:format==='poster'?1280:864})});
    const payload=await response.json() as {image?:string;error?:string};if(!response.ok||!payload.image)throw new Error(payload.error||'Navstar AI image generation failed.');
    setBackground(payload.image);setProgress('Composing the final artwork and watermark…');
    const artworkCourses=campaign==='intake'?courses:chosen;
-   const blob=await renderArtwork(payload.image,format,title,subtitle,details,artworkCourses,intake);
-   const url=URL.createObjectURL(blob);setFinalImage(url);setProgress('Artwork generated successfully as a high-quality JPG.');
+   const blobs=await Promise.all([0,1,2].map(variant=>renderArtwork(payload.image!,format,title,subtitle,details,artworkCourses,intake,variant)));
+   const urls=blobs.map(blob=>URL.createObjectURL(blob));setFinalImages(urls);setFinalImage(urls[0]);setProgress('Three distinct branded designs generated. Posters are A4 print-size JPGs at 300 DPI; banners are 1920 × 1080 JPGs.');
   }catch(cause){setError(cause instanceof Error?cause.message:'The campaign artwork could not be generated.');setProgress('');}
   finally{setBusy(false);}
  };
- const save=()=>{if(!finalImage)return;const a=document.createElement('a');a.href=finalImage;a.download='Navstar-'+campaign+'-'+format+'-'+new Date().toISOString().slice(0,10)+'.jpg';a.click();};
+ const save=(url=finalImage,index=0)=>{if(!url)return;const a=document.createElement('a');a.href=url;a.download='Navstar-'+campaign+'-'+format+'-design-'+(index+1)+'-'+new Date().toISOString().slice(0,10)+'.jpg';a.click();};
  const share=async()=>{if(!finalImage)return;try{const response=await fetch(finalImage);const blob=await response.blob();const file=new File([blob],'Navstar-Campaign.jpg',{type:'image/jpeg'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:'Navstar Digital Hub',text:'Generated by Navstar Systems'});else save();}catch(cause){if(cause instanceof Error&&cause.name==='AbortError')return;save();}};
  return <div className="space-y-6">
   <div className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#071b37] via-[#0d3156] to-[#075d58] p-5 text-white sm:p-7"><div className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-amber-300"><Sparkles className="h-4 w-4"/> Navstar AI Creative Studio</div><h2 className="mt-2 text-2xl font-black sm:text-3xl">Campaign posters & banners</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100">Generate original campaign artwork using Navstar AI, then automatically compose real intake dates, course details, enrolment steps, contact details and a visible system watermark. Export high-quality JPGs for WhatsApp Status, Facebook and other social channels.</p></div>
@@ -124,7 +129,7 @@ export function CampaignStudioWorkspace(){
     <button type="button" onClick={()=>void generate()} disabled={busy||!title.trim()||(campaign==='intake'&&!intake?.name)||(campaign==='course'&&!chosen.length)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 text-sm font-extrabold text-white hover:bg-blue-700 disabled:opacity-50">{busy?<><LoaderCircle className="h-4 w-4 animate-spin"/>Generating with Navstar AI…</>:<><WandSparkles className="h-4 w-4"/>Generate {format==='poster'?'JPG poster':'JPG banner'}</>}</button>
     {progress&&<p role="status" className="text-xs text-emerald-700">{progress}</p>}{error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-800">{error}</p>}
    </section>
-   <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-blue-800"/><h3 className="font-extrabold text-slate-900">Live preview</h3></div>{finalImage?<><img src={finalImage} alt="Generated Navstar campaign artwork" className="mt-4 max-h-[650px] w-full rounded-xl bg-slate-100 object-contain"/><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={save} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-800 px-3 py-3 text-sm font-bold text-white"><Download className="h-4 w-4"/>Download JPG</button><button type="button" onClick={()=>void share()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-3 text-sm font-bold text-white"><Share2 className="h-4 w-4"/>Share artwork</button></div></>:<div className="mt-4 flex min-h-[420px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-8 text-center"><Megaphone className="h-12 w-12 text-slate-300"/><p className="mt-4 font-bold text-slate-700">Your campaign artwork will appear here</p><p className="mt-1 text-xs text-slate-500">Choose your campaign details and generate a unique AI-designed JPG.</p></div>}</section>
+   <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-blue-800"/><h3 className="font-extrabold text-slate-900">Live preview</h3></div>{finalImage?<><div className="mt-4 grid gap-4">{(finalImages.length?finalImages:[finalImage]).map((url,index)=><article key={url} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2"><div className="mb-2 flex items-center justify-between px-1"><strong className="text-xs text-slate-800">Navstar design {index+1} of 3</strong><span className="text-[10px] font-bold uppercase text-emerald-700">{format==='poster'?'A4 · 300 DPI':'1920 × 1080'}</span></div><img src={url} alt={'Navstar campaign design '+(index+1)} className="max-h-[580px] w-full rounded-lg object-contain"/><button type="button" onClick={()=>save(url,index)} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-800 px-3 py-2.5 text-xs font-bold text-white"><Download className="h-4 w-4"/>Download design {index+1} JPG</button></article>)}</div><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>finalImages.forEach((url,index)=>window.setTimeout(()=>save(url,index),index*350))} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-800 px-3 py-3 text-sm font-bold text-white"><Download className="h-4 w-4"/>Download all 3</button><button type="button" onClick={()=>void share()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-3 text-sm font-bold text-white"><Share2 className="h-4 w-4"/>Share first design</button></div></>:<div className="mt-4 flex min-h-[420px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-8 text-center"><Megaphone className="h-12 w-12 text-slate-300"/><p className="mt-4 font-bold text-slate-700">Your campaign artwork will appear here</p><p className="mt-1 text-xs text-slate-500">Choose your campaign details and generate a unique AI-designed JPG.</p></div>}</section>
   </div>
   </>}
   {activeTab==='artwork'&&<div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-950"><strong>Publishing reminder:</strong> Always confirm the upcoming intake dates, course fees and available places in the admin records before sharing an advert. AI creates the artwork background; Navstar's system adds the actual approved text and watermark for accuracy.</div>}
