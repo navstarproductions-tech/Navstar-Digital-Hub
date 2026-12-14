@@ -113,7 +113,7 @@ export async function onRequestPost(context) {
   if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits - 1, configuredPhoneDigits, configuredPhoneDigits + 2].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
   const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityType, identityNumber, email, phone });
   if (studentRecord.identityFound && !studentRecord.contactsMatch) return error('This identity is already registered with different contact details. Contact Admissions to verify your identity and update your registered phone or email before applying.', 409);
-  if (studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
+  if (rules.blockDuplicateCourseApplications !== false && studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
   if (rules.blockSuspendedEnrollments !== false) {
     const suspended = await env.DB.prepare(`SELECT 1 AS found FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE ((e.identity_number=? OR p.national_id=?) OR lower(e.email)=lower(?)) AND lower(e.status)='suspended' LIMIT 1`).bind(identityNumber, identityNumber, email).first();
     if (suspended) return error('Your existing course is suspended. Resolve the suspension before applying for another course.', 409);
