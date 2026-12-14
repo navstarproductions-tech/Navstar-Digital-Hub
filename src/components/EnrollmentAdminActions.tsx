@@ -27,7 +27,7 @@ export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: 
       const result = await response.json();
       if (!response.ok || !result.saved) throw new Error(result.error || 'Admissions action could not be saved.');
       onUpdated?.();
-      setMessage(action==='accept'?'Admission approved. Secure password setup instructions have been sent.':action==='defer-payment'||action==='reduced-deposit'?'Special payment exception saved and audited.':'Admissions decision saved and applicant notified.');
+      setMessage(action==='accept'?'Admission approved. The offer letter, official admission letter, fee schedule and joining instructions were generated automatically. Secure password setup instructions have been sent.':action==='defer-payment'||action==='reduced-deposit'?'Special payment exception saved and audited.':'Admissions decision saved and applicant notified.');
     } catch (cause) { setMessage(cause instanceof Error?cause.message:'Admissions action failed.'); }
     finally { setBusy(false); }
   };
@@ -63,8 +63,8 @@ export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: 
       <button type="button" disabled={busy} onClick={()=>void decide('withdraw')} className="rounded border px-2 py-1 text-xs font-bold text-slate-700 disabled:opacity-50">Withdraw</button>
     </div>
     <div className="flex flex-wrap gap-1.5">
-      <button type="button" disabled={busy} onClick={()=>void letter('admission')} className="rounded border border-blue-200 px-2 py-1 text-xs font-bold text-blue-800 disabled:opacity-50">Admission letter</button>
-      {String(enrollment.status)==='accepted'&&<button type="button" disabled={busy} onClick={()=>void letter('acceptance')} className="rounded border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-800 disabled:opacity-50">Acceptance letter</button>}
+      <button type="button" disabled={busy} onClick={()=>void letter('admission')} className="rounded border border-blue-200 px-2 py-1 text-xs font-bold text-blue-800 disabled:opacity-50">Reissue admission letter</button>
+      {String(enrollment.status)==='accepted'&&<button type="button" disabled={busy} onClick={()=>void letter('acceptance')} className="rounded border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-800 disabled:opacity-50">Reissue acceptance letter</button>}
       {String(enrollment.status)==='rejected'&&<button type="button" disabled={busy} onClick={()=>void letter('rejection')} className="rounded border border-rose-200 px-2 py-1 text-xs font-bold text-rose-800 disabled:opacity-50">Rejection letter</button>}
       {String(enrollment.status)==='withdrawn'&&<button type="button" disabled={busy} onClick={()=>void letter('withdrawal')} className="rounded border px-2 py-1 text-xs font-bold text-slate-700 disabled:opacity-50">Withdrawal letter</button>}
     </div>

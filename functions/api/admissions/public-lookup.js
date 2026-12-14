@@ -13,12 +13,14 @@ export async function onRequestPost({request,env}){
  const recent=await env.DB.prepare("SELECT COUNT(*) AS total FROM api_rate_limits WHERE scope='public-admissions-lookup' AND key_hash=? AND created_at>=datetime('now','-15 minutes')").bind(key).first();
  if(Number(recent?.total||0)>=12)return error('Too many attempts. Please wait 15 minutes and try again.',429);
  await env.DB.prepare("INSERT INTO api_rate_limits(id,scope,key_hash,created_at) VALUES(?,?,?,datetime('now'))").bind(crypto.randomUUID(),'public-admissions-lookup',key).run();
+ const identityFilter="REPLACE(REPLACE(REPLACE(COALESCE(e.identity_number,''),' ',''),'-',''),'/','')";
+ const phoneFilter="REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(e.phone,''),'+',''),' ',''),'-',''),'(',''),')','')";
+ const validPair=await env.DB.prepare(`SELECT e.id FROM enrollments e WHERE ${identityFilter}=? AND ${phoneFilter} IN (?,?) LIMIT 1`).bind(nationalId,phone,'0'+phone.slice(3)).first();
+ if(!validPair)return json({verified:false,message:'We could not match those details. Check that you entered the same National ID and phone number used in your application.'});
  const matches=await env.DB.prepare(`SELECT e.id,e.display_ref AS applicationReference,e.full_name AS applicantName,e.identity_number,e.phone,e.email,e.preferred_intake AS intake,e.status,e.payment_status AS paymentStatus,e.admission_number AS admissionNumber,e.created_at AS appliedAt,c.id AS courseId,c.title AS courseTitle,c.duration,c.price
   FROM enrollments e JOIN courses c ON c.id=e.course_id
-  WHERE REPLACE(REPLACE(REPLACE(COALESCE(e.identity_number,''),' ',''),'-',''),'/','')=?
-  AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(e.phone,''),'+',''),' ',''),'-',''),'(',''),')','') IN (?,?)
-  ORDER BY e.created_at DESC LIMIT 20`).bind(nationalId,phone,'0'+phone.slice(3)).all();
- if(!matches.results?.length)return json({verified:false,message:'We could not match those details. Check that you entered the same National ID and phone number used in your application.'});
+  WHERE ${identityFilter}=?
+  ORDER BY e.created_at DESC LIMIT 20`).bind(nationalId).all();
  const email=matches.results[0].email;
  const ids=matches.results.map(row=>row.id);
  const letters=[];

@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   const record = await env.DB.prepare(`SELECT e.display_ref,e.full_name,e.email,e.phone,e.preferred_intake,e.status,e.payment_status,e.payment_exception,e.payment_due_date,e.admissions_decision_reason,e.course_id,c.title AS course_title,c.price AS course_fee
     FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.id=?`).bind(enrollmentId).first();
   if (!record) return error('Application not found.', 404);
-  if (type === 'acceptance' && record.status !== 'accepted') return error('An acceptance letter can only be generated for an accepted application.', 409);
+  if (['acceptance','admission'].includes(type) && record.status !== 'accepted') return error('An official offer or admission letter can only be generated after Admissions has accepted the application.', 409);
   if (type === 'rejection' && record.status !== 'rejected') return error('A rejection letter can only be generated after a rejection decision.', 409);
   if (type === 'withdrawal' && record.status !== 'withdrawn') return error('A withdrawal letter can only be generated after a withdrawal is recorded.', 409);
   const [subject, intro] = templates[type];
