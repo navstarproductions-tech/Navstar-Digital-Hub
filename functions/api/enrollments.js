@@ -36,7 +36,7 @@ async function existingStudentCourse(DB, { courseId, identityType, identityNumbe
   const row = await DB.prepare(`
     SELECT COUNT(DISTINCT CASE WHEN e.status IN ('submitted','under_review','accepted') THEN e.course_id END) AS course_count,
       MAX(CASE WHEN e.course_id = ? AND e.status IN ('submitted','under_review','accepted') THEN 1 ELSE 0 END) AS same_course,
-      MAX(CASE WHEN lower(e.email)=lower(?) AND e.phone=? THEN 1 ELSE 0 END) AS contacts_match,
+      MAX(CASE WHEN lower(e.email)=lower(?) AND COALESCE(NULLIF(e.phone,''),p.phone)=? THEN 1 ELSE 0 END) AS contacts_match,
       MAX(CASE WHEN e.identity_number IS NOT NULL OR p.national_id IS NOT NULL THEN 1 ELSE 0 END) AS identity_found
     FROM enrollments e
     LEFT JOIN users u ON lower(u.email)=lower(e.email)
