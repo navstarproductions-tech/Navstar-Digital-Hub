@@ -73,10 +73,12 @@ export async function onRequestPost({request,env}) {
   if(validation)return error(validation);
   const course=await env.DB.prepare('SELECT id,title FROM courses WHERE id=? AND status=?').bind(courseId,'active').first();
   if(!course)return error('The selected course is not available.',404);
-  const match=await env.DB.prepare(`SELECT id,full_name,email,phone,date_of_birth,identity_type,identity_number,gender,nationality,
-    study_mode,education_level,preferred_intake,experience,county,sub_county,ward,location,sub_location,
-    emergency_contact_name,emergency_contact_phone,emergency_contact_relationship,support_needs,application_details_json
-    FROM enrollments e LEFT JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=?) OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=?)) ORDER BY e.created_at DESC LIMIT 1`)
+  const match=await env.DB.prepare(`SELECT e.id,e.full_name,e.email,e.phone,e.date_of_birth,e.identity_type,e.identity_number,e.gender,e.nationality,
+    e.study_mode,e.education_level,e.preferred_intake,e.experience,e.county,e.sub_county,e.ward,e.location,e.sub_location,
+    e.emergency_contact_name,e.emergency_contact_phone,e.emergency_contact_relationship,e.support_needs,e.application_details_json
+    FROM enrollments e LEFT JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id
+    WHERE ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=?) OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=?))
+    ORDER BY e.created_at DESC LIMIT 1`)
     .bind(identityType,identityNumber,identityType,identityNumber).first();
   if(!match)return json({found:false,canContinue:true,message:'No matching Navstar student record was found. You can continue with a new application.'});
   const registeredPhone=normalizePhone(match.phone);
