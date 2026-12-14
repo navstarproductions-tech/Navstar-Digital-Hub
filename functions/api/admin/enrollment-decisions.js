@@ -146,6 +146,12 @@ export async function onRequestPost(context) {
   const feeBreakdown = feeItems.results?.length
     ? feeItems.results.map((item,index) => `${index+1}. ${item.item_name} — KSh ${Number(item.amount||0).toLocaleString('en-KE')} · ${String(item.due_stage||'as scheduled').replace(/_/g,' ')}`).join('\n')
     : 'The application has no separate fee-item snapshot. The published course fee above remains the authoritative total; contact Finance for the current itemised schedule.';
+  const documentConfigRow = await env.DB.prepare("SELECT value FROM system_state WHERE key = 'admin-configuration'").first();
+  let documentConfiguration = {}; try { documentConfiguration = JSON.parse(documentConfigRow?.value || '{}'); } catch {}
+  const documentInstallmentLines = String(documentConfiguration['enrollment-settings']?.installmentPlans || '').split(/\\r?\\n/).map(line => line.split('|').map(part => part.trim())).filter(parts => parts.length >= 3 && (parts[0] === enrollment.course_id || parts[0].toLowerCase() === String(enrollment.course_title).toLowerCase()));
+  const documentInstallmentSchedule = documentInstallmentLines.length
+    ? documentInstallmentLines.map((parts,index) => `${index+1}. ${parts[1]} — KSh ${Number(parts[2]).toLocaleString('en-KE')}${parts[3] ? ' · Due '+parts[3] : ''}`).join('\\n')
+    : 'No custom instalment plan is configured for this course. Contact Finance for the current approved payment dates.';
   const officialDate = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'long' });
   const common = `Applicant: ${enrollment.full_name}
 Application reference: ${enrollment.display_ref}
