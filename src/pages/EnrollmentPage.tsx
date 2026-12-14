@@ -47,6 +47,7 @@ export function EnrollmentPage() {
   const [identityCleared, setIdentityCleared] = useState(false);
   const [verifiedToken, setVerifiedToken] = useState('');
   const [prefill, setPrefill] = useState<Record<string,string>>({});
+  const [existingCourses, setExistingCourses] = useState<Array<{courseId:string;title:string;status:string}>>([]);
 
   useEffect(() => {
     let live = true;
@@ -197,6 +198,7 @@ export function EnrollmentPage() {
       if (!response.ok || !result.verified || !result.verificationToken) throw new Error(result.error || 'Identity verification failed.');
       const values=result.prefill||{};
       setPrefill(values);
+      setExistingCourses(result.activeCourses||[]);
       setVerifiedToken(result.verificationToken);
       setGeo({county:values.county||'',subCounty:values.subCounty||'',ward:values.ward||'',division:'',location:values.location||'',subLocation:values.subLocation||''});
       setIdentityOtpOpen(false);
@@ -204,6 +206,7 @@ export function EnrollmentPage() {
       setIdentityStatus(result.message || 'Existing student details loaded.');
       setStep(0);
     } catch (cause) {
+      setIdentityOtpOpen(false);
       setIdentityStatus(cause instanceof Error ? cause.message : 'Identity verification failed.');
     } finally { setIdentityLoading(false); }
   };
@@ -248,6 +251,7 @@ export function EnrollmentPage() {
             {identityStatus&&<p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-5 text-blue-950 sm:col-span-2">{identityStatus}</p>}
           </CardContent>
         </Card>}
+        {identityCleared && existingCourses.length>0 && <Card className="mb-5 border-emerald-200 bg-emerald-50/60"><CardHeader><CardTitle className="text-base text-emerald-950">Existing Navstar course records</CardTitle><CardDescription className="text-emerald-900">Your identity has been verified. These course records were checked against the configured maximum.</CardDescription></CardHeader><CardContent className="space-y-2">{existingCourses.map(item=><div key={item.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3 text-sm"><span className="font-semibold text-slate-900">{item.title}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold capitalize text-emerald-900">{item.status.replace(/_/g,' ')}</span></div>)}</CardContent></Card>}
         {identityCleared && <>
         <div className="mb-6 grid grid-cols-7 gap-1.5" aria-label="Application progress">
           {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-blue-800':'bg-slate-200'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-blue-900':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
