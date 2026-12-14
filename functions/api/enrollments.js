@@ -32,21 +32,27 @@ async function enrollmentRules(DB) {
 }
 
 async function existingStudentCourse(DB, { courseId, identityType, identityNumber, email, phone }) {
-  if (!identityNumber && !email) return { identityFound:false, contactsMatch:false, sameCourse:false, courseCount:0 };
+  if (!identityNumber && !email) return { identityFound:false, emailFound:false, hasStoredIdentity:false, contactsMatch:false, sameCourse:false, courseCount:0 };
   const row = await DB.prepare(`
     SELECT COUNT(DISTINCT CASE WHEN e.status IN ('submitted','under_review','accepted') THEN e.course_id END) AS course_count,
       MAX(CASE WHEN e.course_id = ? AND e.status IN ('submitted','under_review','accepted') THEN 1 ELSE 0 END) AS same_course,
+      MAX(CASE WHEN lower(e.email)=lower(?) THEN 1 ELSE 0 END) AS email_found,
       MAX(CASE WHEN lower(e.email)=lower(?) AND COALESCE(NULLIF(e.phone,''),p.phone)=? THEN 1 ELSE 0 END) AS contacts_match,
-      MAX(CASE WHEN e.identity_number IS NOT NULL OR p.national_id IS NOT NULL THEN 1 ELSE 0 END) AS identity_found
+      MAX(CASE WHEN e.identity_number IS NOT NULL OR p.national_id IS NOT NULL THEN 1 ELSE 0 END) AS has_stored_identity,
+      MAX(CASE WHEN (e.identity_type=? AND upper(replace(e.identity_number,' ',''))=upper(?))
+        OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=upper(?)) THEN 1 ELSE 0 END) AS identity_match
     FROM enrollments e
     LEFT JOIN users u ON lower(u.email)=lower(e.email)
     LEFT JOIN user_profiles p ON p.user_id=u.id
     WHERE ((? <> '' AND ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=upper(?))
       OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=upper(?))))
       OR (? <> '' AND lower(e.email)=lower(?)))
-  `).bind(courseId,email||'',phone||'',identityNumber||'',identityType||'',identityNumber||'',identityType||'',identityNumber||'',email||'',email||'').first();
+  `).bind(courseId,email||'',email||'',phone||'',identityType||'',identityNumber||'',identityType||'',identityNumber||'',
+    identityNumber||'',identityType||'',identityNumber||'',identityType||'',identityNumber||'',email||'',email||'').first();
   return {
-    identityFound:Number(row?.identity_found||0)===1,
+    identityFound:Number(row?.identity_match||0)===1,
+    emailFound:Number(row?.email_found||0)===1,
+    hasStoredIdentity:Number(row?.has_stored_identity||0)===1,
     contactsMatch:Number(row?.contacts_match||0)===1,
     sameCourse:Number(row?.same_course||0)===1,
     courseCount:Number(row?.course_count||0)
@@ -112,6 +118,7 @@ export async function onRequestPost(context) {
   const rawPhoneDigits = String(body.phone || '').replace(/\D/g, '');
   if (!Number.isInteger(configuredPhoneDigits) || configuredPhoneDigits < 9 || configuredPhoneDigits > 15 || ![configuredPhoneDigits - 1, configuredPhoneDigits, configuredPhoneDigits + 2].includes(rawPhoneDigits.length)) return error(`Enter a valid mobile number using ${configuredPhoneDigits} digits in local format or Kenyan international format.`);
   const studentRecord = await existingStudentCourse(env.DB, { courseId: course.id, identityType, identityNumber, email, phone });
+  if (studentRecord.emailFound && studentRecord.hasStoredIdentity && !studentRecord.identityFound) return error('This email belongs to a student record with a different identity document. Contact Admissions to reconcile your record before applying.', 409);
   if (studentRecord.identityFound && !studentRecord.contactsMatch) return error('This identity is already registered with different contact details. Contact Admissions to verify your identity and update your registered phone or email before applying.', 409);
   if (rules.blockDuplicateCourseApplications !== false && studentRecord.sameCourse) return error(`Course (${course.title}) already exists for this identity. Please log in to your existing account.`, 409);
   if (rules.blockSuspendedEnrollments !== false) {
