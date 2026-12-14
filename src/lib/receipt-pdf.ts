@@ -268,17 +268,19 @@ export async function downloadNavstarCourseBookletPdf(courses: Array<{id:string;
 
 
 /** Generate a branded 12-month Kenyan calendar for the selected year. */
-export async function downloadNavstarAcademicCalendarPdf(year: number, events: Array<{date:string;label:string}> = [], filename='Navstar-Calendar-'+year+'.pdf', courses: Array<{title:string;description?:string;duration?:string;price?:number;category?:string}> = []): Promise<void> {
+export async function downloadNavstarAcademicCalendarPdf(year: number, events: Array<{date:string;label:string}> = [], filename='Navstar-Calendar-'+year+'.pdf', courses: Array<{title:string;description?:string;duration?:string;price?:number;category?:string;image?:string}> = []): Promise<void> {
  const C=await getPdf(),d=new C({orientation:'landscape',unit:'mm',format:'a4',compress:true});
  const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=12;
  const logo=await dataUrl('/Navstar_Official_Logo.jpg');
+ const coverPhoto=await dataUrl(courses.find(course=>course.image)?.image);
  const holidays:Record<string,string>={'01-01':'New Year’s Day','05-01':'Labour Day','06-01':'Madaraka Day','10-20':'Mashujaa Day','12-12':'Jamhuri Day','12-25':'Christmas Day','12-26':'Boxing Day'};
  const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  d.setFillColor(5,24,53).rect(0,0,W,H,'F');d.setFillColor(8,123,112).rect(0,H-34,W,34,'F');d.setFillColor(232,187,84).rect(0,0,5,H,'F');
  if(logo){try{d.addImage(logo,'JPEG',m+3,12,32,32);}catch{}}
  d.setFont('helvetica','bold').setFontSize(19).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+42,25);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+42,33);
- d.setFont('helvetica','bold').setFontSize(30).setTextColor(255,255,255).text(String(year)+' ACADEMIC CALENDAR',m+5,75);
- d.setFont('helvetica','normal').setFontSize(10).setTextColor(220,235,248).text('Plan your year · Track important dates · Grow your digital skills',m+5,88);
+ d.setFont('helvetica','bold').setFontSize(23).setTextColor(255,255,255).text(String(year)+' ACADEMIC CALENDAR',m+5,69);
+ d.setFont('helvetica','normal').setFontSize(8).setTextColor(220,235,248).text('Plan your year · Track important dates · Grow your digital skills',m+5,81);
+ if(coverPhoto){try{d.addImage(coverPhoto,coverPhoto.startsWith('data:image/png')?'PNG':'JPEG',W-96,44,78,48);}catch{}}
  d.setFillColor(255,255,255).roundedRect(m+5,103,W-2*m-10,93,4,4,'F');d.setFont('helvetica','bold').setFontSize(12).setTextColor(6,27,59).text('NAVSTAR PROGRAMME GUIDE',m+13,116);
  courses.slice(0,8).forEach((course,index)=>{const col=index%2,row=Math.floor(index/2),x=m+13+col*((W-2*m-26)/2),y=127+row*15;d.setFont('helvetica','bold').setFontSize(7.5).setTextColor(8,82,91).text(String(index+1)+'. '+String(course.title||'Programme').slice(0,42),x,y);d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(65,82,102).text([course.duration||'Duration TBC',Number(course.price)>0?'KSh '+Number(course.price).toLocaleString('en-KE'):'Fee TBC'].join(' · '),x,y+5);});
  d.setFillColor(8,45,75).roundedRect(m+5,204,W-2*m-10,43,4,4,'F');d.setFont('helvetica','bold').setFontSize(10).setTextColor(255,221,131).text('IMPORTANT NAVSTAR DATES',m+13,217);
