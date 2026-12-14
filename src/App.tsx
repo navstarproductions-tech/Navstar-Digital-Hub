@@ -43,6 +43,7 @@ import { AIPage } from '@/pages/AIPage';
 import { PublicFeeStructurePage } from '@/pages/PublicFeeStructurePage';
 import { CourseBookletPage } from '@/pages/CourseBookletPage';
 import { AcademicCalendarPage } from '@/pages/AcademicCalendarPage';
+import { CampaignStudioWorkspace } from '@/components/CampaignStudioWorkspace';
 import { ParcelDeliveryPage } from '@/pages/ParcelDeliveryPage';
 import { PortalMaintenanceGate } from '@/components/PortalMaintenanceGate';
 import { Toaster } from '@/components/ui/sonner';
@@ -213,6 +214,7 @@ function AppShell() {
             <Route path="/downloads/*" element={<Navigate to="/resources/course-booklet" replace />} />
             <Route path="/resources/course-booklet" element={<CourseBookletPage />} />
             <Route path="/resources/calendar" element={<AcademicCalendarPage />} />
+            <Route path="/resources/posters" element={<main className="min-h-screen bg-slate-50 px-4 py-8 sm:py-12"><div className="mx-auto max-w-7xl"><div className="mb-6 rounded-2xl bg-gradient-to-r from-[#071b37] via-[#104477] to-[#087b70] p-6 text-white"><p className="text-xs font-black uppercase tracking-widest text-amber-300">Downloads & Resources</p><h1 className="mt-2 text-3xl font-black">AI Posters & Intake Promotions</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100">Choose the current intake or a course, create a premium Navstar campaign and export a high-quality JPG for WhatsApp Status and Facebook.</p></div><CampaignStudioWorkspace /></div></main>} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>
