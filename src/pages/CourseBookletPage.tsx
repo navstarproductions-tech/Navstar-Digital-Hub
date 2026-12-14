@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Download, FileText, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Download, FileText, LoaderCircle } from 'lucide-react';
 import { INITIAL_COURSES } from '@/data/courses';
 import type { Course } from '@/types';
 import { downloadNavstarCourseBookletPdf } from '@/lib/receipt-pdf';
