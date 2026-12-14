@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Clock3, Timer } from 'lucide-react';
+import { CalendarClock, Timer } from 'lucide-react';
 
 export type IntakeCountdownData = {
   name?: string;
