@@ -84,7 +84,7 @@ export async function onRequestPost({request,env}) {
   const registeredPhone=normalizePhone(match.phone);
   const suppliedPhone=normalizePhone(body.phone);
   const phoneDigits=Number(rules.phoneDigits||10);
-  const rawPhoneDigits=String(body.phone||'').replace(/\\D/g,'');
+  const rawPhoneDigits=String(body.phone||'').replace(/\D/g,'');
   if(!Number.isInteger(phoneDigits)||phoneDigits<9||phoneDigits>15||![phoneDigits-1,phoneDigits,phoneDigits+2].includes(rawPhoneDigits.length))return error('Enter a valid mobile number using the configured digit length.');
   if(!registeredPhone||registeredPhone!==suppliedPhone){
     return json({found:true,phoneMismatch:true,canContinue:false,message:'A Navstar record matches this identity, but the phone number does not match the registered number. For your protection, no student details have been displayed. Contact Admissions to verify your identity and request a phone-number update.'});
