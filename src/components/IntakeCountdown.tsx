@@ -66,8 +66,8 @@ export function IntakeCountdown({ intake: suppliedIntake }: { intake?: IntakeCou
   const opensAt = dateAt(intake?.enrollmentOpen);
   const closesAt = dateAt(intake?.enrollmentClose, true);
   const phase = useMemo(() => {
-    if (!loaded || !intake) return 'loading';
-    if (!opensAt || !closesAt) return 'unpublished';
+    if (!loaded) return 'loading';
+    if (!intake || !opensAt || !closesAt) return 'unpublished';
     if (now < opensAt) return 'upcoming';
     if (now <= closesAt) return 'open';
     return 'closed';
