@@ -47,8 +47,8 @@ async function renderArtwork(background:string,kind:ArtworkKind,title:string,sub
   ctx.fillStyle=accent;ctx.font='700 22px Arial';ctx.fillText('HOME OF TECHNOCRATS',pad+112,151);
   let y=255;y=wrapped(title.toUpperCase(),pad,y,width-pad*2,'900 66px Arial','#fff',76,2);
   y=wrapped(subtitle,pad,y+12,width-pad*2,'600 28px Arial','#b9eee5',38,3)+20;
-  for(const detail of details){ctx.fillStyle='#f5c75b';ctx.beginPath();ctx.arc(pad+6,y-8,6,0,Math.PI*2);ctx.fill();y=wrapped(detail,pad+28,y,width-pad*2-28,'600 23px Arial','#fff',32,2)+9;}
-  if(courses.length){y+=2;ctx.fillStyle='#f5c75b';ctx.font='800 22px Arial';ctx.fillText('AVAILABLE PROGRAMMES',pad,y);y+=34;const list=courses.slice(0,10).map(c=>c.title+(Number(c.price)>0?' · KSh '+Number(c.price).toLocaleString('en-KE'):'')).join('  |  ');wrapped(list,pad,y,width-pad*2,'600 19px Arial','#fff',27,3);}
+  for(const detail of details){ctx.fillStyle='#f5c75b';ctx.beginPath();ctx.arc(pad+6,y-8,6,0,Math.PI*2);ctx.fill();y=wrapped(detail,pad+28,y,width-pad*2-28,'600 23px Arial','#fff',32,3)+9;}
+  if(courses.length){y+=2;ctx.fillStyle='#f5c75b';ctx.font='800 22px Arial';ctx.fillText('AVAILABLE PROGRAMMES',pad,y);y+=34;const list=courses.slice(0,10).map(c=>c.title+(c.duration?' · '+c.duration:'')+(Number(c.price)>0?' · KSh '+Number(c.price).toLocaleString('en-KE'):'')).join('  |  ');wrapped(list,pad,y,width-pad*2,'600 18px Arial','#fff',25,5);}
   const footerY=height-145;ctx.fillStyle='rgba(0,0,0,.42)';ctx.fillRect(0,footerY,width,height-footerY);
   ctx.fillStyle='#f5c75b';ctx.font='800 29px Arial';ctx.fillText('APPLY ONLINE',pad,footerY+48);
   ctx.fillStyle='#fff';ctx.font='700 24px Arial';ctx.fillText('navstardigitalhub.co.ke/courses',pad,footerY+88);
