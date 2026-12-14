@@ -243,7 +243,7 @@ export async function downloadNavstarCourseBookletPdf(courses: Array<{id:string;
  d.setFont('helvetica','bold').setFontSize(25).setTextColor(255,221,131).text('BOOKLET',m+8,94);
  d.setFont('helvetica','normal').setFontSize(10).setTextColor(220,235,248).text('Technology · Programming · Creativity · Digital Services',m+8,105);
  const coverPhoto=photos.find(Boolean);
- if(coverPhoto){try{d.addImage(coverPhoto,coverPhoto.startsWith('data:image/png')?'PNG':'JPEG',m+8,119,W-2*m-16,105,'','FAST');}catch{}}
+ if(coverPhoto){try{d.addImage(coverPhoto,coverPhoto.startsWith('data:image/png')?'PNG':'JPEG',m+8,119,W-2*m-16,105);}catch{}}
  else {d.setFillColor(12,63,92).roundedRect(m+8,119,W-2*m-16,105,4,4,'F');}
  d.setFillColor(255,255,255).setDrawColor(255,255,255).roundedRect(m+8,234,W-2*m-16,57,4,4,'F');
  d.setFont('helvetica','bold').setFontSize(12).setTextColor(6,27,59).text(String(courses.length)+' PUBLISHED PROGRAMMES',m+16,249);
