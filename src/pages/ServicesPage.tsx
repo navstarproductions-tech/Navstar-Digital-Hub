@@ -92,7 +92,7 @@ export function ServicesPage() {
         <p className="text-xs font-black uppercase tracking-[.25em] text-cyan-200">NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS</p>
         <div className="mt-4 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl"><h1 className="text-4xl font-black sm:text-5xl">Cyber Services</h1><p className="mt-3 text-lg text-blue-100">Professional cyber services at affordable prices.</p><p className="mt-5 text-sm text-cyan-100">Printing · Design · Government e-Services · Academic Support · ICT · Photography</p></div>
-          <div className="flex flex-wrap gap-3"><a href="tel:+254797688576" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold hover:bg-white/10">Call +254 797 688 576</a><a href="https://wa.me/254797688576" target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-600">WhatsApp Us</a></div>
+          <div className="flex flex-wrap gap-3"><Link to="/pay" className="rounded-xl bg-amber-300 px-4 py-3 text-sm font-extrabold text-blue-950 hover:bg-amber-200">Pay for a service</Link><a href="tel:+254797688576" className="rounded-xl border border-white/25 px-4 py-3 text-sm font-bold hover:bg-white/10">Call +254 797 688 576</a><a href="https://wa.me/254797688576" target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-600">WhatsApp Us</a></div>
         </div>
       </div>
     </section>
