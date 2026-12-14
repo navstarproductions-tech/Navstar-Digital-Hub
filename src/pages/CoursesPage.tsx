@@ -39,7 +39,7 @@ export function CoursesPage() {
         if (active && result?.courses?.length) {
           const catalogueIds = new Set(INITIAL_COURSES.map(course => course.id));
           const hasKnownCatalogue = result.courses.some(course => catalogueIds.has(course.id));
-          setCourses(hasKnownCatalogue ? result.courses : INITIAL_COURSES);
+          setCourses(hasKnownCatalogue ? result.courses.map(course => ({...course, image:course.image || INITIAL_COURSES.find(item => item.id === course.id)?.image || ''})) : INITIAL_COURSES);
         }
       })
       .catch(() => undefined);
