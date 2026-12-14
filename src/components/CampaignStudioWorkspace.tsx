@@ -22,7 +22,7 @@ async function renderArtwork(background:string,kind:ArtworkKind,title:string,sub
  if(variant===1){ctx.fillStyle='rgba(3,22,55,.38)';ctx.fillRect(0,0,width,kind==='poster'?210:190);ctx.fillStyle='rgba(7,130,103,.32)';ctx.fillRect(0,height-180,width,180);}
  if(variant===2){ctx.fillStyle='rgba(2,17,39,.24)';ctx.beginPath();ctx.moveTo(width*.72,0);ctx.lineTo(width,0);ctx.lineTo(width,height);ctx.lineTo(width*.54,height);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(245,199,91,.18)';ctx.fillRect(0,height*.78,width,height*.22);}
  const accent=['#f5c75b','#65dfbd','#f2a85b'][variant%3];
- ctx.strokeStyle=accent;ctx.lineWidth=variant===1?10:variant===2?4:3;ctx.strokeRect(variant===1?18:20,variant===1?18:padSafe(20),width-(variant===1?36:40),height-(variant===1?36:padSafe(40)));
+ ctx.strokeStyle=accent;ctx.lineWidth=variant===1?10:variant===2?4:3;ctx.strokeRect(variant===1?18:20,variant===1?18:20,width-(variant===1?36:40),height-(variant===1?36:40));
  const logo=new Image();logo.src='/Navstar_Official_Logo.jpg';try{await new Promise<void>((resolve,reject)=>{logo.onload=()=>resolve();logo.onerror=()=>reject(new Error('Logo unavailable'));});ctx.fillStyle='rgba(255,255,255,.96)';ctx.beginPath();ctx.roundRect(20,20,145,88,12);ctx.fill();const logoScale=Math.min(125/logo.width,68/logo.height);ctx.drawImage(logo,30+(125-logo.width*logoScale)/2,30+(68-logo.height*logoScale)/2,logo.width*logoScale,logo.height*logoScale);}catch{/* keep artwork usable if the logo asset is unavailable */}
  const pad=kind==='poster'?68:72;
  const wrapped=(text:string,x:number,y:number,maxWidth:number,font:string,color:string,lineHeight:number,maxLines:number)=>{ctx.font=font;ctx.fillStyle=color;return drawWrapped(ctx,text,x,y,maxWidth,lineHeight,maxLines);};
