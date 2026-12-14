@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, GraduationCap, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, GraduationCap, Search, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_COURSES } from '@/data/courses';
 import type { Course } from '@/types';
 import { CourseEnrollmentAction } from '@/components/CourseEnrollmentAction';
@@ -39,7 +39,7 @@ export function CoursesPage() {
         if (active && result?.courses?.length) {
           const catalogueIds = new Set(INITIAL_COURSES.map(course => course.id));
           const hasKnownCatalogue = result.courses.some(course => catalogueIds.has(course.id));
-          setCourses(hasKnownCatalogue ? result.courses : INITIAL_COURSES);
+          setCourses(hasKnownCatalogue ? result.courses.map(course => ({...course, image:course.image || INITIAL_COURSES.find(item => item.id === course.id)?.image || ''})) : INITIAL_COURSES);
         }
       })
       .catch(() => undefined);
@@ -93,8 +93,8 @@ export function CoursesPage() {
 
         {filteredCourses.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredCourses.map(course => <article key={course.id} className="group flex min-h-[172px] flex-col items-center rounded-2xl border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md sm:min-h-[184px] sm:p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-100 to-emerald-100 text-blue-800 ring-1 ring-blue-100 transition group-hover:scale-105">
-              <BookOpen className="h-6 w-6" strokeWidth={1.8} />
+            <div className="h-24 w-full overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200 sm:h-28">
+              <img src={course.image || '/Navstar_Official_Logo.jpg'} alt={course.title + ' course photograph'} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
             </div>
             <h3 className="mt-2 line-clamp-2 min-h-10 text-sm font-extrabold leading-5 text-slate-900">{course.title}</h3>
             <p className="mt-1 text-[10px] font-semibold text-slate-500">{course.duration || 'Duration TBC'} <span className="px-1 text-slate-300">·</span> {formatFee(course.price)}</p>

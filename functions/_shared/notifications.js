@@ -38,9 +38,52 @@ function navstarSmsMessage(message) {
   if (body.toLowerCase().startsWith(NAVSTAR_SMS_INTRO.toLowerCase())) return body;
   return `${NAVSTAR_SMS_INTRO}\n\n${body}\n\nNavstar Digital Hub: https://navstardigitalhub.co.ke`;
 }
-export async function sendTextSms(env, phone, message) {
+function classifySmsCategory(subjectOrMessage = '') {
+  const value = String(subjectOrMessage).toLowerCase();
+  if (/\b(otp|one[- ]time|passcode|reset code)\b|\b(verification|security|login|sign[- ]?in)\s+(code|pin)\b/.test(value)) return 'otp';
+  if (/\b(admitted|successfully enrolled|enrolment approved|enrollment approved|application approved|admission offer)\b|\badmission.{0,30}(accepted|confirmed|successful|approved)\b/.test(value)) return 'admission';
+  if (/\b(order|service request|service progress|ready for collection|delivery status|work is ready)\b/.test(value)) return 'service';
+  if (/\b(payment|receipt|fee balance|transaction)\b/.test(value)) return 'payment';
+  return 'general';
+}
+
+async function smsPermission(env, mobile, category) {
+  const defaults = { dailyLimit: 40, recipientDailyLimit: 2 };
+  if (!env.DB) return ['otp','admission'].includes(category) ? { allowed: true } : { allowed: false, reason: 'SMS controls are unavailable; non-priority SMS is paused.' };
+  const row = await env.DB.prepare("SELECT value FROM system_state WHERE key='admin-configuration'").first().catch(() => null);
+  let controls = {};
+  try { controls = JSON.parse(row?.value || '{}')['sms-controls'] || {}; } catch { controls = {}; }
+  const enabled = category === 'otp' ? controls.otpEnabled !== false
+    : category === 'admission' ? controls.admissionEnabled !== false
+    : category === 'service' ? controls.serviceProgressEnabled === true
+    : category === 'payment' ? controls.paymentUpdatesEnabled === true
+    : category === 'manual' ? controls.manualSmsEnabled === true
+    : controls.generalUpdatesEnabled === true;
+  if (!enabled) return { allowed: false, reason: 'This SMS category is disabled by the administrator.' };
+  const dailyLimit = Math.max(1, Math.min(500, Number(controls.dailyLimit) || defaults.dailyLimit));
+  const recipientLimit = Math.max(1, Math.min(10, Number(controls.recipientDailyLimit) || defaults.recipientDailyLimit));
+  const usageDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS navstar_sms_daily_usage (
+    usage_date TEXT NOT NULL, mobile TEXT NOT NULL, category TEXT NOT NULL, message_count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (usage_date, mobile, category)
+  )`).run();
+  const totals = await env.DB.prepare('SELECT COALESCE(SUM(message_count),0) AS total FROM navstar_sms_daily_usage WHERE usage_date=?').bind(usageDate).first();
+  const recipient = await env.DB.prepare('SELECT COALESCE(SUM(message_count),0) AS total FROM navstar_sms_daily_usage WHERE usage_date=? AND mobile=?').bind(usageDate,mobile).first();
+  const priority = ['otp','admission'].includes(category);
+  if (Number(totals?.total || 0) >= dailyLimit + (priority ? 10 : 0)) return { allowed: false, reason: 'The daily Navstar SMS budget has been reached. Use email or in-app notifications, or try again tomorrow.' };
+  if (Number(recipient?.total || 0) >= recipientLimit + (category === 'otp' ? 2 : 0)) return { allowed: false, reason: 'The daily SMS limit for this phone number has been reached.' };
+  return { allowed: true, usageDate };
+}
+
+export async function sendTextSms(env, phone, message, options = {}) {
   const mobile = normalizeKenyanMobile(phone);
   if (!/^254\d{9}$/.test(mobile)) throw new Error('TextSMS rejected notification: recipient must be a valid Kenyan mobile number.');
+  const category = options.category || classifySmsCategory(message);
+  const permission = await smsPermission(env, mobile, category);
+  if (!permission.allowed) {
+    console.info('Navstar SMS skipped by administrator policy:', category, permission.reason);
+    return { provider: 'TextSMS', accepted: false, skipped: true, category, reason: permission.reason, mobile };
+  }
   const response = await fetch(TEXTSMS_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -54,12 +97,16 @@ export async function sendTextSms(env, phone, message) {
     const description = String(result?.['response-description'] || payload?.message || 'Unknown TextSMS response');
     throw new Error(`TextSMS delivery request failed (${Number.isFinite(code) ? code : 'no code'}): ${description}`);
   }
-  return { provider: 'TextSMS', accepted: true, messageId: result?.messageid ?? null, mobile, responseDescription: result?.['response-description'] || 'Success' };
+  if (permission.usageDate && env.DB) {
+    await env.DB.prepare(`INSERT INTO navstar_sms_daily_usage(usage_date,mobile,category,message_count) VALUES(?,?,?,1)
+      ON CONFLICT(usage_date,mobile,category) DO UPDATE SET message_count=message_count+1`).bind(permission.usageDate,mobile,category).run();
+  }
+  return { provider: 'TextSMS', accepted: true, messageId: result?.messageid ?? null, mobile, category, responseDescription: result?.['response-description'] || 'Success' };
 }
 export async function sendCustomerNotice(env, { email, phone, subject, message, details }) {
   const tasks = [];
   if (email) tasks.push(sendBrandedEmail(env, { email, subject, message, heading: subject, details }));
-  if (phone && env.TEXTSMS_API_KEY && env.TEXTSMS_PARTNER_ID) tasks.push(sendTextSms(env, phone, message));
+  if (phone && env.TEXTSMS_API_KEY && env.TEXTSMS_PARTNER_ID) tasks.push(sendTextSms(env, phone, message, { category: classifySmsCategory(subject + ' ' + message) }));
   else if (phone) console.error('TextSMS notification not sent: TEXTSMS_API_KEY or TEXTSMS_PARTNER_ID is not configured.');
   const results = await Promise.allSettled(tasks);
   for (const result of results) {

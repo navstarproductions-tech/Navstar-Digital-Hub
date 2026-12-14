@@ -36,7 +36,7 @@ export async function onRequestPost({request,env}){
   const id=uuid();
   let providerResult;
   try{
-    providerResult=await sendTextSms(env,phone,title+'\n'+message);
+    providerResult=await sendTextSms(env,phone,title+'\n'+message,{category:'manual'});
   }catch(cause){
     const reason=safeString(cause instanceof Error?cause.message:'SMS provider rejected the message.',500);
     await env.DB.prepare(`INSERT INTO admin_sms_delivery_logs(id,user_id,recipient_phone,title,message,status,provider_response,sent_by) VALUES(?,?,?,?,?,'failed',?,?)`)
@@ -44,6 +44,7 @@ export async function onRequestPost({request,env}){
     console.error('Admin SMS delivery failed:',reason);
     return error('The SMS provider did not accept this message. '+reason,502);
   }
+  if(providerResult?.skipped)return error(providerResult.reason||'SMS sending is disabled by administrator policy.',429);
   try{
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO admin_sms_delivery_logs(id,user_id,recipient_phone,title,message,status,provider_message_id,provider_response,sent_by) VALUES(?,?,?,?,?,'sent',?,?,?)`)
