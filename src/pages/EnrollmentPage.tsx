@@ -159,13 +159,62 @@ export function EnrollmentPage() {
     } finally { setLoading(false); }
   };
 
+  const checkExistingIdentity = async () => {
+    if (!course) return;
+    setIdentityLoading(true); setIdentityStatus('');
+    try {
+      const response = await fetch('/api/enrollments/identity-check', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'check',courseId:course.id,identityType,identityNumber,phone:identityPhone})
+      });
+      const result = await response.json() as {found?:boolean;canContinue?:boolean;phoneMismatch?:boolean;verificationRequired?:boolean;message?:string;error?:string};
+      if (!response.ok) throw new Error(result.error || 'Identity check failed.');
+      if (result.phoneMismatch) { setIdentityStatus(result.message || 'The registered phone does not match. Contact Admissions.'); return; }
+      if (!result.found && result.canContinue) {
+        setPrefill({identityType,identityNumber,phone:identityPhone});
+        setIdentityCleared(true);
+        setIdentityStatus(result.message || 'No existing record found. Continue with a new application.');
+        return;
+      }
+      if (result.verificationRequired) {
+        setIdentityOtpOpen(true);
+        setIdentityStatus(result.message || 'Verify the existing student record using the registered contacts.');
+      }
+    } catch (cause) {
+      setIdentityStatus(cause instanceof Error ? cause.message : 'Could not verify identity.');
+    } finally { setIdentityLoading(false); }
+  };
+
+  const verifyExistingIdentity = async () => {
+    if (!course) return;
+    setIdentityLoading(true); setIdentityStatus('');
+    try {
+      const response = await fetch('/api/enrollments/identity-check', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'verify',courseId:course.id,identityType,identityNumber,phone:identityPhone,emailOtp:identityEmailOtp,smsOtp:identitySmsOtp})
+      });
+      const result = await response.json() as {verified?:boolean;verificationToken?:string;prefill?:Record<string,string>;activeCourses?:Array<{title:string;status:string}>;message?:string;error?:string};
+      if (!response.ok || !result.verified || !result.verificationToken) throw new Error(result.error || 'Identity verification failed.');
+      const values=result.prefill||{};
+      setPrefill(values);
+      setVerifiedToken(result.verificationToken);
+      setGeo({county:values.county||'',subCounty:values.subCounty||'',ward:values.ward||'',division:'',location:values.location||'',subLocation:values.subLocation||''});
+      setIdentityOtpOpen(false);
+      setIdentityCleared(true);
+      setIdentityStatus(result.message || 'Existing student details loaded.');
+      setStep(0);
+    } catch (cause) {
+      setIdentityStatus(cause instanceof Error ? cause.message : 'Identity verification failed.');
+    } finally { setIdentityLoading(false); }
+  };
+
   const handleFinalSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!validateStep()) return;
     if (!course) return;
     const formData = new FormData(event.currentTarget);
     setLoading(true); setStatus('');
-    try { await requestOtp(formData); }
+    try { if (verifiedToken) await submitVerifiedApplication(verifiedToken); else await requestOtp(formData); }
     catch (cause) { setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
     finally { setLoading(false); }
   };
