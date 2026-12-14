@@ -49,6 +49,7 @@ import { AdminReportsWorkspace } from '@/components/AdminReportsWorkspace';
 import { DeviceManagementWorkspace } from '@/components/DeviceManagementWorkspace';
 import { CVBuilderWorkspace } from '@/components/CVBuilderWorkspace';
 import { BroadcastSocialWorkspace } from '@/components/BroadcastSocialWorkspace';
+import { CampaignStudioWorkspace } from '@/components/CampaignStudioWorkspace';
 import { DemoPreviewsWorkspace } from '@/components/DemoPreviewsWorkspace';
 import { SMSAlertsWorkspace } from '@/components/SMSAlertsWorkspace';
 import { ClassRatingWorkspace } from '@/components/ClassRatingWorkspace';
@@ -127,6 +128,7 @@ const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] =
   {id:'support-tickets',label:'Support Tickets',icon:Users},
   {id:'send-notification',label:'Send Notification',icon:Bell},
   {id:'broadcast-social',label:'Broadcast & Social',icon:Bell},
+  {id:'campaign-studio',label:'AI Campaign Studio',icon:ImagePlus},
   {id:'sms-alerts',label:'SMS Alerts',icon:Bell},
   {id:'birthday-center',label:'Birthday Center',icon:Users},
   {id:'about-us',label:'About Us',icon:LayoutDashboard},
@@ -190,6 +192,7 @@ const sectionSubtabs: Record<Section, AdminSubtab[]> = {
   'student-directory': makeTabs(['Student Directory','Search Students','Export Directory'],'school'),
   'send-notification': makeTabs(['Compose Notification','Notification History','Delivery Status'],'settings'),
   'broadcast-social': makeTabs(['Broadcast Message','Social Posts','Campaign History'],'broadcast-social'),
+  'campaign-studio': makeTabs(['AI Poster & Banner Studio','Calendar Generator'],'campaign-studio'),
   'sms-alerts': makeTabs(['Send SMS','SMS Templates','SMS Delivery Reports'],'sms-alerts'),
   'birthday-center': makeTabs(['Upcoming Birthdays','Birthday Messages','Birthday History'],'birthday-center'),
   'about-us': makeTabs(['About Navstar','Mission & Vision','Contact Details'],'about-us'),
@@ -1457,6 +1460,7 @@ export function AdminPage() {
           {active === 'device-management' && <DeviceManagementWorkspace/>}
           {active === 'cv-builder' && <CVBuilderWorkspace/>}
           {active === 'broadcast-social' && <BroadcastSocialWorkspace subtab={selectedSubtab || 'Broadcast Message'}/ >}
+          {active === 'campaign-studio' && <CampaignStudioWorkspace/>}
           {active === 'demo-previews' && <DemoPreviewsWorkspace subtab={selectedSubtab || 'Available Demos'}/ >}
           {active === 'sms-alerts' && <SMSAlertsWorkspace/>}
           {active === 'class-rating' && <ClassRatingWorkspace/>}
@@ -1582,7 +1586,7 @@ export function AdminPage() {
             <div className="divide-y">{customerOrders.map((order) => <article key={order.id} className="grid gap-3 p-4 lg:grid-cols-[1fr_auto] lg:items-center"><div><div className="flex flex-wrap items-center gap-2"><p className="font-bold text-slate-950">{order.serviceName}</p><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-600">{order.status}</span></div><p className="mt-1 text-sm text-slate-600">{order.customerName} · {order.phone}{order.email ? ' · ' + order.email : ''}</p><p className="mt-1 text-xs text-slate-500">Reference: {order.reference} · KSh {Number(order.amount).toLocaleString()} · {formatEATDateTime(order.createdAt)}</p>{order.notes && <p className="mt-2 text-sm text-slate-600">{order.notes}</p>}</div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => void updateOrderStatus(order.id, 'in_progress')} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-800">In progress</button><button type="button" onClick={() => void updateOrderStatus(order.id, 'ready')} className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-bold text-amber-800">Ready</button><button type="button" onClick={() => void updateOrderStatus(order.id, 'delivered')} className="rounded-lg border border-cyan-200 px-3 py-2 text-xs font-bold text-cyan-800">Delivered</button><button type="button" onClick={() => void updateOrderStatus(order.id, 'completed')} className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800">Completed</button><button type="button" onClick={() => void updateOrderStatus(order.id, 'cancelled')} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Cancel</button></div></article>)}{customerOrders.length === 0 && <p className="p-6 text-sm text-slate-500">No customer orders have been submitted yet.</p>}</div>
           </section>}
 
-          {active === 'downloads' && selectedSubtab === 'Courses' && <section className="max-w-4xl rounded-2xl border border-cyan-400/20 bg-[#101d31] p-6 text-white"><p className="text-xs font-black uppercase tracking-[.2em] text-cyan-300">Public course resource</p><h2 className="mt-2 text-2xl font-black">Official Course Booklet</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">The public booklet is generated from the live published course catalogue and includes each course photograph, description, duration and fee.</p><a href="/downloads" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-extrabold text-blue-950 hover:bg-amber-200"><FileDown className="h-4 w-4"/>Open live course booklet</a></section>}
+          {active === 'downloads' && selectedSubtab === 'Courses' && <section className="max-w-4xl rounded-2xl border border-cyan-400/20 bg-[#101d31] p-6 text-white"><p className="text-xs font-black uppercase tracking-[.2em] text-cyan-300">Public course resource</p><h2 className="mt-2 text-2xl font-black">Official Course Booklet</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">The public booklet is generated from the live published course catalogue and includes each course photograph, description, duration and fee.</p><a href="/resources/course-booklet" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-extrabold text-blue-950 hover:bg-amber-200"><FileDown className="h-4 w-4"/>Open live course booklet</a></section>}
           {active === 'downloads' && ['Published Documents','Manage Downloads'].includes(selectedSubtab) && <AdminWorkspaceHub section="downloads" subtab={selectedSubtab} courses={courses} users={portalUsers} applications={applications} services={services}/>}
           {(active === 'downloads' || active === 'documents') && (!selectedSubtab || selectedSubtab === 'Upload Documents') && <div className="space-y-5">
             <section className="rounded-2xl border bg-white p-5">

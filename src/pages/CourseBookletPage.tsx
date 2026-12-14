@@ -27,7 +27,7 @@ export function CourseBookletPage() {
   return <main className="min-h-screen bg-slate-50 pb-16">
     <section className="bg-gradient-to-br from-[#061b3b] via-[#104477] to-[#087b70] px-4 py-10 text-white sm:py-14">
       <div className="mx-auto max-w-6xl">
-        <Link to="/downloads" className="inline-flex items-center gap-2 text-xs font-bold text-cyan-100 hover:text-white"><ArrowLeft className="h-4 w-4"/>All downloads</Link>
+        <Link to="/courses" className="inline-flex items-center gap-2 text-xs font-bold text-cyan-100 hover:text-white"><ArrowLeft className="h-4 w-4"/>Back to courses</Link>
         <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl"><p className="text-xs font-black uppercase tracking-[.22em] text-amber-300">Navstar Learning Academy</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">Official Course Booklet</h1><p className="mt-3 text-sm leading-6 text-blue-100">Explore our current digital skills and technology programmes. This booklet is generated from the published course catalogue and includes course photographs, descriptions, duration and current fees.</p></div>
           <button type="button" onClick={()=>void download()} disabled={generating||loading||!courses.length} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-extrabold text-blue-950 shadow-lg hover:bg-amber-200 disabled:opacity-60">{generating?<><LoaderCircle className="h-4 w-4 animate-spin"/>Preparing PDF…</>:<><Download className="h-4 w-4"/>Download Course Booklet PDF</>}</button>

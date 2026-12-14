@@ -98,21 +98,19 @@ export function Footer() {
             </ul>
           </nav>
 
-          {downloads.length > 0 && (
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Downloads</h3>
-              <ul className="mt-4 space-y-3 text-sm">
-                {downloads.map((document) => (
-                  <li key={document.id} className="flex items-start gap-2">
-                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400" />
-                    <a href={document.url} className="transition hover:text-amber-200" download>
-                      {document.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <nav aria-label="Downloads and resources">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Downloads</h3>
+            <ul className="mt-4 space-y-3 text-sm">
+              <li className="flex items-start gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400"/><Link to="/resources/course-booklet" className="transition hover:text-amber-200">Official Course Booklet (PDF)</Link></li>
+              <li className="flex items-start gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400"/><Link to="/resources/calendar" className="transition hover:text-amber-200">2026 &amp; 2027 Calendars (PDF)</Link></li>
+              {downloads.map((document) => (
+                <li key={document.id} className="flex items-start gap-2">
+                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400" />
+                  <a href={document.url} className="transition hover:text-amber-200" download>{document.title}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
         <div className="mt-9 flex flex-col gap-2 border-t border-green-500/50 pt-5 text-xs text-slate-300 sm:flex-row sm:items-center sm:justify-between">

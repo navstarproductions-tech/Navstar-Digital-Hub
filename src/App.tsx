@@ -42,6 +42,7 @@ import { MyAccountPage } from '@/pages/MyAccountPage';
 import { AIPage } from '@/pages/AIPage';
 import { PublicFeeStructurePage } from '@/pages/PublicFeeStructurePage';
 import { CourseBookletPage } from '@/pages/CourseBookletPage';
+import { AcademicCalendarPage } from '@/pages/AcademicCalendarPage';
 import { ParcelDeliveryPage } from '@/pages/ParcelDeliveryPage';
 import { PortalMaintenanceGate } from '@/components/PortalMaintenanceGate';
 import { Toaster } from '@/components/ui/sonner';
@@ -208,8 +209,8 @@ function AppShell() {
             <Route path="/event-tickets/:slug" element={<EventTicketPage />} />
             <Route path="/delivery/:token" element={<ParcelDeliveryPage />} />
             <Route path="/fee-structure" element={<PublicFeeStructurePage />} />
-            <Route path="/downloads" element={<CourseBookletPage />} />
-            <Route path="/downloads/courses" element={<CourseBookletPage />} />
+            <Route path="/resources/course-booklet" element={<CourseBookletPage />} />
+            <Route path="/resources/calendar" element={<AcademicCalendarPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>
