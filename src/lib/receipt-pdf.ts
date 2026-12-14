@@ -295,7 +295,7 @@ export async function downloadNavstarAcademicCalendarPdf(year: number, events: A
   const monthName=new Intl.DateTimeFormat('en-KE',{month:'long'}).format(new Date(year,month,1));
   d.setFont('helvetica','bold').setFontSize(21).setTextColor(11,67,135).text(monthName.toUpperCase()+' '+year,m,43);
   const course=courses.length?courses[month%courses.length]:null;d.setFillColor(235,245,250).roundedRect(m,49,W-2*m,18,2,2,'F');d.setFont('helvetica','bold').setFontSize(7).setTextColor(8,82,91).text('MONTHLY COURSE SPOTLIGHT',m+4,56);d.setFont('helvetica','bold').setFontSize(8).setTextColor(6,27,59).text(String(course?.title||'Digital Skills & Technology'),m+49,56);d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(65,82,102).text([course?.duration||'Practical training',Number(course?.price)>0?'KSh '+Number(course.price).toLocaleString('en-KE'):'Fee TBC'].join(' · '),m+49,62);
-  const gridX=m,gridY=72,gridW=W-2*m,cellW=gridW/7,cellH=25;
+  const gridX=m,gridY=72,gridW=W-2*m,cellW=gridW/7,cellH=18;
   weekdays.forEach((day,i)=>{const x=gridX+i*cellW;d.setFillColor(11,67,135).rect(x,gridY,cellW,9,'F');d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text(day,x+cellW/2,gridY+6,{align:'center'});});
   const first=new Date(year,month,1),offset=(first.getDay()+6)%7,last=new Date(year,month+1,0).getDate();
   const weeks=Math.ceil((offset+last)/7),startY=gridY+9;
