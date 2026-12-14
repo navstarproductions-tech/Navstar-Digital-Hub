@@ -248,7 +248,7 @@ export async function downloadNavstarCourseBookletPdf(courses: Array<{id:string;
 
 
 /** Generate a branded 12-month Kenyan calendar for the selected year. */
-export async function downloadNavstarAcademicCalendarPdf(year: 2026 | 2027, filename='Navstar-Calendar-'+year+'.pdf'): Promise<void> {
+export async function downloadNavstarAcademicCalendarPdf(year: 2026 | 2027, events: Array<{date:string;label:string}> = [], filename='Navstar-Calendar-'+year+'.pdf'): Promise<void> {
  const C=await getPdf(),d=new C({orientation:'landscape',unit:'mm',format:'a4',compress:true});
  const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=12;
  const logo=await dataUrl('/Navstar_Official_Logo.jpg');
@@ -272,9 +272,10 @@ export async function downloadNavstarAcademicCalendarPdf(year: 2026 | 2027, file
    const n=week*7+day-offset,x=gridX+day*cellW,y=startY+week*cellH;
    d.setFillColor(day>=5?248:255,day>=5?250:255,day>=5?253:255).setDrawColor(218,228,240).rect(x,y,cellW,cellH,'FD');
    if(n<0||n>=last)continue;
-   const number=n+1,key=String(month+1).padStart(2,'0')+'-'+String(number).padStart(2,'0'),holiday=holidays[key];
-   d.setFont('helvetica','bold').setFontSize(11).setTextColor(holiday?180:18,holiday?65:43,holiday?45:70).text(String(number),x+4,y+7);
-   if(holiday){d.setFont('helvetica','normal').setFontSize(5.8).setTextColor(150,57,42);d.text(d.splitTextToSize(holiday,cellW-7).slice(0,2),x+4,y+13);}
+   const number=n+1,key=String(month+1).padStart(2,'0')+'-'+String(number).padStart(2,'0'),holiday=holidays[key],iso=year+'-'+key,event=events.find(item=>item.date===iso);
+   d.setFont('helvetica','bold').setFontSize(11).setTextColor(event?8:holiday?180:18,event?123:holiday?65:43,event?95:holiday?45:70).text(String(number),x+4,y+7);
+   const labels=[holiday,event?.label].filter(Boolean).join(' / ');
+   if(labels){d.setFont('helvetica','normal').setFontSize(5.4).setTextColor(event?8:150,event?105:57,event?85:42);d.text(d.splitTextToSize(labels,cellW-7).slice(0,3),x+4,y+13);}
   }
   const footerY=startY+weeks*cellH+8;
   d.setFont('helvetica','normal').setFontSize(7).setTextColor(75,92,112).text('Kenya public holidays shown are fixed-date observances. Movable holidays and official changes should be confirmed from government notices.',m,footerY);
