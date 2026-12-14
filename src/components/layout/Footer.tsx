@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Mail, Phone, MapPin, FileText } from 'lucide-react';
+import { Mail, Phone, MapPin, FileText, CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type DownloadDocument = {
@@ -99,17 +99,24 @@ export function Footer() {
           </nav>
 
           <nav aria-label="Downloads and resources">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Downloads</h3>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li className="flex items-start gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400"/><Link to="/resources/course-booklet" className="transition hover:text-amber-200">Official Course Booklet (PDF)</Link></li>
-              <li className="flex items-start gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400"/><Link to="/resources/calendar" className="transition hover:text-amber-200">2026 &amp; 2027 Calendars (PDF)</Link></li>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Downloads &amp; Resources</h3>
+            <div className="mt-4 grid gap-3">
+              <Link to="/resources/course-booklet" className="group relative isolate flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-amber-300/35 bg-gradient-to-r from-blue-900 to-emerald-900 p-3 transition hover:-translate-y-0.5 hover:border-amber-300">
+                <img src="/Navstar_Official_Logo.jpg" alt="" aria-hidden="true" className="absolute -right-3 -top-5 h-28 w-32 object-contain opacity-10"/>
+                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-blue-950 shadow"><FileText className="h-6 w-6"/></span>
+                <span className="relative min-w-0"><strong className="block text-xs text-white">Official Course Booklet</strong><small className="mt-1 block text-[10px] text-blue-100">Photo catalogue · PDF edition</small><small className="mt-1 block text-[10px] font-black uppercase tracking-wider text-amber-200">Open booklet →</small></span>
+              </Link>
+              <Link to="/resources/calendar" className="group relative isolate flex min-h-24 items-center gap-3 overflow-hidden rounded-xl border border-emerald-300/30 bg-gradient-to-r from-[#0a3157] to-[#087b70] p-3 transition hover:-translate-y-0.5 hover:border-emerald-200">
+                <img src="/Navstar_Official_Logo.jpg" alt="" aria-hidden="true" className="absolute -right-3 -top-5 h-28 w-32 object-contain opacity-10"/>
+                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-300 text-blue-950 shadow"><CalendarDays className="h-6 w-6"/></span>
+                <span className="relative min-w-0"><strong className="block text-xs text-white">2026 &amp; 2027 Calendars</strong><small className="mt-1 block text-[10px] text-blue-100">Annual calendar collection · PDF</small><small className="mt-1 block text-[10px] font-black uppercase tracking-wider text-emerald-100">Choose year →</small></span>
+              </Link>
               {downloads.map((document) => (
-                <li key={document.id} className="flex items-start gap-2">
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-green-400" />
-                  <a href={document.url} className="transition hover:text-amber-200" download>{document.title}</a>
-                </li>
+                <a key={document.id} href={document.url} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs transition hover:border-amber-300/50 hover:text-amber-200" download>
+                  <FileText className="h-4 w-4 shrink-0 text-green-400" />{document.title}
+                </a>
               ))}
-            </ul>
+            </div>
           </nav>
         </div>
 

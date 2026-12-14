@@ -209,6 +209,8 @@ function AppShell() {
             <Route path="/event-tickets/:slug" element={<EventTicketPage />} />
             <Route path="/delivery/:token" element={<ParcelDeliveryPage />} />
             <Route path="/fee-structure" element={<PublicFeeStructurePage />} />
+            <Route path="/downloads" element={<Navigate to="/resources/course-booklet" replace />} />
+            <Route path="/downloads/*" element={<Navigate to="/resources/course-booklet" replace />} />
             <Route path="/resources/course-booklet" element={<CourseBookletPage />} />
             <Route path="/resources/calendar" element={<AcademicCalendarPage />} />
             <Route path="*" element={<HomePage />} />
