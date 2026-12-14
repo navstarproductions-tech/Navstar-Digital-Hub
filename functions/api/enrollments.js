@@ -106,13 +106,14 @@ export async function onRequestPost(context) {
 
   const identityNumber = safeString(body.identityNumber, 80).replace(/\s+/g, '');
   const rules = await enrollmentRules(env.DB);
-  const digitRules = { 'national-id': Number(rules.nationalIdDigits || 8), 'maisha-card': Number(rules.maishaCardDigits || 10), 'birth-certificate': Number(rules.birthCertificateDigits || 10) };
-  if (['national-id','maisha-card','birth-certificate'].includes(identityType)) {
-    const requiredDigits = digitRules[identityType];
-    if (!Number.isInteger(requiredDigits) || requiredDigits < 1 || requiredDigits > 30 || identityNumber.length !== requiredDigits || !/^\d+$/.test(identityNumber)) return error(`Your ${identityType.replace(/-/g,' ')} number must contain exactly ${requiredDigits} digits.`);
-  } else if (identityType === 'passport') {
-    const passportLength = Number(rules.passportLength || 9);
-    if (!/^[A-Za-z0-9]+$/.test(identityNumber) || (rules.passportDigits === true && (!Number.isInteger(passportLength) || passportLength < 1 || passportLength > 30 || identityNumber.length !== passportLength))) return error('Enter a valid passport number using letters and numbers only.');
+  if (['national-id','maisha-card'].includes(identityType)) {
+    const prefix = identityType === 'national-id' ? 'nationalId' : 'maishaCard';
+    const minDigits = Number(rules[prefix + 'MinDigits'] ?? (identityType === 'national-id' ? 6 : 8));
+    const maxDigits = Number(rules[prefix + 'MaxDigits'] ?? (identityType === 'national-id' ? 8 : 9));
+    if (!Number.isInteger(minDigits) || !Number.isInteger(maxDigits) || minDigits < 1 || maxDigits < minDigits || maxDigits > 30) return error('The identity document digit range is not configured correctly. Contact Navstar Admissions.');
+    if (!/^\d+$/.test(identityNumber) || identityNumber.length < minDigits || identityNumber.length > maxDigits) return error(`Your ${identityType.replace(/-/g,' ')} number must contain ${minDigits}–${maxDigits} digits.`);
+  } else if (['birth-certificate','passport'].includes(identityType) && !/^[A-Za-z0-9]+$/.test(identityNumber)) {
+    return error(`Enter a valid ${identityType.replace(/-/g,' ')} number using letters and numbers only.`);
   }
   const configuredPhoneDigits = Number(rules.phoneDigits || 10);
   const rawPhoneDigits = String(body.phone || '').replace(/\D/g, '');

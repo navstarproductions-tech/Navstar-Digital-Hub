@@ -17,19 +17,16 @@ async function getRules(DB) {
   try { return JSON.parse(row?.value || '{}')['enrollment-settings'] || {}; } catch { return {}; }
 }
 function validateIdentity(type, number, rules) {
-  const digits = {
-    'national-id': Number(rules.nationalIdDigits || 8),
-    'maisha-card': Number(rules.maishaCardDigits || 10),
-    'birth-certificate': Number(rules.birthCertificateDigits || 10)
-  };
   if (!['national-id','maisha-card','birth-certificate','passport'].includes(type)) return 'Select a supported identity document.';
   if (rules[type.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) + 'Enabled'] === false) return 'This identity document type is currently disabled. Select another document.';
-  if (type === 'passport') {
-    const length = Number(rules.passportLength || 9);
-    if (!/^[A-Z0-9]+$/.test(number) || (rules.passportDigits === true && (!Number.isInteger(length) || length < 1 || length > 30 || number.length !== length))) return 'Enter a valid passport number using letters and numbers only.';
-  } else {
-    const length = digits[type];
-    if (!Number.isInteger(length) || length < 1 || length > 30 || !/^\d+$/.test(number) || number.length !== length) return `The ${type.replace(/-/g,' ')} number must contain exactly ${length} digits.`;
+  if (type === 'national-id' || type === 'maisha-card') {
+    const prefix = type === 'national-id' ? 'nationalId' : 'maishaCard';
+    const min = Number(rules[prefix + 'MinDigits'] ?? (type === 'national-id' ? 6 : 8));
+    const max = Number(rules[prefix + 'MaxDigits'] ?? (type === 'national-id' ? 8 : 9));
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 30) return 'The identity document digit range is not configured correctly. Contact Navstar Admissions.';
+    if (!/^\\d+$/.test(number) || number.length < min || number.length > max) return `The ${type.replace(/-/g,' ')} number must contain ${min}–${max} digits.`;
+  } else if (!/^[A-Z0-9]+$/.test(number)) {
+    return `Enter a valid ${type.replace(/-/g,' ')} number using letters and numbers only.`;
   }
   return '';
 }
