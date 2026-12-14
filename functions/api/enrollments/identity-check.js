@@ -76,8 +76,8 @@ export async function onRequestPost({request,env}) {
   const match=await env.DB.prepare(`SELECT id,full_name,email,phone,date_of_birth,identity_type,identity_number,gender,nationality,
     study_mode,education_level,preferred_intake,experience,county,sub_county,ward,location,sub_location,
     emergency_contact_name,emergency_contact_phone,emergency_contact_relationship,support_needs,application_details_json
-    FROM enrollments WHERE identity_type=? AND upper(replace(identity_number,' ',''))=? ORDER BY created_at DESC LIMIT 1`)
-    .bind(identityType,identityNumber).first();
+    FROM enrollments e LEFT JOIN users u ON lower(u.email)=lower(e.email) LEFT JOIN user_profiles p ON p.user_id=u.id WHERE ((e.identity_type=? AND upper(replace(e.identity_number,' ',''))=?) OR (?='national-id' AND upper(replace(COALESCE(p.national_id,''),' ',''))=?)) ORDER BY e.created_at DESC LIMIT 1`)
+    .bind(identityType,identityNumber,identityType,identityNumber).first();
   if(!match)return json({found:false,canContinue:true,message:'No matching Navstar student record was found. You can continue with a new application.'});
   const registeredPhone=normalizePhone(match.phone);
   const suppliedPhone=normalizePhone(body.phone);
@@ -102,7 +102,7 @@ export async function onRequestPost({request,env}) {
   }
   const activeRows=await env.DB.prepare(`SELECT DISTINCT e.course_id,c.title,e.status FROM enrollments e JOIN courses c ON c.id=e.course_id
     WHERE e.identity_type=? AND upper(replace(e.identity_number,' ',''))=? AND lower(e.status) IN ('submitted','under_review','accepted')`)
-    .bind(identityType,identityNumber).all();
+    .bind(identityType,identityNumber,identityType,identityNumber).all();
   const activeCourses=activeRows.results||[];
   const sameCourse=activeCourses.some(item=>item.course_id===course.id);
   const maximum=Number(rules.maximumCourses||2);
