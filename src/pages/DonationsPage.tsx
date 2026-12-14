@@ -11,7 +11,7 @@ const amounts = [1, 10, 20, 30, 40, 50, 100, 200, 500, 1000];
 type DonationResponse = { id?: string; reference?: string; error?: string };
 type PaymentResponse = { id?: string; reference?: string; message?: string; error?: string };
 type PaymentStatus = { payment?: { status?: string; receipt_number?: string; internal_receipt_number?: string; result_description?: string; amount?: number; callback_phone?: string; transaction_date?: string; display_reference?: string } };
-type Receipt = { reference: string; serial: string; code: string; amount: number; phone: string; date?: string };
+type Receipt = { reference: string; serial: string; code: string; amount: number; phone: string; payerName: string; contributionType: 'donation' | 'contribution'; date?: string };
 
 async function readApiResponse<T>(response: Response, serviceName: string): Promise<T> {
   const contentType = response.headers.get('content-type') || '';
@@ -26,14 +26,14 @@ async function readApiResponse<T>(response: Response, serviceName: string): Prom
 
 function printDonationPageReceipt(receipt: Receipt, money: (value: number) => string) {
   const escape = (value: string) => value.replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character] || character));
-  const serial=escape(receipt.serial), code=escape(receipt.code), ref=escape(receipt.reference), phone=escape(receipt.phone), amount=escape(money(receipt.amount));
+  const serial=escape(receipt.serial), code=escape(receipt.code), ref=escape(receipt.reference), phone=escape(receipt.phone), payerName=escape(receipt.payerName || 'Valued Supporter'), amount=escape(money(receipt.amount));
   const received=escape(formatEATDateTime(receipt.date || new Date().toISOString()));
   const generated=escape(formatEATDateTime(new Date().toISOString()));
   const qr='https://api.qrserver.com/v1/create-qr-code/?size=190x190&margin=8&data='+encodeURIComponent(['NAVSTAR DIGITAL HUB','DONATION RECEIPT','Serial: '+receipt.serial,'M-Pesa: '+receipt.code,'Amount: KES '+receipt.amount,'Status: PAID'].join(' | '));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Navstar-Donation-Receipt-${serial}</title><style>
   *{box-sizing:border-box}body{margin:0;padding:25px;background:#eef3fa;font-family:Arial,sans-serif;color:#152a43;-webkit-print-color-adjust:exact;print-color-adjust:exact}.paper{max-width:780px;margin:auto;background:white;box-shadow:0 10px 35px #10294b22}.head{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:25px;background:linear-gradient(120deg,#061b3b,#0b4387 65%,#087b83);border-bottom:5px solid #e5b84b;color:white}.brand{display:flex;gap:15px;align-items:center}.logo{width:100px;height:80px;background:white;border-radius:10px;padding:6px;object-fit:contain}.head h1{font-size:20px;margin:0}.motto{font-size:10px;color:#ffdf83;font-weight:bold;letter-spacing:3px;margin:7px 0}.contacts{font-size:10px;line-height:1.7;color:#e5efff}.serial{text-align:right;color:#b91c1c;background:#fff1f2;border:2px solid #fecaca;padding:8px;border-radius:8px;font-weight:900;font-size:14px}.gen{font-size:10px;color:#e0edff;margin-top:9px}.body{padding:28px}.status{background:#dcfce7;color:#166534;padding:8px 12px;border-radius:30px;font-weight:bold;font-size:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:22px}.box{border:1px solid #dbe5ef;border-radius:12px;padding:16px;font-size:12px;line-height:1.7}.label{font-size:10px;letter-spacing:2px;color:#60758e;font-weight:bold}.amount{margin-top:22px;padding:22px;background:linear-gradient(100deg,#eaf3ff,#e9fbf5);border:1px solid #b9d7f5;border-radius:14px;display:flex;justify-content:space-between;align-items:center}.amount strong{font-size:30px;color:#075b49}.qr{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #dbe5ef;margin-top:22px;padding-top:18px;font-size:11px;line-height:1.7;color:#536a83}.qr img{width:115px;height:115px}.foot{border-top:2px solid #0b4387;margin-top:20px;padding-top:14px;font-size:10px;color:#60758e;display:flex;justify-content:space-between}@page{size:A4;margin:12mm}@media print{body{padding:0;background:white}.paper{box-shadow:none}}@media(max-width:620px){.head{display:block}.serial{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.amount{display:block}.amount strong{display:block;margin-top:10px}}
-  </style></head><body><main class="paper"><header class="head"><div class="brand"><img class="logo" src="/Navstar_Official_Logo.jpg" alt="Navstar logo"><div><h1>NAVSTAR DIGITAL HUB</h1><p class="motto">HOME OF TECHNOCRATS</p><div class="contacts">0797 688 576 · 0706 637 485<br>navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya</div></div></div><div><div class="serial">SERIAL: ${serial}</div><p class="gen">Generated: ${generated}</p></div></header><div class="body"><span class="status">✓ PAYMENT RECEIVED · SAFARICOM CONFIRMED</span><div class="grid"><div class="box"><div class="label">RECEIVED FROM</div><strong>Valued Supporter</strong><br>M-Pesa phone: ${phone}</div><div class="box"><div class="label">PAYMENT DETAILS</div>Safaricom M-Pesa<br>Received: ${received}<br>Donation reference: ${ref}<br>M-Pesa code: <strong>${code}</strong></div></div><div class="amount"><div><div class="label">AMOUNT RECEIVED</div><small>Confirmed donation · Kenya Shillings</small></div><strong>${amount}</strong></div><div class="qr"><div><strong>Digital receipt QR code</strong><br>Scan to read the serial, transaction code, amount and confirmed status.<br><strong>NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS</strong></div><img src="${qr}" alt="Receipt QR code"></div><div class="foot"><div><strong>Thank you for your support.</strong><br>Electronically generated by Navstar Digital Hub.</div><div style="text-align:right">Official receipt · No signature required<br>East Africa Time (EAT)</div></div></div></main></body></html>`;
-  void downloadReceiptHtmlPdf(html, `Navstar-Donation-Receipt-${serial}.pdf`).catch(error => window.alert(error instanceof Error ? error.message : 'The PDF could not be downloaded.'));
+  </style></head><body><main class="paper"><header class="head"><div class="brand"><img class="logo" src="/Navstar_Official_Logo.jpg" alt="Navstar logo"><div><h1>NAVSTAR DIGITAL HUB</h1><p class="motto">HOME OF TECHNOCRATS</p><div class="contacts">0797 688 576 · 0706 637 485<br>navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya</div></div></div><div><div class="serial">SERIAL: ${serial}</div><p class="gen">Generated: ${generated}</p></div></header><div class="body"><span class="status">✓ PAYMENT RECEIVED · SAFARICOM CONFIRMED</span><div class="grid"><div class="box"><div class="label">RECEIVED FROM</div><strong>${payerName}</strong><br>M-Pesa phone: ${phone}</div><div class="box"><div class="label">PAYMENT DETAILS</div>Safaricom M-Pesa<br>Received: ${received}<br>${receipt.contributionType === 'contribution' ? 'Contribution' : 'Donation'} reference: ${ref}<br>M-Pesa code: <strong>${code}</strong></div></div><div class="amount"><div><div class="label">AMOUNT RECEIVED</div><small>Confirmed donation · Kenya Shillings</small></div><strong>${amount}</strong></div><div class="qr"><div><strong>Digital receipt QR code</strong><br>Scan to read the serial, transaction code, amount and confirmed status.<br><strong>NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS</strong></div><img src="${qr}" alt="Receipt QR code"></div><div class="foot"><div><strong>Thank you for your support.</strong><br>Electronically generated by Navstar Digital Hub.</div><div style="text-align:right">Official receipt · No signature required<br>East Africa Time (EAT)</div></div></div></main></body></html>`;
+  void downloadReceiptHtmlPdf(html, `Navstar-${receipt.contributionType === 'contribution' ? 'Contribution' : 'Donation'}-Receipt-${serial}.pdf`).catch(error => window.alert(error instanceof Error ? error.message : 'The PDF could not be downloaded.'));
 }
 
 
@@ -41,6 +41,8 @@ export function DonationsPage() {
   const money = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
   const [amount, setAmount] = useState(500);
   const [phone, setPhone] = useState('');
+  const [payerName, setPayerName] = useState('');
+  const [contributionType, setContributionType] = useState<'donation' | 'contribution'>('donation');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -49,6 +51,7 @@ export function DonationsPage() {
   const startDonation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedPhone = phone.replace(/[\s-]/g, '');
+    if (payerName.trim().length < 2) { setMessage('Enter your full name before continuing.'); return; }
     if (!/^(?:\+?254|0)?[17]\d{8}$/.test(normalizedPhone)) { setMessage('Enter a valid Kenyan mobile number.'); return; }
     if (!Number.isInteger(amount) || amount < 1 || amount > 150000) { setMessage('Enter a valid donation amount between KSh 1 and KSh 150,000.'); return; }
 
@@ -59,7 +62,7 @@ export function DonationsPage() {
     try {
       const donationResponse = await fetch('/api/donations', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ phone: normalizedPhone, amount }),
+        body: JSON.stringify({ phone: normalizedPhone, amount, payerName: payerName.trim(), contributionType }),
       });
       const donation = await readApiResponse<DonationResponse>(donationResponse, 'Donation service');
       if (!donationResponse.ok || !donation.id) throw new Error(donation.error || 'Donation could not be registered.');
@@ -80,7 +83,7 @@ export function DonationsPage() {
         const data = await statusResponse.json() as PaymentStatus;
         const current = data.payment;
         if (current?.status === 'paid' && current.receipt_number) {
-          setReceipt({ reference: current.display_reference || payment.reference || donation.reference || donation.id, serial: current.internal_receipt_number || current.display_reference || payment.reference || donation.reference || donation.id, code: current.receipt_number, amount: current.amount || amount, phone: current.callback_phone || normalizedPhone, date: current.transaction_date });
+          setReceipt({ reference: current.display_reference || payment.reference || donation.reference || donation.id, serial: current.internal_receipt_number || current.display_reference || payment.reference || donation.reference || donation.id, code: current.receipt_number, amount: current.amount || amount, phone: current.callback_phone || normalizedPhone, payerName: payerName.trim(), contributionType, date: current.transaction_date });
           setMessage('Payment confirmed successfully by M-Pesa. Your receipt is shown below.');
           setPaymentStage('success');
           break;
@@ -110,9 +113,13 @@ export function DonationsPage() {
           <form onSubmit={startDonation} className="overflow-hidden rounded-3xl border border-white/30 bg-white p-0 text-slate-900 shadow-2xl shadow-black/25">
             <div className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 px-6 py-5 text-white sm:px-7">
               <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><HeartHandshake className="h-6 w-6 text-amber-300" /></span><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-emerald-200">Navstar community</p><h2 className="mt-0.5 text-xl font-extrabold">Make a contribution</h2></div></div>
-              <p className="mt-3 text-sm leading-6 text-blue-100">Choose a quick amount or enter the amount you wish to give.</p>
+              <p className="mt-3 text-sm leading-6 text-blue-100">Enter your details and choose the amount you wish to contribute.</p>
             </div>
             <div className="space-y-5 px-6 py-6 sm:px-7 sm:py-7">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor="contribution-name" className="font-bold text-slate-800">Full name</Label><Input id="contribution-name" autoComplete="name" placeholder="Enter your full name" value={payerName} onChange={event => setPayerName(event.target.value)} required minLength={2} /></div>
+                <div className="space-y-2"><Label htmlFor="contribution-type" className="font-bold text-slate-800">Payment type</Label><select id="contribution-type" value={contributionType} onChange={event => setContributionType(event.target.value as 'donation' | 'contribution')} className="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"><option value="donation">Donation</option><option value="contribution">Contribution</option></select></div>
+              </div>
               <fieldset>
                 <legend className="text-sm font-bold text-slate-800">Choose amount (KSh)</legend>
                 <div className="mt-3 grid grid-cols-5 gap-2">
@@ -155,7 +162,7 @@ export function DonationsPage() {
               {paymentStage === 'success' ? <p className="text-sm leading-6 text-slate-600">Thank you for supporting learners and digital access through <strong>Navstar Digital Hub</strong>. We are glad to have you with us.</p> : null}
               {paymentStage === 'success' && receipt ? <Button type="button" onClick={() => printDonationPageReceipt(receipt, money)} className="h-12 w-full rounded-xl bg-blue-900 font-bold text-white hover:bg-blue-950">Download official PDF receipt</Button> : null}
               <div className="flex flex-col gap-2">
-                {paymentStage === 'success' ? <Button type="button" onClick={() => { setPaymentStage('idle'); setMessage(''); setPhone(''); }} className="h-12 w-full rounded-xl bg-emerald-700 font-bold text-white hover:bg-emerald-800">Done</Button> : <Button type="button" onClick={() => setPaymentStage('idle')} variant="outline" className="h-11 w-full rounded-xl border-slate-300 font-semibold text-slate-800">{paymentStage === 'processing' ? 'Continue in background' : 'Close'}</Button>}
+                {paymentStage === 'success' ? <Button type="button" onClick={() => { setPaymentStage('idle'); setMessage(''); setPhone(''); setPayerName(''); }} className="h-12 w-full rounded-xl bg-emerald-700 font-bold text-white hover:bg-emerald-800">Done</Button> : <Button type="button" onClick={() => setPaymentStage('idle')} variant="outline" className="h-11 w-full rounded-xl border-slate-300 font-semibold text-slate-800">{paymentStage === 'processing' ? 'Continue in background' : 'Close'}</Button>}
                 {paymentStage === 'success' && <p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">Navstar Digital Hub • Home of Technocrats</p>}
               </div>
             </div>
