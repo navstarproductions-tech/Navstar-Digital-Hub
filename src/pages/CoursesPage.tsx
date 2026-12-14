@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, Clock3, GraduationCap, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, BookOpen, GraduationCap, Search, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_COURSES } from '@/data/courses';
 import type { Course } from '@/types';
 import { CourseEnrollmentAction } from '@/components/CourseEnrollmentAction';
