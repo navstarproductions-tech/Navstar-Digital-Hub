@@ -195,3 +195,53 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
  await applyNavstarRubberStamp(d as unknown as Parameters<typeof applyNavstarRubberStamp>[0],await fetchStampDesign('general'));
  await d.save(filename);
 }
+
+
+/** Live course catalogue booklet with matching course photographs and a compact two-column A4 layout. */
+export async function downloadNavstarCourseBookletPdf(courses: Array<{id:string;title:string;description:string;category?:string;duration?:string;price?:number;image?:string}>, filename='Navstar-Course-Booklet.pdf'): Promise<void> {
+ const C=await getPdf(),d=new C({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=10,gap=4,cw=(W-2*m-gap)/2,ch=43,rowGap=3;
+ const logo=await dataUrl('/Navstar_Official_Logo.jpg');
+ const photos=await Promise.all(courses.map(course=>dataUrl(course.image)));
+ const header=(page:number)=>{
+  d.setFillColor(6,27,59).rect(0,0,W,31,'F');d.setFillColor(229,184,75).rect(0,31,W,1.2,'F');
+  if(logo){try{d.addImage(logo,'JPEG',m,4,22,22);}catch{}}
+  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+27,12);
+  d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+27,18);
+  d.setFont('helvetica','normal').setFontSize(6.3).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · Bungoma, Kenya',m+27,24);
+  d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text('OFFICIAL COURSE BOOKLET',W/2,41,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Current published course catalogue · '+new Intl.DateTimeFormat('en-KE',{dateStyle:'long',timeZone:'Africa/Nairobi'}).format(new Date())+' · Page '+page,W/2,46,{align:'center'});
+  addLogoWatermark(d,logo,C);
+ };
+ const drawCard=(course:any,index:number)=>{
+  const col=index%2,row=Math.floor(index/2)%5,x=m+col*(cw+gap),y=53+row*(ch+rowGap);
+  d.setFillColor(255,255,255).setDrawColor(213,225,239).roundedRect(x,y,cw,ch,2.5,2.5,'FD');
+  const photo=photos[index];
+  if(photo){try{const format=photo.startsWith('data:image/png')?'PNG':'JPEG';d.addImage(photo,format,x+3,y+4,25,25);}catch{}}
+  else {d.setFillColor(235,243,252).roundedRect(x+3,y+4,25,25,2,2,'F');d.setFont('helvetica','bold').setFontSize(6).setTextColor(11,67,135).text('NAVSTAR',x+15.5,y+18,{align:'center'});}
+  const tx=x+32,tw=cw-35;
+  d.setFont('helvetica','bold').setFontSize(7.4).setTextColor(7,35,70);
+  const titleLines=d.splitTextToSize(String(course.title||'Course'),tw).slice(0,2);d.text(titleLines,tx,y+7);
+  const metaY=y+7+titleLines.length*3.5;
+  d.setFont('helvetica','bold').setFontSize(5.9).setTextColor(7,91,73);
+  const fee=Number(course.price)>0?'KSh '+Number(course.price).toLocaleString('en-KE',{maximumFractionDigits:2}):'Fee to be confirmed';
+  d.text(d.splitTextToSize([course.duration||'Duration TBC',fee].join('  ·  '),tw).slice(0,2),tx,metaY+1);
+  d.setFont('helvetica','normal').setFontSize(5.8).setTextColor(65,82,102);
+  const desc=d.splitTextToSize(String(course.description||''),tw).slice(0,3);
+  if(desc.length)d.text(desc,tx,metaY+8);
+  d.setFont('helvetica','bold').setFontSize(5.5).setTextColor(11,67,135);
+  d.text(String(course.category||'NAVSTAR PROGRAMME').toUpperCase().slice(0,34),x+3,y+36);
+ };
+ let page=1;header(page);
+ courses.forEach((course,index)=>{
+  if(index>0&&index%10===0){d.addPage();page++;header(page);}
+  drawCard(course,index);
+ });
+ if(!courses.length){
+  d.setFont('helvetica','normal').setFontSize(9).setTextColor(70,85,105).text('The published course catalogue is currently empty.',m,62);
+ }
+ d.setDrawColor(218,228,240).line(m,H-11,W-m,H-11);
+ d.setFont('helvetica','normal').setFontSize(6).setTextColor(96,120,142).text('Enrolment, current fees and intake availability are confirmed on navstardigitalhub.co.ke/courses.',m,H-6);
+ await applyNavstarRubberStamp(d as unknown as Parameters<typeof applyNavstarRubberStamp>[0],await fetchStampDesign('general'));
+ await d.save(filename);
+}
