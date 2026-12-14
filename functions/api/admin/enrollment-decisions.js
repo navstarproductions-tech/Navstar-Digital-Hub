@@ -37,7 +37,7 @@ export async function onRequestPost(context) {
   const reason = safeString(body.reason, 1000).trim();
   if (!enrollmentId || !['accept','activate','reject','withdraw','defer-payment','reduced-deposit'].includes(action)) return error('Choose a valid admissions action.');
   if (['reject','withdraw','defer-payment','reduced-deposit'].includes(action) && reason.length < 8) return error('Enter a clear reason or approval note (at least 8 characters).');
-  const enrollment = await env.DB.prepare(`SELECT e.*, c.title AS course_title, c.price AS course_fee
+  const enrollment = await env.DB.prepare(`SELECT e.*, c.title AS course_title, c.price AS course_fee, c.duration AS duration
     FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.id = ?`).bind(enrollmentId).first();
   if (!enrollment) return error('Application not found.', 404);
   const now = new Date().toISOString();
