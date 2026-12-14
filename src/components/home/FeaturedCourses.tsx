@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Clock, GraduationCap } from 'lucide-react';
 import type { Course } from '@/types';
 import { CourseEnrollmentAction } from '@/components/CourseEnrollmentAction';
+import { IntakeCountdown } from '@/components/IntakeCountdown';
 
 export function FeaturedCourses() {
   const [courses, setCourses] = useState(INITIAL_COURSES);
@@ -25,9 +26,9 @@ export function FeaturedCourses() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div className="max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Popular Courses</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Featured Courses</h2>
             <p className="mt-4 text-lg text-slate-600">
-              Start your career in technology with our industry-recognized certification courses.
+              Practical, career-focused programmes designed to build skills you can use.
             </p>
           </div>
           <Button asChild variant="outline">
@@ -35,9 +36,11 @@ export function FeaturedCourses() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-8"><IntakeCountdown /></div>
+
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {courses.slice(0, 4).map((course) => (
-            <Card key={course.id} className="overflow-hidden group border-none shadow-sm hover:shadow-xl transition-all">
+            <Card key={course.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl">
               <div className="relative aspect-[16/10] overflow-hidden">
                 {course.image ? <img
                   src={course.image}
@@ -55,7 +58,7 @@ export function FeaturedCourses() {
                   <GraduationCap className="h-3 w-3" />
                   <span>Certification Course</span>
                 </div>
-                <CardTitle className="text-xl line-clamp-1">{course.title}</CardTitle>
+                <CardTitle className="text-xl font-extrabold leading-snug">{course.title}</CardTitle>
                 <CardDescription className="line-clamp-2 h-10 mt-2">
                   {course.description}
                 </CardDescription>
