@@ -36,6 +36,17 @@ export function EnrollmentPage() {
   const [installments, setInstallments] = useState<Array<{label:string;amount:number;dueDate:string}>>([]);
   const [preferredIntake, setPreferredIntake] = useState('');
   const [geo, setGeo] = useState({county:'',subCounty:'',ward:'',division:'',location:'',subLocation:''});
+  const [identityType, setIdentityType] = useState('national-id');
+  const [identityNumber, setIdentityNumber] = useState('');
+  const [identityPhone, setIdentityPhone] = useState('');
+  const [identityStatus, setIdentityStatus] = useState('');
+  const [identityLoading, setIdentityLoading] = useState(false);
+  const [identityOtpOpen, setIdentityOtpOpen] = useState(false);
+  const [identityEmailOtp, setIdentityEmailOtp] = useState('');
+  const [identitySmsOtp, setIdentitySmsOtp] = useState('');
+  const [identityCleared, setIdentityCleared] = useState(false);
+  const [verifiedToken, setVerifiedToken] = useState('');
+  const [prefill, setPrefill] = useState<Record<string,string>>({});
 
   useEffect(() => {
     let live = true;
