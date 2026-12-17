@@ -225,7 +225,7 @@ export function EnrollmentPage() {
     const formData = new FormData(event.currentTarget);
     setLoading(true); setStatus('');
     try { if (verifiedToken) await submitVerifiedApplication(verifiedToken); else await requestOtp(formData); }
-    catch (cause) { setStatus(cause instanceof Error ? mpesaFeedback(cause.message) : 'Could not start verification.'); }
+    catch (cause) { setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
     finally { setLoading(false); }
   };
 
