@@ -13,8 +13,6 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Courses', to: '/courses' },
   { label: 'Services', to: '/services' },
   { label: 'Campus Life', to: '/campus-life' },
-  { label: 'Events', to: '/events' },
-  { label: 'Polls', to: '/polls' },
   { label: 'Admission Letters', to: '#admissions' },
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
   { label: 'Navstar AI', to: '/ai' },
