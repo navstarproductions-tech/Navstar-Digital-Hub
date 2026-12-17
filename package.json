@@ -14,7 +14,8 @@
     "pages:dev": "wrangler pages dev dist --ip 127.0.0.1 --port 8788 --compatibility-date=2026-11-04",
     "build:watch": "vite build --watch > build.log 2>&1",
     "watch:errors": "node dala-internal-watch-build-errors.js",
-    "preview:dev": "concurrently \"npm run watch:errors\""
+    "preview:dev": "concurrently \"npm run watch:errors\"",
+    "import:course-images": "node scripts/import-course-images.mjs"
   },
   "packageManager": "bun@1.2.22",
   "dependencies": {
