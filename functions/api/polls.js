@@ -169,7 +169,7 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare("INSERT INTO institution_poll_comments(id,poll_id,author_name,user_id,body,status) VALUES(?,?,?,?,?,'visible')").bind(uuid(),poll.id,author,user?.id||null,comment).run();
   return json({submitted:true},201);
  }
- // Public visitors can submit a poll; submissions remain pending until approved.
+ // New polls are published immediately when creation succeeds; no administrator approval is required.
  const question=safeString(body.question,300),description=safeString(body.description,3000);
  const options=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
  const audience=['public','student','staff'].includes(body.audience)?body.audience:'public';
@@ -189,7 +189,7 @@ export async function onRequestPost({request,env}){
  const allowMultiple=!!body.allowMultiple,maxChoices=allowMultiple?Math.max(2,Math.min(10,Number(body.maxChoices)||options.length)):1;
  const votingMode=['public','account'].includes(body.votingMode)?body.votingMode:'public';
  const resultsVisibility=['always','after_vote','after_close'].includes(body.resultsVisibility)?body.resultsVisibility:'after_vote';
- const id=uuid(),status=isManager(user)?(body.publish?'open':'draft'):'pending';
+ const id=uuid(),status=body.publish===false?'draft':'open';
  await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by,category,poll_type,voting_mode,allow_suggestions,allow_comments,results_visibility,max_choices,election_title,election_level,geography_json,candidate_profiles_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
  .bind(id,question,description,JSON.stringify(options),audience,allowMultiple?1:0,1,status,starts,ends,user?.id||null,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles)).run();
  return json({created:true,id,status},201);
