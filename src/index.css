@@ -500,3 +500,10 @@ body { overflow-x: clip; }
   .navstar-campus-life > div:first-child button { min-height: 42px; }
   .navstar-campus-life :where(.grid) { min-width: 0; }
 }
+
+
+/* Base44-style continuous information ticker beneath the public navigation. */
+.navstar-news-marquee { animation: navstar-news-scroll 55s linear infinite; will-change: transform; }
+.navstar-news-marquee:hover { animation-play-state: paused; }
+@keyframes navstar-news-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .navstar-news-marquee { animation: none; } }
