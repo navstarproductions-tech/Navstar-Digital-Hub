@@ -69,11 +69,11 @@ const PLATFORMS = [
 ];
 
 const HERO_IMAGES = [
-  'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1600&q=80',
-  'https://images.unsplash.com/photo-1562408590-e32931084e23?w=1600&q=80',
-  'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80',
-  'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80',
-  'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?w=1600&q=80',
+  'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=60',
+  'https://images.unsplash.com/photo-1562408590-e32931084e23?auto=format&fit=crop&w=1200&q=60',
+  'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=60',
+  'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=60',
+  'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?auto=format&fit=crop&w=1200&q=60',
 ];
 
 function SectionBadge({ children, tone = 'green' }: { children: ReactNode; tone?: string }) {
@@ -109,7 +109,7 @@ function HeroSection() {
   return <section id="home" className="relative flex min-h-[760px] flex-col overflow-hidden bg-slate-950 text-white lg:min-h-[calc(100vh-72px)]">
     <AnimatePresence mode="wait">
       <motion.div key={bgIdx} initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.5 }} className="absolute inset-0">
-        <img src={HERO_IMAGES[bgIdx]} alt="" className="h-full w-full object-cover" />
+        <img src={HERO_IMAGES[bgIdx]} alt="" loading={bgIdx === 0 ? "eager" : "lazy"} fetchPriority={bgIdx === 0 ? "high" : "auto"} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/65 to-slate-950" />
       </motion.div>
     </AnimatePresence>
