@@ -18,7 +18,7 @@ const isManager = user => !!user&&['admin','principal'].includes(user.role);
 const canSeeAudience = (poll,user) => isManager(user)||(!!user?.id&&poll.created_by===user.id)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
 const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(poll.starts_at)<=Date.now())&&(!poll.ends_at||Date.parse(poll.ends_at)>=Date.now());
 const normGeo = value => String(value||'').trim().toLocaleLowerCase('en');
-const restrictedLevel = poll => ['county','constituency','ward','polling_station'].includes(String(poll?.election_level||''))?String(poll.election_level):'';
+const restrictedLevel = poll => (poll?.poll_type==='election'||poll?.poll_type==='formal_election')&&['county','constituency','ward','polling_station'].includes(String(poll?.election_level||''))?String(poll.election_level):'';
 const requiredGeoFields = level => level==='county'?['county']:level==='constituency'?['county','constituency']:['county','constituency','ward'];
 const geographyComplete = (level,geo) => !level||requiredGeoFields(level).every(key=>normGeo(geo?.[key]));
 const voterMatchesPollArea = (poll,geo) => {
