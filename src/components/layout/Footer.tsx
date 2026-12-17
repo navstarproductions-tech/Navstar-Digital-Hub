@@ -19,7 +19,8 @@ const exploreLinks = [
   ['Fee Structure', '/fee-structure'],
   ['Pay for Services', '/pay'],
   ['Careers / Staff Applications', '/staff-application'],
-  ['Public Meetings', '/meet'],
+  ['Events & Ticketing', '/events'],
+  ['Navstar Meetings', '/meetings'],
 ];
 
 const portalLinks = [
