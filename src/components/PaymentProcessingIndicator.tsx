@@ -29,7 +29,7 @@ export function PaymentProcessingIndicator({ state, authenticated = false, title
   // Keep the large rotating indicator above the entire interface while a request
   // is actively being sent. Completed and timed-out states remain inline so
   // their feedback and next actions are still accessible.
-  if ((state === 'processing' || state === 'waiting') && typeof document !== 'undefined') {
+  if (state === 'processing' && typeof document !== 'undefined') {
     return createPortal(
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/65 px-4 py-8 backdrop-blur-sm" role="presentation">
         {content}
