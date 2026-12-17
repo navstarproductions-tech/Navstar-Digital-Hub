@@ -105,6 +105,10 @@ export async function onRequestPost(context) {
   if (!verification) return error('Your contact verification has expired or has already been used. Request a new code and verify again.', 403);
 
   const identityNumber = safeString(body.identityNumber, 80).replace(/\s+/g, '');
+  const identityDocumentKey = safeString(body.identityDocumentKey, 200);
+  if (!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(identityDocumentKey) || !env.NAVSTAR_STORAGE || !(await env.NAVSTAR_STORAGE.head(identityDocumentKey))) {
+    return error('Upload a valid identity document before submitting your application.', 400);
+  }
   const rules = await enrollmentRules(env.DB);
   if (['national-id','maisha-card'].includes(identityType)) {
     const prefix = identityType === 'national-id' ? 'nationalId' : 'maishaCard';
