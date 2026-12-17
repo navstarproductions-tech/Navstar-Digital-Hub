@@ -1,24 +1,18 @@
 import { useState } from 'react';
-import { CalendarDays, Newspaper, Images, MessageCircle, Bot, BookOpen, WalletCards, FileText } from 'lucide-react';
+import { CalendarDays, Newspaper, Images, MessageCircle, BookOpen } from 'lucide-react';
 import { PublicContentPage } from '@/pages/PublicContentPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { ForumPage } from '@/pages/ForumPage';
-import { AIPage } from '@/pages/AIPage';
 import { LearningPage } from '@/pages/LearningPage';
-import { PublicFeeStructurePage } from '@/pages/PublicFeeStructurePage';
-import { CourseBookletPage } from '@/pages/CourseBookletPage';
 
-type CampusTab = 'events' | 'news' | 'gallery' | 'forum' | 'ai' | 'learning' | 'fees' | 'booklet';
+type CampusTab = 'events' | 'news' | 'gallery' | 'forum' | 'learning';
 
 const tabs: { key: CampusTab; label: string; icon: typeof CalendarDays }[] = [
   { key: 'events', label: 'Events', icon: CalendarDays },
   { key: 'news', label: 'News', icon: Newspaper },
   { key: 'gallery', label: 'Gallery', icon: Images },
   { key: 'forum', label: 'Forum', icon: MessageCircle },
-  { key: 'ai', label: 'Navstar AI', icon: Bot },
   { key: 'learning', label: 'Learning', icon: BookOpen },
-  { key: 'fees', label: 'Fee Structure', icon: WalletCards },
-  { key: 'booklet', label: 'Course Booklet', icon: FileText },
 ];
 
 export function CampusLifePage() {
@@ -27,7 +21,7 @@ export function CampusLifePage() {
   return (
     <main className="navstar-campus-life min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-950">
       <div className="sticky top-16 z-40 w-full border-b border-white/10 bg-[#07162b]/95 px-3 py-3 shadow-lg backdrop-blur-xl sm:px-5">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {tabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -47,10 +41,7 @@ export function CampusLifePage() {
       {tab === 'news' && <PublicContentPage type="news" />}
       {tab === 'gallery' && <GalleryPage />}
       {tab === 'forum' && <ForumPage />}
-      {tab === 'ai' && <AIPage />}
       {tab === 'learning' && <LearningPage />}
-      {tab === 'fees' && <PublicFeeStructurePage />}
-      {tab === 'booklet' && <CourseBookletPage />}
       </div>
     </main>
   );
