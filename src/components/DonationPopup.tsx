@@ -137,7 +137,8 @@ export function DonationPopup({ open, onClose }: { open: boolean; onClose: () =>
           setMessage('Received. Your payment has been confirmed by Safaricom.');
           return;
         }
-        if (current?.status === 'failed') throw new Error(mpesaFeedback(current.result_description));\n        if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
+        if (current?.status === 'failed') throw new Error(mpesaFeedback(current.result_description));
+        if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
       }
       setMessage('Safaricom has not sent a final response yet. Your payment is still pending. Check your phone and M-Pesa messages before retrying, so you do not pay twice. Keep reference ' + (payment.reference || donation.reference || donation.id) + ' and check again shortly.');
     } catch (error) {
