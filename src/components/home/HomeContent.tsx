@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { Course } from '@/types';
 import { INITIAL_COURSES } from '@/data/courses';
+import CampusScene from '@/components/home/CampusScenes';
 
 type Service = { id?: string; name: string; category?: string; description?: string; price?: string; priceAmount?: number | null };
 type PublicPost = { slug?: string; title: string; summary?: string; description?: string; body?: string; startsAt?: string | null; publishedAt?: string | null; venue?: string };
@@ -99,6 +100,7 @@ function HeroSection() {
   const [bgIdx, setBgIdx] = useState(0);
   const [sceneIdx, setSceneIdx] = useState(0);
   const scenes = ['Our Humble Beginnings', 'Growing Every Intake', 'Going Fully Digital', 'A Community of Technocrats', 'Milestones & Achievements'];
+  const sceneThemes = ['Founding', 'Growth', 'Technology', 'Community', 'Milestone'] as const;
   useEffect(() => {
     const bg = window.setInterval(() => setBgIdx(i => (i + 1) % HERO_IMAGES.length), 5000);
     const scene = window.setInterval(() => setSceneIdx(i => (i + 1) % scenes.length), 6500);
@@ -145,12 +147,12 @@ function HeroSection() {
             </div>
             <div className="relative flex h-[230px] items-center justify-center overflow-hidden sm:h-[280px]">
               <AnimatePresence mode="wait">
-                <motion.div key={sceneIdx} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: .5 }} className="w-full text-center">
-                  <div className="mx-auto mb-5 flex h-36 w-36 items-center justify-center rounded-full border border-emerald-400/30 bg-gradient-to-br from-blue-600/20 via-slate-800 to-emerald-500/20 shadow-[0_0_70px_rgba(16,185,129,.15)] sm:h-44 sm:w-44">
-                    {sceneIdx === 0 ? <Sparkles className="h-16 w-16 text-amber-300" /> : sceneIdx === 1 ? <Users className="h-16 w-16 text-emerald-300" /> : sceneIdx === 2 ? <Monitor className="h-16 w-16 text-cyan-300" /> : sceneIdx === 3 ? <GraduationCap className="h-16 w-16 text-blue-300" /> : <Award className="h-16 w-16 text-amber-300" />}
+                <motion.div key={sceneIdx} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: .5 }} className="w-full">
+                  <div className="mx-auto max-w-md rounded-2xl border border-white/5 bg-slate-950/35 px-5 py-4 shadow-inner">
+                    <CampusScene theme={sceneThemes[sceneIdx]} />
                   </div>
-                  <p className="font-[Abril_Fatface] text-xl text-white sm:text-2xl">{scenes[sceneIdx]}</p>
-                  <p className="mt-2 font-[Satisfy] text-sm text-emerald-300">The Navstar story — live scenes</p>
+                  <p className="mt-4 text-center font-[Abril_Fatface] text-xl text-white sm:text-2xl">{scenes[sceneIdx]}</p>
+                  <p className="mt-1 text-center font-[Satisfy] text-sm text-emerald-300">The Navstar story — live scenes</p>
                 </motion.div>
               </AnimatePresence>
             </div>
