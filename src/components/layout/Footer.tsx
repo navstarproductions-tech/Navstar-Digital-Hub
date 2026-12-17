@@ -31,7 +31,7 @@ const portalLinks = [
   ['Admin portal', '/login?role=admin'],
 ];
 
-const footerLinkClass = 'block rounded-sm py-1 text-xs leading-5 text-slate-300 transition-colors hover:text-amber-300';
+const footerLinkClass = 'flex min-h-8 items-center rounded-md px-2 py-1.5 text-xs leading-5 text-slate-300 transition-colors hover:bg-white/5 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300';
 
 export function Footer() {
   const [downloads, setDownloads] = useState<DownloadDocument[]>([]);
@@ -53,7 +53,7 @@ export function Footer() {
     <footer className="relative overflow-hidden border-t-4 border-amber-400 bg-[#071b37] text-slate-200">
       <div className="h-1 w-full bg-gradient-to-r from-blue-700 via-amber-400 to-emerald-500" />
       <div className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
-        <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_0.85fr_1fr]">
+        <div className="grid min-w-0 grid-cols-1 gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.45fr_0.8fr_1.1fr] xl:gap-x-12">
           <section className="min-w-0">
             <Link to="/" className="inline-flex max-w-full items-center gap-3 text-white">
               <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-14 w-20 shrink-0 object-contain" />
@@ -83,7 +83,7 @@ export function Footer() {
 
           <nav aria-label="Explore" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Explore</h3>
-            <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-1">
+            <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 sm:gap-x-5">
               {exploreLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
@@ -94,7 +94,7 @@ export function Footer() {
 
           <nav aria-label="Secure portals" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Portals</h3>
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-4 space-y-2">
               {portalLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
@@ -105,7 +105,7 @@ export function Footer() {
 
           <nav aria-label="Downloads and resources" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Downloads &amp; Resources</h3>
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-4 space-y-2">
               <li><Link className={footerLinkClass} to="/resources/course-booklet">Official Course Booklet</Link></li>
               <li><Link className={footerLinkClass} to="/resources/posters">AI Posters &amp; Intake Promotions</Link></li>
               <li><Link className={footerLinkClass} to="/resources/calendar">2026 &amp; 2027 Calendars</Link></li>
