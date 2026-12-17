@@ -14,12 +14,14 @@ import type { Course } from '@/types';
 import { GeographyPicker } from '@/components/GeographyPicker';
 
 const steps = [
-  { title: 'Personal profile', description: 'Your legal identity and personal details.' },
-  { title: 'Contact information', description: 'How Navstar Admissions can reach you.' },
-  { title: 'Identity document', description: 'Provide the document used for identity verification.' },
-  { title: 'Course and education', description: 'Confirm the course and your learning background.' },
-  { title: 'Emergency and support', description: 'A trusted emergency contact and any learning support needs.' },
-  { title: 'Declaration and verification', description: 'Review your details and verify your email and phone.' }
+  { title: 'Identity & education', description: 'Identity document, education history and supporting certificates.' },
+  { title: 'Personal information', description: 'Contact details, personal profile, parents and next of kin.' },
+  { title: 'Location', description: 'Your county, sub-county, ward, division, location and sub-location.' },
+  { title: 'Course selection', description: 'Confirm your programme, study mode and learning goals.' },
+  { title: 'Institution & intake', description: 'Choose your preferred intake and campus details.' },
+  { title: 'Referral', description: 'Tell us how you heard about Navstar Digital Hub.' },
+  { title: 'Payment', description: 'Review the official fee and secure M-Pesa payment process.' },
+  { title: 'Review & confirmation', description: 'Review your application and verify your email and phone.' }
 ];
 
 export function EnrollmentPage() {
@@ -54,6 +56,15 @@ export function EnrollmentPage() {
   const [verifiedToken, setVerifiedToken] = useState('');
   const [prefill, setPrefill] = useState<Record<string,string>>({});
   const [existingCourses, setExistingCourses] = useState<Array<{courseId:string;title:string;status:string}>>([]);
+  const [uploadingDocuments, setUploadingDocuments] = useState(false);
+  const [identityDocumentKey, setIdentityDocumentKey] = useState('');
+  const [passportPhotoKey, setPassportPhotoKey] = useState('');
+  const [educationDocumentKeys, setEducationDocumentKeys] = useState<string[]>([]);
+  const [documentNames, setDocumentNames] = useState<Record<string,string>>({});
+  const [referralSource, setReferralSource] = useState('');
+  const [referralDetail, setReferralDetail] = useState('');
+  const [campusName, setCampusName] = useState('');
+  const [campusLocation, setCampusLocation] = useState('');
 
   useEffect(() => {
     let live = true;
@@ -83,15 +94,36 @@ export function EnrollmentPage() {
   }, [id, navigate]);
 
   const validateStep = () => {
-    const panel = document.querySelector<HTMLElement>(`[data-wizard-step="${step}"]`);
-    if (!panel) return false;
-    const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input,select,textarea'));
-    for (const field of fields) {
-      if (field.disabled || field.type === 'hidden') continue;
-      if (!field.checkValidity()) { field.reportValidity(); return false; }
+    if (uploadingDocuments) { setStatus('Please wait for document uploads to finish.'); return false; }
+    const panels = Array.from(document.querySelectorAll<HTMLElement>(`[data-wizard-step="${step}"]`));
+    if (!panels.length) return false;
+    for (const panel of panels) {
+      const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input,select,textarea'));
+      for (const field of fields) {
+        if (field.disabled || field.type === 'hidden') continue;
+        if (!field.checkValidity()) { field.reportValidity(); return false; }
+      }
     }
     setStatus('');
     return true;
+  };
+
+  const uploadApplicationDocument = async (file: File | undefined, kind: 'identity'|'passport-photo'|'education') => {
+    if (!file) return;
+    setUploadingDocuments(true); setStatus('');
+    try {
+      const form = new FormData();
+      form.append('file', file); form.append('kind', kind);
+      const response = await fetch('/api/enrollments/documents', { method: 'POST', body: form });
+      const result = await response.json() as { uploaded?:boolean; documentKey?:string; fileName?:string; error?:string };
+      if (!response.ok || !result.uploaded || !result.documentKey) throw new Error(result.error || 'Document upload failed.');
+      setDocumentNames(previous => ({ ...previous, [result.documentKey!]: result.fileName || file.name }));
+      if (kind === 'identity') setIdentityDocumentKey(result.documentKey);
+      if (kind === 'passport-photo') setPassportPhotoKey(result.documentKey);
+      if (kind === 'education') setEducationDocumentKeys(previous => [...previous, result.documentKey!]);
+      setStatus(file.name + ' uploaded securely.');
+    } catch (cause) { setStatus(cause instanceof Error ? cause.message : 'The document could not be uploaded.'); }
+    finally { setUploadingDocuments(false); }
   };
 
   const requestOtp = async (formData: FormData) => {
@@ -265,52 +297,97 @@ export function EnrollmentPage() {
         </Card>}
         {identityCleared && existingCourses.length>0 && <Card className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50/90 shadow-xl"><CardHeader><CardTitle className="text-base text-emerald-950">Existing Navstar course records</CardTitle><CardDescription className="text-emerald-900">Your identity has been verified. These course records were checked against the configured maximum.</CardDescription></CardHeader><CardContent className="space-y-2">{existingCourses.map(item=><div key={item.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3 text-sm"><span className="font-semibold text-slate-900">{item.title}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold capitalize text-emerald-900">{item.status.replace(/_/g,' ')}</span></div>)}</CardContent></Card>}
         {identityCleared && <>
-        <div className="mb-6 grid grid-cols-6 gap-1.5 rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-xl" aria-label="Application progress">
-          {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-gradient-to-r from-blue-600 to-emerald-500':'bg-slate-700'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-emerald-200':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
+        <div className="mb-6 grid grid-cols-4 gap-2 rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-xl sm:grid-cols-8" aria-label="Application progress">
+          {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-gradient-to-r from-blue-600 to-emerald-500':'bg-slate-700'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-emerald-200':'text-slate-500'}`}>{index+2}. {item.title}</p></div>)}
         </div>
         <div className={registrationId ? "hidden" : "grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]"}>
           <form id="navstar-application-form" noValidate onSubmit={handleFinalSubmit} className="min-w-0 space-y-5">
             <Card className="overflow-hidden rounded-2xl border-0 bg-white shadow-2xl shadow-black/25 ring-1 ring-slate-200">
-              <CardHeader className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50/60"><CardTitle className="text-xl">Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
+              <CardHeader className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50/60"><CardTitle className="text-xl">Section {step+1} of {steps.length} · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div data-wizard-step={0} className={step===0?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
                   <div className="space-y-2"><Label htmlFor="birth-date">Date of birth *</Label><Input id="birth-date" name="dateOfBirth" defaultValue={prefill.dateOfBirth||''} type="date" max={new Date().toISOString().slice(0,10)} required/></div>
                   <div className="space-y-2"><Label htmlFor="gender">Gender</Label><select id="gender" name="gender" defaultValue={prefill.gender||''} className={fieldClass}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Another identity</option></select></div>
                   <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Input id="nationality" name="nationality" autoComplete="country-name" defaultValue={prefill.nationality||'Kenyan'}/></div>
-                </div>
-                <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label htmlFor="email">Email address *</Label><Input id="email" name="email" defaultValue={prefill.email||''} type="email" autoComplete="email" required placeholder="you@example.com"/></div>
                   <div className="space-y-2"><Label htmlFor="phone">M-Pesa / mobile number *</Label><Input id="phone" name="phone" defaultValue={prefill.phone||''} inputMode="tel" autoComplete="tel" required placeholder="07xx xxx xxx"/></div>
-                  <div className="sm:col-span-2 space-y-2"><Label>Residential location *</Label><p className="text-xs text-slate-500">Choose each administrative area from its dropdown. These details are required for your student record.</p><GeographyPicker county={geo.county} subCounty={geo.subCounty} ward={geo.ward} division={geo.division} location={geo.location} subLocation={geo.subLocation} requireAll onChange={values=>setGeo({...values,division:values.division||''})}/><input type="hidden" name="county" value={geo.county}/><input type="hidden" name="subCounty" value={geo.subCounty}/><input type="hidden" name="ward" value={geo.ward}/><input type="hidden" name="division" value={geo.division}/><input type="hidden" name="location" value={geo.location}/><input type="hidden" name="subLocation" value={geo.subLocation}/></div>
+                  <div className="space-y-2"><Label htmlFor="religion">Religion</Label><select id="religion" name="religion" className={fieldClass}><option value="">Select religion</option>{['Christianity','Islam','Hinduism','Traditional / Indigenous','Other','Prefer not to say'].map(value=><option key={value}>{value}</option>)}</select></div>
+                  <div className="space-y-2"><Label htmlFor="ethnicity">Ethnicity</Label><Input id="ethnicity" name="ethnicity" placeholder="Optional"/></div>
                 </div>
                 <div data-wizard-step={2} className={step===2?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                  
+                  <div className="sm:col-span-2 space-y-2"><Label>Residential location *</Label><p className="text-xs text-slate-500">Choose each administrative area from its dropdown. These details are required for your student record.</p><GeographyPicker county={geo.county} subCounty={geo.subCounty} ward={geo.ward} division={geo.division} location={geo.location} subLocation={geo.subLocation} requireAll onChange={values=>setGeo({...values,division:values.division||''})}/><input type="hidden" name="county" value={geo.county}/><input type="hidden" name="subCounty" value={geo.subCounty}/><input type="hidden" name="ward" value={geo.ward}/><input type="hidden" name="division" value={geo.division}/><input type="hidden" name="location" value={geo.location}/><input type="hidden" name="subLocation" value={geo.subLocation}/></div>
+                </div>
+                <div data-wizard-step={0} className={step===0?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label htmlFor="identity-type">Identity document *</Label><select id="identity-type" name="identityType" defaultValue={prefill.identityType||''} required className={fieldClass}><option value="">Select document</option><option value="national-id">National ID</option><option value="maisha-card">Maisha Card</option><option value="birth-certificate">Birth Certificate</option><option value="passport">Passport</option></select></div>
                   <div className="space-y-2"><Label htmlFor="identity-number">Document number *</Label><Input id="identity-number" name="identityNumber" defaultValue={prefill.identityNumber||''} autoComplete="off" required/></div>
-                  <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Your identity details are used only for admissions checks and are not displayed in public course listings.</p>
+                  <div className="space-y-2"><Label htmlFor="education-level">Highest education level *</Label><select id="education-level" name="educationLevel" defaultValue={prefill.educationLevel||''} required className={fieldClass}><option value="">Select level</option>{['Never Attended','Primary','Secondary','Certificate','Diploma','Degree','Postgraduate'].map(value=><option key={value}>{value}</option>)}</select></div>
+                  <div className="space-y-2"><Label htmlFor="education-year">Year completed</Label><Input id="education-year" name="educationYearCompleted" type="number" min="1950" max={new Date().getFullYear()} placeholder="e.g. 2024"/></div>
+                  <div className="space-y-2"><Label htmlFor="current-status">Current status</Label><select id="current-status" name="currentStatus" className={fieldClass}><option value="">Select status</option><option>Student</option><option>Employed</option><option>Self-employed</option><option>Unemployed</option><option>Other</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="identity-document-upload">Upload identity document</Label><Input id="identity-document-upload" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event=>void uploadApplicationDocument(event.target.files?.[0],'identity')}/><p className="text-xs text-slate-500">{identityDocumentKey?'Uploaded: '+(documentNames[identityDocumentKey]||'identity document'):'PDF, JPG, PNG or WebP · maximum 10 MB'}</p></div>
+                  <div className="space-y-2"><Label htmlFor="education-documents-upload">Education certificates / results slips</Label><Input id="education-documents-upload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event=>Array.from(event.target.files||[]).forEach(file=>void uploadApplicationDocument(file,'education'))}/><p className="text-xs text-slate-500">{educationDocumentKeys.length} education document(s) uploaded.</p></div>
+                  <input type="hidden" name="identityDocumentKey" value={identityDocumentKey}/>
+                  <input type="hidden" name="educationDocumentKeys" value={JSON.stringify(educationDocumentKeys)}/>
+                  <input type="hidden" name="country" value="Kenya"/>
+                  <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Your identity details and supporting documents are stored securely for admissions verification.</p>
                 </div>
                 <div data-wizard-step={3} className={step===3?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2"><Label>Selected course</Label><Input value={course.title} readOnly/></div>
                   <div className="space-y-2"><Label htmlFor="study-mode">Study mode *</Label><select id="study-mode" name="studyMode" defaultValue={prefill.studyMode||''} required className={fieldClass}><option value="">Select mode</option><option>On campus</option><option>Online</option><option>Hybrid</option></select></div>
-                  <div className="space-y-2"><Label htmlFor="education-level">Highest education level *</Label><select id="education-level" name="educationLevel" defaultValue={prefill.educationLevel||''} required className={fieldClass}><option value="">Select level</option><option>Primary</option><option>Secondary</option><option>Certificate</option><option>Diploma</option><option>Degree or higher</option></select></div>
-                  <div className="space-y-2"><Label htmlFor="preferred-intake">Preferred intake</Label><Input id="preferred-intake" name="preferredIntake" value={preferredIntake} onChange={event=>setPreferredIntake(event.target.value)} readOnly={Boolean(preferredIntake)} placeholder="Assigned automatically from the current intake calendar"/></div>
+                  <div className="space-y-2"><Label htmlFor="study-goal">Learning goal</Label><Input id="study-goal" name="learningGoal" placeholder="What do you hope to achieve?"/></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="experience">Relevant experience or learning goals</Label><textarea id="experience" name="experience" rows={4} className={textAreaClass} placeholder="Tell us about your experience and what you hope to learn."/></div>
                 </div>
-                <div data-wizard-step={4} className={step===4?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                  <div className="space-y-2"><Label htmlFor="parents-status">Parental status</Label><select id="parents-status" name="parentsStatus" className={fieldClass}><option value="">Select parental status</option><option>Both Parents Alive</option><option>Father Only Alive</option><option>Mother Only Alive</option><option>Both Parents Deceased</option><option>Parents Separated / Divorced</option><option>Raised by Guardian</option><option>Prefer Not to Say</option></select></div>
+                  <div className="space-y-2"><Label htmlFor="father-name">Father's full name</Label><Input id="father-name" name="fatherName" placeholder="Father's full name"/></div>
+                  <div className="space-y-2"><Label htmlFor="father-phone">Father's phone</Label><Input id="father-phone" name="fatherPhone" inputMode="tel" placeholder="07xx xxx xxx"/></div>
+                  <div className="space-y-2"><Label htmlFor="mother-name">Mother's full name</Label><Input id="mother-name" name="motherName" placeholder="Mother's full name"/></div>
+                  <div className="space-y-2"><Label htmlFor="mother-phone">Mother's phone</Label><Input id="mother-phone" name="motherPhone" inputMode="tel" placeholder="07xx xxx xxx"/></div>
+                  <div className="space-y-2"><Label htmlFor="guardian-name">Guardian's full name</Label><Input id="guardian-name" name="guardianName" placeholder="Guardian's full name"/></div>
+                  <div className="space-y-2"><Label htmlFor="guardian-phone">Guardian's phone</Label><Input id="guardian-phone" name="guardianPhone" inputMode="tel" placeholder="07xx xxx xxx"/></div>
+                  <div className="space-y-2"><Label htmlFor="kin-name">Next of kin full name *</Label><Input id="kin-name" name="nextOfKinName" required placeholder="Full name"/></div>
+                  <div className="space-y-2"><Label htmlFor="kin-relationship">Relationship *</Label><select id="kin-relationship" name="nextOfKinRelationship" required className={fieldClass}><option value="">Select relationship</option>{['Father','Mother','Sibling','Spouse','Uncle','Aunt','Cousin','Guardian','Other'].map(value=><option key={value}>{value}</option>)}</select></div>
+                  <div className="space-y-2"><Label htmlFor="kin-phone">Next of kin phone *</Label><Input id="kin-phone" name="nextOfKinPhone" required inputMode="tel" placeholder="07xx xxx xxx"/></div>
                   <div className="space-y-2"><Label htmlFor="emergency-name">Emergency contact full name *</Label><Input id="emergency-name" name="emergencyContactName" defaultValue={prefill.emergencyContactName||''} required/></div>
                   <div className="space-y-2"><Label htmlFor="emergency-phone">Emergency contact phone *</Label><Input id="emergency-phone" name="emergencyContactPhone" defaultValue={prefill.emergencyContactPhone||''} inputMode="tel" required/></div>
                   <div className="space-y-2"><Label htmlFor="relationship">Relationship to applicant</Label><Input id="relationship" name="emergencyContactRelationship" defaultValue={prefill.emergencyContactRelationship||''} placeholder="Parent, guardian, spouse, friend…"/></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="support-needs">Accessibility or learning support needs</Label><textarea id="support-needs" name="supportNeeds" defaultValue={prefill.supportNeeds||''} rows={4} className={textAreaClass} placeholder="Optional"/></div>
                 </div>
+                <div data-wizard-step={4} className={step===4?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                  <div className="space-y-2"><Label htmlFor="preferred-intake">Preferred intake *</Label><Input id="preferred-intake" name="preferredIntake" value={preferredIntake} onChange={event=>setPreferredIntake(event.target.value)} required placeholder="Current intake from Navstar's intake calendar"/></div>
+                  <div className="space-y-2"><Label htmlFor="campus-name">Preferred campus</Label><Input id="campus-name" name="campusName" value={campusName} onChange={event=>setCampusName(event.target.value)} placeholder="Enter your preferred campus"/></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="campus-location">Campus location</Label><Input id="campus-location" name="campusLocation" value={campusLocation} onChange={event=>setCampusLocation(event.target.value)} placeholder="Campus town / location"/></div>
+                </div>
                 <div data-wizard-step={5} className={step===5?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="rounded-xl border bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><p className="font-bold text-slate-950">Application review</p><p>Course: {course.title}</p><p>Published course fee: KSh {Number(course.price).toLocaleString('en-KE')}</p><p>The first payment must be at least KSh 100 and must cover the Admission fee configured by Navstar Administration. The Admission fee is included in the published course fee total. You may clear the remaining balance in later instalments through your Student Portal.</p><p className="mt-2">After you submit this section, a one-time code will be sent to both your email and mobile phone. You must verify both contact channels before the application is saved and the M-Pesa payment prompt is requested.</p></div>
+                  <div className="space-y-2"><Label htmlFor="referral-source">How did you hear about Navstar? *</Label><select id="referral-source" name="referralSource" value={referralSource} onChange={event=>setReferralSource(event.target.value)} required className={fieldClass}><option value="">Select an option</option>{['Social Media','Friend / Family','Student Referral','Google Search','WhatsApp / Telegram Group','School / Teacher','Poster / Banner','Community Event','Former Student / Alumni','Walked Past the Campus','Other'].map(value=><option key={value}>{value}</option>)}</select></div>
+                  {referralSource==='Social Media'&&<div className="space-y-2"><Label htmlFor="referral-detail">Which platform? *</Label><select id="referral-detail" name="referralDetail" value={referralDetail} onChange={event=>setReferralDetail(event.target.value)} required className={fieldClass}><option value="">Select platform</option>{['Facebook','Instagram','TikTok','X (Twitter)','YouTube','LinkedIn','WhatsApp','Telegram'].map(value=><option key={value}>{value}</option>)}</select></div>}
+                  {referralSource==='Other'&&<div className="space-y-2"><Label htmlFor="referral-other">Please specify *</Label><Input id="referral-other" name="referralDetail" value={referralDetail} onChange={event=>setReferralDetail(event.target.value)} required/></div>}
+                  {referralSource==='Student Referral'&&<div className="space-y-2 sm:col-span-2"><Label htmlFor="referral-code">Student referral code</Label><Input id="referral-code" name="referrerCode" placeholder="Enter your friend's Navstar referral code"/></div>}
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-950 sm:col-span-2">Your referral details help Navstar understand how applicants discover our courses. A student referral code may be verified by Admissions.</div>
+                </div>
+                <div data-wizard-step={6} className={step===6?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950 sm:col-span-2"><p className="font-bold">Official course fee</p><p className="mt-1 text-2xl font-black">KSh {Number(course.price).toLocaleString('en-KE')}</p><p className="mt-2">Navstar calculates the required initial admission payment from the approved fee structure. After you verify your email and phone on the final step, the system sends a secure M-Pesa STK prompt to your registered phone.</p><p className="mt-2">Your application is not marked paid until Safaricom confirms the transaction. Never share your M-Pesa PIN or one-time verification codes.</p></div>
+                  <div className="space-y-2"><Label htmlFor="payment-phone">M-Pesa phone number</Label><Input id="payment-phone" name="paymentPhone" defaultValue={prefill.phone||''} inputMode="tel" placeholder="07xx xxx xxx"/></div>
+                  <div className="space-y-2"><Label>Payment method</Label><Input value="M-Pesa STK Push" readOnly/></div>
+                  <div className="sm:col-span-2"><Label htmlFor="passport-photo-upload">Passport-size photo (optional)</Label><Input id="passport-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>void uploadApplicationDocument(event.target.files?.[0],'passport-photo')}/><p className="text-xs text-slate-500">{passportPhotoKey?'Uploaded: '+(documentNames[passportPhotoKey]||'passport photo'):'JPG, PNG or WebP · maximum 10 MB'}</p><input type="hidden" name="passportPhotoKey" value={passportPhotoKey}/></div>
+                </div>
+                <div data-wizard-step={7} className={step===7?'grid gap-4 sm:grid-cols-2':'hidden'}>
+                  <div className="rounded-xl border bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><p className="font-bold text-slate-950">Application review</p><p>Course: {course.title} · {course.duration}</p><p>Applicant: {prefill.fullName || 'As entered in your personal profile'}</p><p>Location: {geo.county} / {geo.subCounty} / {geo.ward}</p><p>Preferred intake: {preferredIntake || 'Current intake'}</p><p>Campus: {campusName || 'To be confirmed'} {campusLocation ? '· '+campusLocation : ''}</p><p>Referral: {referralSource || 'Not selected'} {referralDetail ? '· '+referralDetail : ''}</p><p>Supporting documents uploaded: {(identityDocumentKey?1:0)+educationDocumentKeys.length+(passportPhotoKey?1:0)}</p><p>Course: {course.title}</p><p>Published course fee: KSh {Number(course.price).toLocaleString('en-KE')}</p><p>The first payment must be at least KSh 100 and must cover the Admission fee configured by Navstar Administration. The Admission fee is included in the published course fee total. You may clear the remaining balance in later instalments through your Student Portal.</p><p className="mt-2">After you submit this section, a one-time code will be sent to both your email and mobile phone. You must verify both contact channels before the application is saved and the M-Pesa payment prompt is requested.</p></div>
                   <label className="flex items-start gap-3 rounded-xl border bg-white p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 h-4 w-4 accent-blue-800"/><span>I confirm that the information supplied is accurate and consent to Navstar Digital Hub using it for admissions, student administration and official communication. *</span></label>
                 </div>
               </CardContent>
             </Card>
+            <input type="hidden" name="identityDocumentKey" value={identityDocumentKey}/>
+            <input type="hidden" name="passportPhotoKey" value={passportPhotoKey}/>
+            <input type="hidden" name="educationDocumentKeys" value={JSON.stringify(educationDocumentKeys)}/>
+            <input type="hidden" name="campusName" value={campusName}/>
+            <input type="hidden" name="campusLocation" value={campusLocation}/>
+            <input type="hidden" name="referralSource" value={referralSource}/>
+            <input type="hidden" name="referralDetail" value={referralDetail}/>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button type="button" variant="outline" disabled={step===0||loading} onClick={()=>{setStep(value=>Math.max(0,value-1));setStatus('');}}><ChevronLeft className="mr-1 h-4 w-4"/>Back</Button>
-              {step<5?<Button type="button" disabled={loading} onClick={()=>{if(validateStep())setStep(value=>Math.min(5,value+1));}} className="bg-blue-800 hover:bg-blue-900">Continue <ChevronRight className="ml-1 h-4 w-4"/></Button>:<Button type="submit" disabled={loading} className="bg-blue-800 hover:bg-blue-900">{loading?'Processing…':'Verify contacts and continue'}</Button>}
+              {step<7?<Button type="button" disabled={loading||uploadingDocuments} onClick={()=>{if(validateStep())setStep(value=>Math.min(7,value+1));}} className="bg-blue-800 hover:bg-blue-900">Continue <ChevronRight className="ml-1 h-4 w-4"/></Button>:<Button type="submit" disabled={loading} className="bg-blue-800 hover:bg-blue-900">{loading?'Processing…':'Verify contacts and continue'}</Button>}
             </div>
             {status&&<p role="status" className="rounded-xl border bg-white p-4 text-sm text-slate-700">{status}</p>}
             {paymentMessage&&<p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900">{paymentMessage}</p>}
@@ -323,7 +400,7 @@ export function EnrollmentPage() {
             <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-slate-900/80 p-4 text-xs leading-5 text-slate-400"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
-        {loading && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title={registrationId ? 'Submitting your application' : 'Verifying your details'} description={registrationId ? 'Your verified application is being saved and the initial M-Pesa prompt is being sent. Please wait.' : 'Please wait while Navstar verifies your contact details securely.'}/>}
+        {(loading || uploadingDocuments) && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title={registrationId ? 'Submitting your application' : uploadingDocuments ? 'Uploading your documents' : 'Verifying your details'} description={registrationId ? 'Your verified application is being saved and the initial M-Pesa prompt is being sent. Please wait.' : uploadingDocuments ? 'Your supporting documents are being securely uploaded.' : 'Please wait while Navstar verifies your contact details securely.'}/>}
         {registrationId && <Card className={paymentConfirmed ? 'mt-6 border-emerald-300 shadow-lg' : paymentError ? 'mt-6 border-rose-300 shadow-lg' : 'mt-6 border-amber-300 shadow-lg'}>
           <CardHeader className={paymentConfirmed ? 'bg-emerald-50' : paymentError ? 'bg-rose-50' : 'bg-amber-50'}>
             <CardTitle className="flex items-center gap-2">
