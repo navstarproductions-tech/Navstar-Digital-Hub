@@ -20,8 +20,11 @@ const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(po
 
 async function shapePoll(db,poll,user,guest,deviceHash=null){
  const options=parse(poll.options_json);
- const verified = user?.email ? await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND user_id=? AND email_hash=?').bind(poll.id,user.id,await hash(user.email.toLowerCase())).first() : deviceHash ? await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND device_hash=?').bind(poll.id,deviceHash).first() : null;
- const rows=await db.prepare('SELECT voter_key,user_id,option_indexes,device_hash FROM institution_poll_ballots WHERE poll_id=?').bind(poll.id).all();
+ let verified=null;
+ try{verified=user?.email?await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND user_id=? AND email_hash=?').bind(poll.id,user.id,await hash(user.email.toLowerCase())).first():deviceHash?await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND device_hash=?').bind(poll.id,deviceHash).first():null;}catch{verified=null;}
+ let rows;
+ try{rows=await db.prepare('SELECT voter_key,user_id,option_indexes,device_hash FROM institution_poll_ballots WHERE poll_id=?').bind(poll.id).all();}
+ catch{rows=await db.prepare('SELECT voter_key,user_id,option_indexes FROM institution_poll_ballots WHERE poll_id=?').bind(poll.id).all();}
  const counts=options.map(()=>0); let voted=false;
  for(const row of rows.results||[]){
   if((user?.id&&row.user_id===user.id)||(guest?.key&&row.voter_key===guest.key)||(deviceHash&&row.device_hash===deviceHash))voted=true;
