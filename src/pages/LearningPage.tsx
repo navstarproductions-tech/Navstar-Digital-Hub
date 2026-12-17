@@ -206,7 +206,7 @@ export function LearningPage({section}:{section?:string}) {
   if (loading) return <main className="min-h-[60vh] bg-slate-50 px-4 py-16 text-center text-slate-600">Loading your learning workspace…</main>;
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
+    <main className="navstar-portal min-h-screen bg-slate-50 pb-16">
       <section className="bg-gradient-to-r from-blue-950 via-blue-900 to-emerald-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <Link to="/portals" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white"><ArrowLeft className="h-4 w-4" /> Portals</Link>
