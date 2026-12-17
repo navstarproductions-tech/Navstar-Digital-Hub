@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS institution_poll_result_audit (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_poll_result_audit_poll ON institution_poll_result_audit(poll_id,created_at);
+
+ALTER TABLE institution_poll_ballots ADD COLUMN geography_json TEXT NOT NULL DEFAULT '{}';
