@@ -25,7 +25,6 @@ const exploreLinks = [
 const portalLinks = [
   ['Student Gateway', '/login?role=student'],
   ['Tutor portal', '/login?role=tutor'],
-  ['Principal portal', '/login?role=principal'],
   ['Finance portal', '/login?role=finance'],
   ['Admin portal', '/login?role=admin'],
 ];
