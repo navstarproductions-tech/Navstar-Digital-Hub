@@ -22,15 +22,14 @@ const portalEntryUrls: Record<string, string> = {
 };
 
 const portalStyles: Record<string, { page: string; hero: string; eyebrow: string }> = {
-  student: { page: 'bg-[#f3f7fc]', hero: 'bg-gradient-to-r from-[#061631] via-[#0b3470] to-[#087eaa]', eyebrow: 'text-amber-300' },
-  tutor: { page: 'bg-violet-50', hero: 'bg-gradient-to-r from-violet-950 via-indigo-900 to-slate-900', eyebrow: 'text-violet-200' },
-  admissions: { page: 'bg-teal-50', hero: 'bg-gradient-to-r from-teal-950 via-cyan-900 to-slate-900', eyebrow: 'text-teal-200' },
-  principal: { page: 'bg-amber-50', hero: 'bg-gradient-to-r from-amber-950 via-orange-900 to-slate-950', eyebrow: 'text-amber-200' },
-  finance: { page: 'bg-emerald-50', hero: 'bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-950', eyebrow: 'text-emerald-200' },
-  admin: { page: 'bg-slate-100', hero: 'bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900', eyebrow: 'text-blue-200' },
-  customer: { page: 'bg-emerald-50', hero: 'bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900', eyebrow: 'text-emerald-200' },
+  student: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  tutor: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  admissions: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  principal: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  finance: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  admin: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
+  customer: { page: 'bg-[#050b1b]', hero: 'bg-gradient-to-r from-[#050b1b] via-[#08285b] to-[#064b68]', eyebrow: 'text-amber-300' },
 };
-
 type SessionUser = { id: string; name: string; email: string; role: string; profilePhotoUrl?: string | null; mustChangePassword?: boolean };
 type Enrollment = { id: string; full_name: string; course_id: string; course_title?:string; phone?: string; status: string; payment_status: string; created_at: string; admission_fee?:number; amount_paid?:number; course_fee?:number };
 type Overview = { students: number; applications: number; verifiedPayments: number; verifiedDonations: number; courses: number; services: number };
