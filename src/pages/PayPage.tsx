@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Smartphone, Wallet } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, LoaderCircle, Smartphone, Wallet } from 'lucide-react';
 import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 
 type Service = { id:string; name:string; category:string; price:string; priceAmount?:number|null; status:string };
