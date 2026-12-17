@@ -40,6 +40,7 @@ import { MusicPage } from '@/pages/MusicPage';
 import { PortalNotificationsPage } from '@/pages/PortalNotificationsPage';
 import { MyAccountPage } from '@/pages/MyAccountPage';
 import { AIPage } from '@/pages/AIPage';
+import { CVBuilderWorkspace } from '@/components/CVBuilderWorkspace';
 import { PublicFeeStructurePage } from '@/pages/PublicFeeStructurePage';
 import { CourseBookletPage } from '@/pages/CourseBookletPage';
 import { AcademicCalendarPage } from '@/pages/AcademicCalendarPage';
@@ -170,6 +171,7 @@ function AppShell() {
             <Route path="/learning" element={<LearningPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/ai" element={<AIPage />} />
+            <Route path="/cv-builder" element={<CVBuilderWorkspace />} />
             <Route path="/pay" element={<PayPage />} />
             <Route path="/donations" element={<DonationsPage />} />
             <Route path="/portals" element={<PortalsPage />} />
