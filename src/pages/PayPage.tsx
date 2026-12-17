@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, LoaderCircle, Smartphone, Wallet } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Smartphone, Wallet } from 'lucide-react';
+import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 
 type Service = { id:string; name:string; category:string; price:string; priceAmount?:number|null; status:string };
 type PaymentState = { id:string; reference:string; status:string; receiptNumber?:string; resultDescription?:string };
@@ -16,6 +17,7 @@ export function PayPage() {
   const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState('');
   const [payment,setPayment]=useState<PaymentState|null>(null);
+  const [paymentAuthenticated,setPaymentAuthenticated]=useState(false);
   const [servicesLoading,setServicesLoading]=useState(true);
   const selected=useMemo(()=>services.find(item=>item.id===serviceId),[services,serviceId]);
 
@@ -44,8 +46,9 @@ export function PayPage() {
       if(!requestResponse.ok||!requestData.id)throw new Error(requestData.error||'Could not register your payment.');
       setMessage('Sending secure M-Pesa prompt to your phone…');
       const promptResponse=await fetch('/api/payments/stk-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'service',reference:requestData.id,phone})});
-      const prompt=await promptResponse.json() as {id?:string;error?:string;message?:string};
+      const prompt=await promptResponse.json() as {id?:string;error?:string;message?:string;authenticated?:boolean};
       if(!promptResponse.ok||!prompt.id)throw new Error(prompt.error||'Could not send the M-Pesa prompt.');
+      setPaymentAuthenticated(Boolean(prompt.authenticated));
       setPayment({id:prompt.id,reference:requestData.reference||'',status:'pending'});
       setMessage(prompt.message||'Prompt sent. Enter your M-Pesa PIN on your phone to complete payment.');
       const check=async(attempt:number):Promise<void>=>{
@@ -87,6 +90,7 @@ export function PayPage() {
             <div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-amount">Amount (KSh)</label><input id="pay-amount" type="number" min="1" max="150000" step="1" value={amount} onChange={event=>setAmount(event.target.value)} required className="h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg font-extrabold text-slate-900 outline-none focus:border-blue-600" placeholder="Enter amount"/></div>
             <button disabled={loading} type="submit" className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-blue-900/20 transition hover:brightness-110 disabled:opacity-60">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Processing payment…</>:<><Smartphone className="mr-2 h-4 w-4"/>Send M-Pesa prompt</>}</button>
           </form>
+          {(loading||payment)&&<PaymentProcessingIndicator state={payment?.status==='paid'?'success':payment?.status==='failed'?'error':loading?'processing':'waiting'} authenticated={paymentAuthenticated} title={payment?.status==='paid'?'Payment confirmed':payment?.status==='failed'?'Payment not completed':loading?'Processing your payment':'M-Pesa prompt sent'} description={payment?.status==='paid'?'Safaricom has confirmed this payment.':payment?.status==='failed'?(payment.resultDescription||'The payment was not completed.'):loading?'Please wait while Navstar contacts Safaricom and checks the transaction.':'Approve the prompt on your phone. Keep this page open while confirmation is checked.'} />}
           {message&&<div role="status" className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">{message}</div>}
           {payment?.status==='paid'&&<div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><div className="flex items-center gap-2 font-bold text-emerald-800"><CheckCircle2 className="h-5 w-5"/>Payment verified</div><p className="mt-1 text-xs text-emerald-700">Reference: {payment.reference}</p>{payment.receiptNumber&&<p className="mt-1 text-sm font-extrabold text-emerald-900">M-Pesa receipt: {payment.receiptNumber}</p>}<Link to={`/payment-receipt/${payment.id}`} className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 text-sm font-bold text-white">View / download receipt</Link></div>}
         </section>
