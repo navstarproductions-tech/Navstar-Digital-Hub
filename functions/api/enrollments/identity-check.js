@@ -117,7 +117,7 @@ export async function onRequestPost({request,env}) {
     .bind(new Date().toISOString(),await digest(token),otp.id).run();
   let saved={};try{saved=JSON.parse(match.application_details_json||'{}');}catch{}
   const prefill={
-    fullName:match.full_name||saved.fullName||'',idNameAsPerDocument:saved.idNameAsPerDocument||match.full_name||saved.fullName||'',email,phone:registeredPhone,dateOfBirth:match.date_of_birth||saved.dateOfBirth||'',
+    fullName:match.full_name||saved.fullName||'',personalFullName:saved.personalFullName||saved.fullName||match.full_name||'',idNameAsPerDocument:saved.idNameAsPerDocument||match.full_name||saved.fullName||'',email,phone:registeredPhone,dateOfBirth:match.date_of_birth||saved.dateOfBirth||'',
     identityType,identityNumber,gender:match.gender||saved.gender||'',nationality:match.nationality||saved.nationality||'Kenyan',studyMode:match.study_mode||saved.studyMode||'',educationLevel:match.education_level||saved.educationLevel||'',
     province:saved.province||'',street:saved.street||'',postalCode:saved.postalCode||'',
     county:match.county||saved.county||'',subCounty:match.sub_county||saved.subCounty||'',ward:match.ward||saved.ward||'',
