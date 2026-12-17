@@ -53,6 +53,7 @@ export function AdminReceiptPreview({id,onClose}:{id:string;onClose:()=>void}){
 
 export function PaymentReceiptsPage(){
  const {id}=useParams();
+ const autoDownloadTriggered=useRef(false);
  const [payments,setPayments]=useState<PaymentRow[]>([]);
  const [receipt,setReceipt]=useState<Receipt|null>(null);
  const receiptElement=useRef<HTMLDivElement>(null);
@@ -65,6 +66,13 @@ export function PaymentReceiptsPage(){
   return ()=>{active=false};
  },[id]);
  const download=()=>{if(!receipt||!receiptElement.current)return;void downloadReceiptElementPdf(receiptElement.current,`Navstar-Payment-Receipt-${receipt.receiptNumber}.pdf`).catch(error => window.alert(error instanceof Error ? error.message : 'The PDF could not be downloaded.'));};
+ useEffect(()=>{autoDownloadTriggered.current=false;},[id]);
+ useEffect(()=>{
+  if(!id||!receipt||!window.location.search.includes('download=1')||autoDownloadTriggered.current)return;
+  autoDownloadTriggered.current=true;
+  const timer=window.setTimeout(()=>{if(receiptElement.current)void downloadReceiptElementPdf(receiptElement.current,`Navstar-Payment-Receipt-${receipt.receiptNumber}.pdf`).catch(error=>window.alert(error instanceof Error?error.message:'The PDF could not be downloaded.'));},350);
+  return()=>window.clearTimeout(timer);
+ },[id,receipt]);
  if(loading)return <main className="min-h-[60vh] bg-slate-50 p-8 text-center text-sm text-slate-600">Loading payment records…</main>;
  if(error)return <main className="min-h-[60vh] bg-slate-50 px-4 py-12"><div className="mx-auto max-w-xl rounded-2xl border bg-white p-7"><h1 className="text-xl font-black text-slate-950">Payment records</h1><p role="alert" className="mt-3 text-sm text-rose-700">{error}</p><Link to="/admin" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-700"><ArrowLeft className="h-4 w-4"/>Return to admin</Link></div></main>;
  if(id&&receipt)return <main className="min-h-[70vh] bg-slate-100 px-3 py-8 sm:px-6 print:bg-white print:p-0"><div className="mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 print:hidden"><Link to={backPath} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700"><ArrowLeft className="h-4 w-4"/>{backPath === '/student-portal' ? 'Back to Student Portal' : 'All payment receipts'}</Link><button onClick={download} className="inline-flex items-center gap-2 rounded-xl bg-blue-800 px-4 py-2.5 text-sm font-bold text-white"><Download className="h-4 w-4"/>Download PDF receipt</button></div><ReceiptDocument receipt={receipt} elementRef={receiptElement}/><style>{'@media print { body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } @page { size: A4 portrait; margin: 10mm; } }'}</style></main>;
