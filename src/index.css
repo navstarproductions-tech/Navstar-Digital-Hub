@@ -630,3 +630,26 @@ body { overflow-x: clip; }
   .navstar-student main,
   .navstar-portal main { min-width: 0; }
 }
+
+
+/* Consistent Home-inspired surfaces for connected role workspaces. */
+.navstar-workspace-nav {
+  border-color: rgba(125, 211, 252, .22) !important;
+  background: rgba(7, 26, 56, .94) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.24) !important;
+}
+.navstar-workspace-nav nav + nav { border-color: rgba(148,163,184,.18) !important; }
+.navstar-workspace-nav button { color: #cbd8eb; }
+.navstar-workspace-nav button:hover { background: rgba(255,255,255,.08) !important; color: #fff !important; }
+.navstar-workspace-card {
+  border-color: rgba(148,163,184,.20) !important;
+  background: linear-gradient(145deg, rgba(17,28,48,.98), rgba(10,23,43,.98)) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.20) !important;
+}
+.navstar-portal .bg-white\/95 { background-color: rgba(7,26,56,.94) !important; }
+.navstar-portal .bg-blue-50\/60,
+.navstar-portal .bg-blue-50\/70 { background-color: rgba(7,85,184,.14) !important; }
+.navstar-portal table thead { background-color: rgba(148,163,184,.08) !important; }
+.navstar-portal table th,
+.navstar-portal table td { border-color: rgba(148,163,184,.16) !important; }
+.navstar-portal :where(a,button):focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
