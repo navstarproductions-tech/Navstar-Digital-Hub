@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { BottomNavigation } from '@/components/layout/BottomNavigation';
 import { HomePage } from '@/pages/HomePage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { AboutPage } from '@/pages/AboutPage';
@@ -221,6 +222,7 @@ function AppShell() {
           </Routes>
         </div>
         {!standalone && pathname !== '/ai' && <Footer />}
+        {!standalone && <BottomNavigation />}
       </div>
       <Toaster position="top-center" />
     </>
