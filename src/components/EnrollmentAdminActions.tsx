@@ -80,7 +80,7 @@ export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: 
       {applicantDocuments.map(document=><button key={document.key} type="button" disabled={busy} onClick={()=>void openDocument(document.key)} className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-900 disabled:opacity-50">Open {document.label}</button>)}
     </div>}
     <div className="flex flex-wrap gap-1.5">
-      <button type="button" disabled={busy} onClick={()=>void decide('accept') className="rounded bg-emerald-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Accept</button>
+      <button type="button" disabled={busy} onClick={()=>void decide('accept')} className="rounded bg-emerald-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Accept</button>
       <button type="button" disabled={busy} onClick={()=>void decide('reject')} className="rounded bg-rose-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Reject</button>
       <button type="button" disabled={busy} onClick={()=>void decide('defer-payment')} className="rounded bg-amber-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Defer fee</button>
       <button type="button" disabled={busy} onClick={()=>void decide('reduced-deposit')} className="rounded bg-blue-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Reduced deposit</button>
