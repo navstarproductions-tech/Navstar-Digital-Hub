@@ -19,14 +19,6 @@ const primaryNavigation: NavigationItem[] = [
 ];
 
 const moreNavigation: NavigationItem[] = [
-  { label: 'Events', to: '/events' },
-  { label: 'News', to: '/news' },
-  { label: 'Gallery', to: '/gallery' },
-  { label: 'Forum', to: '/forum' },
-  { label: 'Navstar AI', to: '/ai' },
-  { label: 'Learning', to: '/learning' },
-  { label: 'Fee Structure', to: '/fee-structure' },
-  { label: 'Course Booklet', to: '/resources/course-booklet' },
   { label: 'Student Gateway', to: '/login?role=student' },
   { label: 'Donate', to: '#donate' },
 ];
