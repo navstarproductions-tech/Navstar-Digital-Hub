@@ -7,7 +7,7 @@ const parse = value => { try { const v=JSON.parse(value||'[]'); return Array.isA
 const cookieValue = (request,name) => (request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||'';
 const guestCookieName = '__Host-navstar_poll_voter';
 const deviceCookieName = '__Host-navstar_poll_device';
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\\.[^\s@]+$/;
 const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const originFor = request => new URL(request.url).origin;
 
@@ -72,7 +72,7 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare('INSERT INTO institution_poll_email_tokens(id,poll_id,user_id,email_hash,token_hash,device_hash,expires_at) VALUES(?,?,?,?,?,?,?)')
    .bind(uuid(),poll.id,user?.id||null,emailHash,tokenHash,deviceHash,new Date(Date.now()+15*60*1000).toISOString()).run();
   const link=originFor(request)+'/polls?verify='+encodeURIComponent(token)+'&poll='+encodeURIComponent(poll.id);
-  const sent=await sendBrandedEmail(env,{email,subject:'Verify your Navstar Polls vote',heading:'Confirm your voting email',message:'Use the secure link below to verify that you control this email address and continue to the Navstar Polls voting page. This link expires in 15 minutes and can only be used once. If you did not request this, ignore this email.\\n\\n'+link,preheader:'Secure one-time voting email verification',details:[{label:'Poll',value:poll.question},{label:'Link expiry',value:'15 minutes'}]});
+  const sent=await sendBrandedEmail(env,{email,subject:'Verify your Navstar Polls vote',heading:'Confirm your voting email',message:'Use the secure link below to verify that you control this email address and continue to the Navstar Polls voting page. This link expires in 15 minutes and can only be used once. If you did not request this, ignore this email.\n\n'+link,preheader:'Secure one-time voting email verification',details:[{label:'Poll',value:poll.question},{label:'Link expiry',value:'15 minutes'}]});
   if(!sent.ok)return error('We could not send the verification email. Please try again later.',503);
   const headers=deviceToken===cookieValue(request,deviceCookieName)?{}:{'Set-Cookie':deviceCookieName+'='+deviceToken+'; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax'};
   return json({sent:true,message:'A secure voting link has been sent to your email. Open it to verify and continue voting.'},200,headers);
