@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Newspaper, Images, MessageCircle } from 'lucide-react';
 import { GalleryPage } from '@/pages/GalleryPage';
+import { PublicContentPage } from '@/pages/PublicContentPage';
 import { ForumPage } from '@/pages/ForumPage';
 
 type CampusTab = 'news' | 'gallery' | 'forum';
