@@ -35,8 +35,8 @@ export function Hero() {
           <div className="mb-5 flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md sm:p-4">
             <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="h-14 w-24 shrink-0 object-contain sm:h-16 sm:w-28" fetchPriority="high" />
             <div className="min-w-0">
-              <p className="text-sm font-black uppercase tracking-[.12em] text-white sm:text-base">NAVSTAR DIGITAL HUB</p>
-              <span className="mt-2 inline-flex items-center rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-300 to-yellow-200 px-3 py-1 text-[9px] font-black tracking-[.2em] text-blue-950 shadow-md shadow-amber-950/20 sm:text-[10px]">HOME OF TECHNOCRATS</span>
+              <p className="font-[Abril_Fatface] text-xl font-bold uppercase tracking-[.12em] text-white sm:text-2xl">NAVSTAR DIGITAL HUB</p>
+              <span className="mt-2 inline-flex items-center rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-300 to-yellow-200 px-3 py-1 font-[Satisfy] text-xs font-bold tracking-[.12em] text-blue-950 shadow-md shadow-amber-950/20 sm:text-sm">HOME OF TECHNOCRATS</span>
             </div>
           </div>
           <h1 className="mt-5 max-w-3xl font-sans text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
