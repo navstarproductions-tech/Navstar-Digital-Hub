@@ -58,7 +58,7 @@ export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  if(!env.DB)return error('Polls are not configured.',503);
  const user=await getSession(request,env);
- let body;try{body=await readJson(request,16000)}catch{return error('Invalid poll request.');}
+ let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll request.');}
  if(body.action==='request-email-verification'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
   if(!poll||!pollIsOpen(poll))return error('This poll is not currently accepting votes.');
@@ -182,7 +182,7 @@ export async function onRequestPost({request,env}){
 export async function onRequestPatch({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  const actor=await getSession(request,env);
- let body;try{body=await readJson(request,12000)}catch{return error('Invalid poll update.');}
+ let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll update.');}
  const id=safeString(body.id,80);
  if(body.action==='edit-poll'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();
