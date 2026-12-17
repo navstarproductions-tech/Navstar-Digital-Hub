@@ -715,3 +715,6 @@ body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .navstar-workspace-nav *, .navstar-workspace-card * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.navstar-workspace-nav button[aria-current="page"] { color: #fff !important; }
+.navstar-workspace-nav nav[aria-label$="sections"] button[aria-current="page"] { color: #cffafe !important; background: rgba(34,211,238,.12) !important; }
