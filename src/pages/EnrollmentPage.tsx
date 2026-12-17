@@ -100,8 +100,11 @@ export function EnrollmentPage() {
         }
       } catch { /* The server remains the authority when the applicant submits. */ }
       const bundled = INITIAL_COURSES.find(item => item.id === id);
-      if (bundled && active) setCourse({ ...bundled, image: courseImageForTitle(bundled.title) || bundled.image });
-      else if (active) navigate('/courses', { replace: true });
+      if (bundled && active) {
+        const fallback={ ...bundled, image: courseImageForTitle(bundled.title) || bundled.image };
+        setCourse(fallback);
+        setAvailableCourses(current=>current.some(item=>item.id===fallback.id)?current:[...current,fallback]);
+      } else if (active) navigate('/courses', { replace: true });
     };
     void loadCourse();
     return () => { active = false; };
