@@ -194,7 +194,7 @@ export async function onRequestPatch({request,env}){
   else{const declaration=safeString(body.declarationNumber,80)||('NAV-POLL-'+new Date().getFullYear()+'-'+id.slice(0,8).toUpperCase());snapshot.classification='FINAL';snapshot.declarationNumber=declaration;snapshot.declarationNote=note;snapshot.finalisedBy=actor.name||actor.email||actor.id;const finalJson=JSON.stringify(snapshot);await env.DB.prepare('UPDATE institution_polls SET final_results_json=?,finalised_by=?,finalised_at=CURRENT_TIMESTAMP,final_declaration_note=?,final_declaration_number=? WHERE id=?').bind(finalJson,actor.id,note,declaration,id).run();await env.DB.prepare(`INSERT INTO institution_poll_result_audit(id,poll_id,action,actor_id,snapshot_json,note) VALUES(?,?,'finalised',?,?,?)`).bind(uuid(),id,actor.id,finalJson,note).run();}
   return json({saved:true,results:snapshot});
  }
- if(['approve-suggestion','moderate-comment','moderate-suggestion'].includes(body.action)&&!['admin','principal'].includes(actor.role))return error('Only administrators can moderate poll content.',403);
+ if(['approve-suggestion','moderate-comment','moderate-suggestion'].includes(body.action)&&(!actor||!['admin','principal'].includes(actor.role)))return error('Only administrators can moderate poll content.',403);
  if(body.action==='approve-suggestion'){
   const suggestion=await env.DB.prepare("SELECT * FROM institution_poll_suggestions WHERE id=? AND status='pending'").bind(safeString(body.suggestionId,80)).first();
   if(!suggestion)return error('Suggestion not found.',404);
