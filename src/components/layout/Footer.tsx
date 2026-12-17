@@ -81,7 +81,7 @@ export function Footer() {
 
           <nav aria-label="Explore" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Explore</h3>
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-1">
               {exploreLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
