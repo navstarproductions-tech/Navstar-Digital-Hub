@@ -82,7 +82,7 @@ export function DonationsPage() {
       for (let attempt = 0; attempt < 24; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 5000));
         const statusResponse = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { headers: { Accept: 'application/json' } });
-        if (!statusResponse.ok) continue;
+        if (!statusResponse.ok) { if (attempt < 59) await new Promise((resolve) => window.setTimeout(resolve, 1500)); continue; }
         const data = await statusResponse.json() as PaymentStatus;
         const current = data.payment;
         if (current?.status === 'paid' && current.receipt_number) {
