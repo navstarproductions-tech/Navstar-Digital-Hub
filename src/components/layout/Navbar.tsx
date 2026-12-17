@@ -17,11 +17,11 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Music', to: '/music' },
+  { label: 'Donate', to: '#donate' },
 ];
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [othersOpen, setOthersOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
@@ -29,6 +29,8 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isOpen]);
   const [donationOpen, setDonationOpen] = useState(false);
+  const [ticker, setTicker] = useState({ enabled: true, messages: ['WELCOME TO NAVSTAR DIGITAL HUB — HOME OF TECHNOCRATS', 'PROFESSIONAL COMPUTER TRAINING • CYBER SERVICES • PRINTING & BRANDING • DIGITAL SOLUTIONS', 'CALL US: 0797 688576 / 0706 637485', 'EMAIL: NAVSTARDIGITALHUB@GMAIL.COM'] });
+  useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message).toLocaleUpperCase()) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
   const brandName = 'NAVSTAR DIGITAL HUB';
   const [signedInUser, setSignedInUser] = useState<{ name: string; role?: string } | null>(null);
@@ -69,7 +71,7 @@ export function Navbar() {
     return () => { active = false; window.removeEventListener('navstar:customer-auth-changed', loadHeaderData); };
   }, []);
 
-  const closeMenu = () => { setIsOpen(false); setOthersOpen(false); };
+  const closeMenu = () => { setIsOpen(false); };
 
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b-2 border-green-500 bg-blue-950 text-white shadow-sm">
@@ -83,6 +85,8 @@ export function Navbar() {
           <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
             {primaryNavigation.map((item) => item.to === '#admissions'
               ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 hover:bg-white/10 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
+              : item.to === '#donate'
+                ? <button key={item.to} type="button" onClick={() => setDonationOpen(true)} className="whitespace-nowrap rounded-lg border border-amber-300/70 bg-amber-300 px-2.5 py-2 text-xs font-black uppercase text-blue-950 shadow-md shadow-amber-400/20 transition hover:bg-amber-200 2xl:px-3">Donate</button>
               : item.external
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
@@ -128,17 +132,7 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="border-b border-amber-400/25 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white">
-        <div className="navstar-news-marquee flex w-max items-center py-2.5">
-          {[0,1].map((copy) => <div key={copy} className="flex shrink-0 items-center gap-8 px-4">
-            <span className="flex items-center gap-2 whitespace-nowrap"><span className="font-serif text-sm font-bold tracking-wide text-amber-300">NAVSTAR DIGITAL HUB</span><span className="font-serif text-sm italic text-emerald-300">— Home of Technocrats</span></span>
-            <span className="whitespace-nowrap text-sm text-slate-200">Call Us: <strong className="text-white">0797 688576 / 0706 637485</strong></span>
-            <span className="whitespace-nowrap text-sm text-slate-200">Email: <strong className="text-white">navstardigitalhub@gmail.com</strong></span>
-            <span className="whitespace-nowrap text-sm text-slate-200">Professional Computer Training • Cyber Services • Printing &amp; Branding • Digital Solutions</span>
-            <span className="whitespace-nowrap text-sm text-slate-200">Enroll Today — Home of Technocrats</span><span className="text-amber-400">✦</span>
-          </div>)}
-        </div>
-      </div>
+      {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/40 bg-gradient-to-r from-[#020817] via-[#0b2450] to-[#020817] text-white" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message.toLocaleUpperCase()}</span></span>)}</div></div></div>}
       <DonationPopup open={donationOpen} onClose={() => setDonationOpen(false)} />
       <AdmissionsLookupModal open={admissionsOpen} onClose={() => setAdmissionsOpen(false)} />
     </nav>
