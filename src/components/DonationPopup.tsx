@@ -4,7 +4,6 @@ import { CheckCircle2, Download, HeartHandshake, LoaderCircle, ShieldCheck, X } 
 import { Button } from '@/components/ui/button';
 import { formatEATDateTime } from '@/lib/datetime';
 import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
-import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { mpesaFeedback } from '@/lib/mpesa-feedback';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
