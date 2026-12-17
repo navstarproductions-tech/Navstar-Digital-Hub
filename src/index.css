@@ -208,6 +208,13 @@ body::-webkit-scrollbar,
 }
 
 
+/* All custom modal dialogs stay within the viewport and scroll internally. */
+.fixed.inset-0 [role="dialog"] {
+  max-height: min(90dvh, 900px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* Navstar Admin Portal visual system — dark navy, electric blue and gold. */
 .navstar-admin { background:#080d19; color:#e7eefc; }
 .navstar-admin-sidebar { background:linear-gradient(180deg,#0b2348 0%,#071a38 100%); border-color:rgba(148,163,184,.16); }
