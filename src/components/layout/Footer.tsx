@@ -20,6 +20,7 @@ const exploreLinks = [
   ['Pay for Services', '/pay'],
   ['Careers / Staff Applications', '/staff-application'],
   ['Events & Ticketing', '/events'],
+  ['Community Polls', '/polls'],
   ['Navstar Meetings', '/meetings'],
 ];
 
