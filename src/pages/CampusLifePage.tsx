@@ -1,27 +1,23 @@
 import { useState } from 'react';
-import { CalendarDays, Newspaper, Images, MessageCircle, BookOpen } from 'lucide-react';
-import { PublicContentPage } from '@/pages/PublicContentPage';
+import { Newspaper, Images, MessageCircle } from 'lucide-react';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { ForumPage } from '@/pages/ForumPage';
-import { LearningPage } from '@/pages/LearningPage';
 
-type CampusTab = 'events' | 'news' | 'gallery' | 'forum' | 'learning';
+type CampusTab = 'news' | 'gallery' | 'forum';
 
-const tabs: { key: CampusTab; label: string; icon: typeof CalendarDays }[] = [
-  { key: 'events', label: 'Events', icon: CalendarDays },
+const tabs: { key: CampusTab; label: string; icon: typeof Newspaper }[] = [
   { key: 'news', label: 'News', icon: Newspaper },
   { key: 'gallery', label: 'Gallery', icon: Images },
   { key: 'forum', label: 'Forum', icon: MessageCircle },
-  { key: 'learning', label: 'Learning', icon: BookOpen },
 ];
 
 export function CampusLifePage() {
-  const [tab, setTab] = useState<CampusTab>('events');
+  const [tab, setTab] = useState<CampusTab>('news');
 
   return (
     <main className="navstar-campus-life min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-950">
       <div className="sticky top-16 z-40 w-full border-b border-white/10 bg-[#07162b]/95 px-3 py-3 shadow-lg backdrop-blur-xl sm:px-5">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-2 sm:grid-cols-3">
           {tabs.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -37,11 +33,9 @@ export function CampusLifePage() {
       </div>
 
       <div className="w-full min-w-0 max-w-full overflow-x-clip">
-      {tab === 'events' && <PublicContentPage type="event" />}
-      {tab === 'news' && <PublicContentPage type="news" />}
+      {tab === 'news' && <div className="min-h-screen"><PublicContentPage type="news" /></div>}
       {tab === 'gallery' && <GalleryPage />}
       {tab === 'forum' && <ForumPage />}
-      {tab === 'learning' && <LearningPage />}
       </div>
     </main>
   );
