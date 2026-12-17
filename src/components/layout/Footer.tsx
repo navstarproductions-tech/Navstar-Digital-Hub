@@ -51,7 +51,7 @@ export function Footer() {
     <footer className="relative overflow-hidden border-t-4 border-amber-400 bg-[#071b37] text-slate-200">
       <div className="h-1 w-full bg-gradient-to-r from-blue-700 via-amber-400 to-emerald-500" />
       <div className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
-        <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.9fr_0.9fr_1fr]">
+        <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_0.85fr_1fr]">
           <section className="min-w-0">
             <Link to="/" className="inline-flex max-w-full items-center gap-3 text-white">
               <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-14 w-20 shrink-0 object-contain" />
@@ -81,7 +81,7 @@ export function Footer() {
 
           <nav aria-label="Explore" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Explore</h3>
-            <ul className="mt-3 grid grid-cols-2 gap-x-3">
+            <ul className="mt-3 space-y-1">
               {exploreLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
