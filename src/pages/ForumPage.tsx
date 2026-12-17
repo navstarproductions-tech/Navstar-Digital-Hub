@@ -58,5 +58,5 @@ export function ForumPage(){
  {notice&&<p role="status" className="mt-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
  {isAdmin&&<div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="text-sm font-semibold text-amber-950">Administrator tools</p><p className="mt-1 text-xs text-amber-900">Review member submissions, approve comments and feature genuine community content.</p><Link to="/admin/community" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-blue-800"><ShieldCheck className="h-4 w-4"/>Open community moderation</Link></div>}
  </section><p className="mt-7 text-center text-xs text-slate-500">Be respectful. Spam, harassment and harmful content may be removed. Reactions and comments reflect genuine member activity.</p>
- </div></main>
+ </div></div></main>
 }
