@@ -442,7 +442,7 @@ body::-webkit-scrollbar,
 
 /* Base44 Student Gateway dark-surface parity. */
 .navstar-student > div > section { color:#e7eefc !important; }
-.navstar-student > div > section .bg-white { background:#102b50 !important; color:#e7eefc !important; border-color:rgba(148,163,184,.22) !important; }
+.navstar-student > div > section .bg-white:not(button):not(a) { background:#102b50 !important; color:#e7eefc !important; border-color:rgba(148,163,184,.22) !important; }
 .navstar-student > div > section .bg-slate-50,
 .navstar-student > div > section .bg-slate-100 { background:rgba(255,255,255,.06) !important; color:#e7eefc !important; }
 .navstar-student > div > section .text-slate-950,
