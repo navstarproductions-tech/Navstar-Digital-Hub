@@ -7,7 +7,7 @@ const parse = value => { try { const v=JSON.parse(value||'[]'); return Array.isA
 const cookieValue = (request,name) => (request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||'';
 const guestCookieName = '__Host-navstar_poll_voter';
 const deviceCookieName = '__Host-navstar_poll_device';
-const emailPattern = /^[^\s@]+@[^\s@]+\\.[^\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const originFor = request => new URL(request.url).origin;
 
