@@ -38,6 +38,7 @@ import { OnlineFormsWorkspace } from '@/components/OnlineFormsWorkspace';
 import { InstitutionContentWorkspace } from '@/components/InstitutionContentWorkspace';
 import { CustomerCartWorkspace } from '@/components/CustomerCartWorkspace';
 import { ServicesAdminWorkspace } from '@/components/ServicesAdminWorkspace';
+import { CustomerCommunicationWorkspace } from '@/components/CustomerCommunicationWorkspace';
 import { LiveClassesWorkspace } from '@/components/LiveClassesWorkspace';
 import { EventTicketingWorkspace } from '@/components/EventTicketingWorkspace';
 import { SupportTicketsWorkspace } from '@/components/SupportTicketsWorkspace';
@@ -155,7 +156,7 @@ const sectionSubtabs: Record<Section, AdminSubtab[]> = {
   'staff-applications': makeTabs(['All Applications','Pending Review','Approved Applications','Rejected Applications','Application Documents'],'staff-applications'),
   'ai-intake-advisor': makeTabs(['AI Intake Advisor','Review Recommendations','Intake Forecasts'],'ai-intake-advisor'),
   'enrollment-summary': makeTabs(['Intake Summary','Enrollment by Course','Enrollment by Year','Enrollment Status'],'enrollments'),
-  services: makeTabs(['Manage Services','Customer Carts','Service Orders'],'services'),
+  services: makeTabs(['Manage Services','Customer Carts','Service Orders','Customer Communication'],'services'),
   pos: [{label:'POS Dashboard',target:'pos'},{label:'New Sale',target:'pos'},{label:'Packing & Delivery',target:'pos'},{label:'Payment Approvals',target:'pos'},{label:'Sales History',target:'pos'},{label:'Scan & Sell',target:'pos'},{label:'Print Barcode Labels',target:'pos'},{label:'Generate Missing Barcodes',target:'pos'}],
   finance: makeTabs(['Accounts Overview','Transactions','Payment Receipts','Withdrawals','Financial Reports'],'finance'),
   fees: makeTabs(['Collect Fees','Receipts','Fee Statements','Fee Defaulters','Enrollment Fee Offers'],'finance'),
@@ -1446,6 +1447,7 @@ export function AdminPage() {
           {active === 'event-tickets' && <EventTicketingWorkspace/>}
           {active === 'customer-carts' && <CustomerCartWorkspace/>}
           {active === 'services' && selectedSubtab === 'Manage Services' && <ServicesAdminWorkspace/>}
+          {active === 'services' && selectedSubtab === 'Customer Communication' && <CustomerCommunicationWorkspace/>}
           {active === 'services' && selectedSubtab === 'Customer Carts' && <CustomerCartWorkspace/>}
           {active === 'services' && selectedSubtab === 'Service Orders' && <section className="overflow-hidden rounded-2xl border bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5"><div><h3 className="font-bold text-slate-950">Customer service orders</h3><p className="mt-1 text-sm text-slate-600">Track requests from the public Services page and update fulfilment progress.</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{customerOrders.length} orders</span></div>
