@@ -28,6 +28,7 @@ export function EnrollmentPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState<Course | null>(null);
+  const [availableCourses, setAvailableCourses] = useState<Course[]>([]);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
@@ -90,8 +91,10 @@ export function EnrollmentPage() {
         const response = await fetch('/api/courses');
         if (response.ok) {
           const result = await response.json() as { courses?: Course[] };
-          const found = result.courses?.find(item => item.id === id);
-          if (found) { if (active) setCourse({ ...found, image: courseImageForTitle(found.title) || found.image }); return; }
+          const list=(result.courses||[]).map(item=>({...item,image:courseImageForTitle(item.title)||item.image}));
+          if (active) setAvailableCourses(list);
+          const found = list.find(item => item.id === id);
+          if (found) { if (active) setCourse(found); return; }
         }
       } catch { /* The server remains the authority when the applicant submits. */ }
       const bundled = INITIAL_COURSES.find(item => item.id === id);
@@ -343,7 +346,7 @@ export function EnrollmentPage() {
                   <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Your identity details and supporting documents are stored securely for admissions verification.</p>
                 </div>
                 <div data-wizard-step={3} className={step===3?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2"><Label>Selected course</Label><Input value={course.title} readOnly/></div>
+                  <div className="space-y-2"><Label htmlFor="selected-course">Select course *</Label><select id="selected-course" name="selectedCourseTitle" value={course.id} onChange={event=>{const selected=availableCourses.find(item=>item.id===event.target.value);if(selected)setCourse(selected);}} required className={fieldClass}>{availableCourses.map(item=><option key={item.id} value={item.id}>{item.title} · KSh {Number(item.price||0).toLocaleString('en-KE')}</option>)}</select><p className="text-xs text-slate-500">You can change the course here. The official fee and application details update with your selection.</p></div>
                   <div className="space-y-2"><Label htmlFor="study-mode">Study mode *</Label><select id="study-mode" name="studyMode" defaultValue={prefill.studyMode||''} required className={fieldClass}><option value="">Select mode</option><option>On campus</option><option>Online</option><option>Hybrid</option></select></div>
                   <div className="space-y-2"><Label htmlFor="study-goal">Learning goal</Label><Input id="study-goal" name="learningGoal" placeholder="What do you hope to achieve?"/></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="experience">Relevant experience or learning goals</Label><textarea id="experience" name="experience" rows={4} className={textAreaClass} placeholder="Tell us about your experience and what you hope to learn."/></div>
