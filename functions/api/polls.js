@@ -24,6 +24,7 @@ export async function onRequestPost({request,env}){
  const user=await getSession(request,env);
  let body;try{body=await readJson(request,12000)}catch{return error('Invalid poll request.');}
  if(body.action==='vote'){
+  if(!user)return error('Sign in to vote. Anyone can submit a poll for review.',401);
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
   if(!poll)return error('Poll not found.',404);
   if(poll.status!=='open'||(poll.starts_at&&Date.parse(poll.starts_at)>Date.now())||(poll.ends_at&&Date.parse(poll.ends_at)<Date.now()))return error('This poll is closed.');
