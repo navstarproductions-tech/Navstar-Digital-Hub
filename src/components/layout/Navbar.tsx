@@ -19,10 +19,6 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Music', to: '/music' },
 ];
 
-const othersNavigation: NavigationItem[] = [
-  { label: 'Donate', to: '#donate' },
-];
-
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [othersOpen, setOthersOpen] = useState(false);
@@ -101,7 +97,7 @@ export function Navbar() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
-            <Link to="/login?role=student" className="hidden 2xl:inline-flex whitespace-nowrap rounded-lg border border-emerald-400/60 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/15">Student Gateway</Link>
+            <Link to="/login?role=student" className="hidden xl:inline-flex whitespace-nowrap rounded-lg border border-emerald-400/60 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/15">Student Gateway</Link>
             {signedInUser ? <div className="hidden md:flex max-w-[190px] items-center gap-2 rounded-xl border border-amber-300/70 bg-white/10 px-3 py-2 text-xs font-bold text-white" title={signedInUser.name}><UserRound className="h-4 w-4 shrink-0 text-amber-300"/><span className="truncate">Hi, {signedInUser.name}</span></div> : <Button asChild size="sm" className="hidden sm:inline-flex rounded-xl border border-amber-300 bg-amber-300 px-3 font-extrabold text-blue-950 shadow-md shadow-amber-400/20 hover:bg-amber-200"><Link to="/account"><UserRound className="mr-1.5 h-4 w-4"/>Log in / Sign up</Link></Button>}
             <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-green-400/70 bg-green-500/15 text-white shadow-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-blue-950">
               <ShoppingCart className="h-5 w-5" />
