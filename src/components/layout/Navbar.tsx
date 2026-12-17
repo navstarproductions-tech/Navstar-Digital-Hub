@@ -26,7 +26,7 @@ const contactTicker = [
   'EMAIL: navstardigitalhub@gmail.com',
   'NAVSTAR DIGITAL HUB • HOME OF TECHNOCRATS',
   'ALL CYBER, ICT, TRAINING & DIGITAL SERVICES',
-  'FIND US ON GOOGLE MAPS: NAVSTAR DIGITAL • NAMBALE, BUSIA',
+  'FIND US ON GOOGLE MAPS: NAVSTAR DIGITAL',
 ];
 
 export function Navbar() {
