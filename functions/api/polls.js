@@ -89,11 +89,12 @@ export async function onRequestPost({request,env}){
    if(!account||await hash(String(account.email).toLowerCase())!==row.email_hash)return error('The account email has changed. Request a new verification link.',409);
    await env.DB.prepare('UPDATE users SET email_verified_at=COALESCE(email_verified_at,CURRENT_TIMESTAMP) WHERE id=?').bind(row.user_id).run();
   }
+  const verifiedDeviceToken=randomToken(),verifiedDeviceHash=await hash(verifiedDeviceToken);
   try{
-   await env.DB.prepare('INSERT INTO institution_poll_verified_voters(id,poll_id,email_hash,user_id,device_hash) VALUES(?,?,?,?,?)').bind(uuid(),row.poll_id,row.email_hash,row.user_id,row.device_hash).run();
+   await env.DB.prepare('INSERT INTO institution_poll_verified_voters(id,poll_id,email_hash,user_id,device_hash) VALUES(?,?,?,?,?)').bind(uuid(),row.poll_id,row.email_hash,row.user_id,verifiedDeviceHash).run();
   }catch{return error('This email or account has already been verified for this poll.',409);}
   await env.DB.prepare('UPDATE institution_poll_email_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE id=?').bind(row.id).run();
-  return json({verified:true,pollId:row.poll_id,message:'Email verified. Continue to the poll to cast your vote.'});
+  return json({verified:true,pollId:row.poll_id,message:'Email verified. Continue to the poll to cast your vote.'},200,{'Set-Cookie':deviceCookieName+'='+verifiedDeviceToken+'; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax'});
  }
  if(body.action==='vote'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
