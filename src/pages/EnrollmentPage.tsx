@@ -66,6 +66,7 @@ export function EnrollmentPage() {
   const [referralDetail, setReferralDetail] = useState('');
   const [campusName, setCampusName] = useState('');
   const [campusLocation, setCampusLocation] = useState('');
+  const [reviewData, setReviewData] = useState<Record<string,string>>({});
   const [parentStatus, setParentStatus] = useState('');
   const [educationLevel, setEducationLevel] = useState('');
   useEffect(() => {
@@ -267,6 +268,16 @@ export function EnrollmentPage() {
     } finally { setIdentityLoading(false); }
   };
 
+  const goNextStep = () => {
+    if (!validateStep()) return;
+    if (step === 6) {
+      const form=document.getElementById('navstar-application-form') as HTMLFormElement|null;
+      if(form) setReviewData(Object.fromEntries(new FormData(form).entries()) as Record<string,string>);
+    }
+    setStep(value=>Math.min(7,value+1));
+    setStatus('');
+  };
+
   const handleFinalSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!validateStep()) return;
@@ -386,7 +397,7 @@ export function EnrollmentPage() {
                   <div className="sm:col-span-2"><Label htmlFor="passport-photo-upload">Passport-size photo (optional)</Label><Input id="passport-photo-upload" type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>void uploadApplicationDocument(event.target.files?.[0],'passport-photo')}/><p className="text-xs text-slate-500">{passportPhotoKey?'Uploaded: '+(documentNames[passportPhotoKey]||'passport photo'):'JPG, PNG or WebP · maximum 10 MB'}</p><input type="hidden" name="passportPhotoKey" value={passportPhotoKey}/></div>
                 </div>
                 <div data-wizard-step={7} className={step===7?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="rounded-xl border bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><p className="font-bold text-slate-950">Application review</p><p>Course: {course.title} · {course.duration}</p><p>Applicant: {prefill.fullName || 'As entered in your personal profile'}</p><p>Location: {geo.county} / {geo.subCounty} / {geo.ward}</p><p>Preferred intake: {preferredIntake || 'Current intake'}</p><p>Campus: {campusName || 'To be confirmed'} {campusLocation ? '· '+campusLocation : ''}</p><p>Referral: {referralSource || 'Not selected'} {referralDetail ? '· '+referralDetail : ''}</p><p>Supporting documents uploaded: {(identityDocumentKey?1:0)+educationDocumentKeys.length+(passportPhotoKey?1:0)}</p><p>Course: {course.title}</p><p>Published course fee: KSh {Number(course.price).toLocaleString('en-KE')}</p><p>The first payment must be at least KSh 100 and must cover the Admission fee configured by Navstar Administration. The Admission fee is included in the published course fee total. You may clear the remaining balance in later instalments through your Student Portal.</p><p className="mt-2">After you submit this section, a one-time code will be sent to both your email and mobile phone. You must verify both contact channels before the application is saved and the M-Pesa payment prompt is requested.</p></div>
+                  <div className="rounded-xl border bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><p className="font-bold text-slate-950">Application review</p><p>Course: {course.title} · {course.duration}</p><p>Applicant: {reviewData.fullName || '—'}</p><p>Email: {reviewData.email || '—'} · Phone: {reviewData.phone || '—'}</p><p>Identity: {reviewData.identityType || '—'} · {reviewData.identityNumber || '—'}</p><p>Education: {reviewData.educationLevel || '—'} {reviewData.educationYearCompleted ? '· '+reviewData.educationYearCompleted : ''}</p><p>Location: {geo.county} / {geo.subCounty} / {geo.ward} / {geo.division} / {geo.location} / {geo.subLocation}</p><p>Preferred intake: {preferredIntake || 'Current intake'}</p><p>Campus: {campusName || 'To be confirmed'} {campusLocation ? '· '+campusLocation : ''}</p><p>Referral: {reviewData.referralSource || referralSource || 'Not selected'} {reviewData.referralDetail || referralDetail ? '· '+(reviewData.referralDetail || referralDetail) : ''}</p><p>Supporting documents uploaded: {(identityDocumentKey?1:0)+educationDocumentKeys.length+(passportPhotoKey?1:0)}</p><p>Study mode: {reviewData.studyMode || '—'}</p><p>Emergency contact: {reviewData.emergencyContactName || '—'} · {reviewData.emergencyContactPhone || '—'}</p><p>Next of kin: {reviewData.nextOfKinName || '—'} · {reviewData.nextOfKinRelationship || '—'} · {reviewData.nextOfKinPhone || '—'}</p><p>Course: {course.title}</p><p>Published course fee: KSh {Number(course.price).toLocaleString('en-KE')}</p><p>The first payment must be at least KSh 100 and must cover the Admission fee configured by Navstar Administration. The Admission fee is included in the published course fee total. You may clear the remaining balance in later instalments through your Student Portal.</p><p className="mt-2">After you submit this section, a one-time code will be sent to both your email and mobile phone. You must verify both contact channels before the application is saved and the M-Pesa payment prompt is requested.</p></div>
                   <label className="flex items-start gap-3 rounded-xl border bg-white p-4 text-sm leading-6 text-slate-700 sm:col-span-2"><input type="checkbox" name="consent" required className="mt-1 h-4 w-4 accent-blue-800"/><span>I confirm that the information supplied is accurate and consent to Navstar Digital Hub using it for admissions, student administration and official communication. *</span></label>
                 </div>
               </CardContent>
@@ -400,7 +411,7 @@ export function EnrollmentPage() {
             <input type="hidden" name="referralDetail" value={referralDetail}/>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button type="button" variant="outline" disabled={step===0||loading} onClick={()=>{setStep(value=>Math.max(0,value-1));setStatus('');}}><ChevronLeft className="mr-1 h-4 w-4"/>Back</Button>
-              {step<7?<Button type="button" disabled={loading||uploadingDocuments} onClick={()=>{if(validateStep())setStep(value=>Math.min(7,value+1));}} className="bg-blue-800 hover:bg-blue-900">Continue <ChevronRight className="ml-1 h-4 w-4"/></Button>:<Button type="submit" disabled={loading} className="bg-blue-800 hover:bg-blue-900">{loading?'Processing…':'Verify contacts and continue'}</Button>}
+              {step<7?<Button type="button" disabled={loading||uploadingDocuments} onClick={goNextStep} className="bg-blue-800 hover:bg-blue-900">Continue <ChevronRight className="ml-1 h-4 w-4"/></Button>:<Button type="submit" disabled={loading} className="bg-blue-800 hover:bg-blue-900">{loading?'Processing…':'Verify contacts and continue'}</Button>}
             </div>
             {status&&<p role="status" className="rounded-xl border bg-white p-4 text-sm text-slate-700">{status}</p>}
             {paymentMessage&&<p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900">{paymentMessage}</p>}
