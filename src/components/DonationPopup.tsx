@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { formatEATDateTime } from '@/lib/datetime';
 import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
 import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
+import { mpesaFeedback } from '@/lib/mpesa-feedback';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -136,11 +137,11 @@ export function DonationPopup({ open, onClose }: { open: boolean; onClose: () =>
           setMessage('Received. Your payment has been confirmed by Safaricom.');
           return;
         }
-        if (current?.status === 'failed') throw new Error(current.result_description || 'M-Pesa did not complete this payment. You may try again.');
+        if (current?.status === 'failed') throw new Error(mpesaFeedback(current.result_description));\n        if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
       }
-      setMessage('Your payment is still awaiting Safaricom confirmation. Please keep reference ' + (payment.reference || donation.reference || donation.id) + ' and check again shortly.');
+      setMessage('Safaricom has not sent a final response yet. Your payment is still pending. Check your phone and M-Pesa messages before retrying, so you do not pay twice. Keep reference ' + (payment.reference || donation.reference || donation.id) + ' and check again shortly.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'We could not complete the donation. Please try again.');
+      setMessage(mpesaFeedback(error instanceof Error ? error.message : 'We could not complete the donation. Please try again.'));
     } finally { setLoading(false); }
   };
 
