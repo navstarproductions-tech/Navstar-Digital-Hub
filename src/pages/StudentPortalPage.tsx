@@ -22,12 +22,12 @@ type SupportTicket={id:string;ticketNumber:string;subject:string;category:string
 type Tab='overview'|'profile'|'applications'|'academic'|'courses'|'assignments'|'projects'|'class-rating'|'fees'|'notifications'|'messages'|'support'|'ai';
 const tabs:{id:Tab;label:string;icon:any}[]=[{id:'overview',label:'Overview',icon:Home},{id:'profile',label:'My Profile',icon:UserRound},{id:'applications',label:'Applications',icon:NotebookTabs},{id:'academic',label:'Academics',icon:GraduationCap},{id:'courses',label:'My Courses',icon:BookOpen},{id:'assignments',label:'Assignments & Results',icon:FileText},{id:'projects',label:'Projects',icon:NotebookTabs},{id:'class-rating',label:'Class Rating',icon:Star},{id:'fees',label:'Fees & Receipts',icon:Wallet},{id:'notifications',label:'Notifications',icon:Bell},{id:'messages',label:'Messages',icon:MessageSquare},{id:'support',label:'Help & Support',icon:Headphones},{id:'ai',label:'Navstar AI',icon:Bot}];
 const studentNavGroups=[
- {id:'home',label:'Home',icon:Home,tabs:['overview','applications','notifications','class-rating']},
- {id:'academics',label:'Academics',icon:BookOpen,tabs:['academic','courses']},
- {id:'assignments',label:'Assignments',icon:FileText,tabs:['assignments','projects']},
- {id:'finance',label:'Finance',icon:CreditCard,tabs:['fees']},
- {id:'chat',label:'Chat',icon:MessageSquare,tabs:['messages','support','ai']},
- {id:'settings',label:'Settings',icon:Settings,tabs:['profile']},
+ {id:'home',label:'Dashboard',icon:Home,tabs:['overview']},
+ {id:'academics',label:'Academics',icon:BookOpen,tabs:['academic']},
+ {id:'finance',label:'Fees',icon:Wallet,tabs:['fees']},
+ {id:'chat',label:'Messages',icon:MessageSquare,tabs:['messages']},
+ {id:'portfolio',label:'Portfolio',icon:NotebookTabs,tabs:['projects']},
+ {id:'settings',label:'Settings',icon:Settings,tabs:['profile','applications','notifications','class-rating','support','ai']},
 ] as const;
 const academicSubtabGroups=[
  {id:'learning',label:'Learning',tabs:['My Courses','Modules Registration','Learning','Assignments']},
@@ -39,7 +39,7 @@ const academicSubtabGroups=[
 type StudentMode='active'|'graduated'|'deferred'|'dismissed'|'restricted';
 const resolveStudentMode=(status?:string):StudentMode=>{const v=String(status||'').trim().toLowerCase();if(v==='active')return 'active';if(v==='graduated'||v==='completed')return 'graduated';if(v==='deferred')return 'deferred';if(v==='dismissed')return 'dismissed';return 'restricted';};
 const statusTopTabs:Record<StudentMode,Tab[]>={active:['overview','profile','applications','academic','courses','assignments','projects','class-rating','fees','notifications','messages','support','ai'],graduated:['overview','profile','applications','academic','projects','fees','notifications','messages','support','ai'],deferred:['overview','profile','academic','projects','fees','notifications','messages','support','ai'],dismissed:['overview','profile','academic','fees','notifications','messages','support','ai'],restricted:['overview','profile','fees','notifications','messages','support','ai']};
-const statusNavigation=(mode:StudentMode)=>{if(mode==='active')return studentNavGroups;const groups:any[]=[{id:'home',label:mode==='graduated'?'Alumni':'Home',icon:mode==='graduated'?GraduationCap:Home,tabs:['overview']}];if(mode==='graduated')groups.push({id:'academics',label:'Alumni Records',icon:BookOpen,tabs:['academic']});else if(mode==='deferred'||mode==='dismissed')groups.push({id:'academics',label:'Academic History',icon:BookOpen,tabs:['academic']});groups.push({id:'finance',label:'Fees',icon:Wallet,tabs:['fees']});groups.push({id:'chat',label:'Messages & Support',icon:MessageSquare,tabs:mode==='restricted'?['messages','support']:['messages','support','ai']});groups.push({id:'settings',label:'Settings',icon:Settings,tabs:['profile']});return groups;};
+const statusNavigation=(mode:StudentMode)=>{if(mode==='active')return studentNavGroups;const groups:any[]=[{id:'home',label:mode==='graduated'?'Alumni':'Home',icon:mode==='graduated'?GraduationCap:Home,tabs:['overview']}];if(mode==='graduated')groups.push({id:'academics',label:'Alumni',icon:GraduationCap,tabs:['academic']});else if(mode==='deferred'||mode==='dismissed')groups.push({id:'academics',label:'Academic History',icon:BookOpen,tabs:['academic']});if(mode==='graduated'||mode==='deferred')groups.push({id:'portfolio',label:'Portfolio',icon:NotebookTabs,tabs:['projects']});groups.push({id:'finance',label:'Fees',icon:Wallet,tabs:['fees']});groups.push({id:'chat',label:'Messages & Support',icon:MessageSquare,tabs:mode==='restricted'?['messages','support']:['messages','support','ai']});groups.push({id:'settings',label:'Settings',icon:Settings,tabs:['profile']});return groups;};
 const statusAcademicGroups=(mode:StudentMode)=>{if(mode==='active')return academicSubtabGroups;if(mode==='graduated')return [{id:'results',label:'Alumni & Credentials',tabs:['Graduation List','Certificates','Official Letters','Results & Report Cards']}];if(mode==='deferred'||mode==='dismissed')return [{id:'results',label:'Academic History',tabs:['Results & Report Cards']}];return [];};
 const date=(v?:string|null)=>v?new Date(v).toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'numeric'}):'—';
 const formatDateTime=(v?:string|null)=>v?new Date(v).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'To be confirmed';
