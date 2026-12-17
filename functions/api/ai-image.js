@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
     const origin = request.headers.get('Origin');
     if (origin && new URL(origin).origin !== new URL(request.url).origin) return json({ error: 'Cross-origin request rejected.' }, 403);
     if (!env?.AI || typeof env.AI.run !== 'function') return json({ error: 'Cloudflare Workers AI is not connected to this deployment.' }, 503);
-    if (!env.DB) return json({ error: 'Navstar AI usage controls are temporarily unavailable. Please try again later.' }, 503);
+    if (!env.DB) return json({ error: 'Navstar AI settings are temporarily unavailable. Please try again later.' }, 503);
     let body;
     try { body = await request.json(); } catch { return json({ error: 'Invalid image request.' }, 400); }
     const settingsRow = env.DB ? await env.DB.prepare("SELECT value FROM system_state WHERE key = 'admin-configuration'").first().catch(() => null) : null;
