@@ -1,6 +1,5 @@
 import { FormEvent, useState } from 'react';
 import { Check, HeartHandshake, ShieldCheck, Sparkles, X, XCircle, LoaderCircle, Smartphone, CheckCircle2 } from 'lucide-react';
-import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
