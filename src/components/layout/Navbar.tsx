@@ -90,14 +90,6 @@ export function Navbar() {
               : item.external
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
-            <div className="relative">
-              <button type="button" onClick={() => setOthersOpen(v => !v)} aria-expanded={othersOpen} className={`whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${othersOpen ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>Others <span aria-hidden="true">⌄</span></button>
-              <AnimatePresence>
-                {othersOpen && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-amber-300/50 bg-blue-950 p-2 shadow-2xl">
-                  <button type="button" onClick={() => { setOthersOpen(false); setDonationOpen(true); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-extrabold text-amber-300 hover:bg-white/10">Donate</button>
-                </motion.div>}
-              </AnimatePresence>
-            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
