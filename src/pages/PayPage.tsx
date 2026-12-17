@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Download, Eye, Smartphone, Wallet, XCircle } from 'lucide-react';
@@ -20,7 +20,6 @@ export function PayPage() {
   const [payment,setPayment]=useState<PaymentState|null>(null);
   const [paymentAuthenticated,setPaymentAuthenticated]=useState(false);
   const [servicesLoading,setServicesLoading]=useState(true);
-  const selected=useMemo(()=>services.find(item=>item.id===serviceId),[services,serviceId]);
 
   useEffect(()=>{
     let active=true;
