@@ -173,7 +173,7 @@ export async function onRequestGet({ request, env }) {
   if (['admin', 'admissions', 'principal', 'finance'].includes(user.role)) {
     query = env.DB.prepare(`
       SELECT e.id, e.display_ref AS reference, e.admission_number, e.course_id, c.title AS course_title,
-        e.full_name, e.email, e.phone, p.profile_photo_url, e.status, e.payment_status,
+        e.full_name, e.email, e.phone, e.application_details_json, p.profile_photo_url, e.status, e.payment_status,
         e.special_enrollment, e.payment_exception, e.payment_due_date, e.admissions_decision_reason, e.created_at,
         CASE WHEN EXISTS(SELECT 1 FROM enrollment_fee_items sf WHERE sf.enrollment_id=e.id)
           THEN (SELECT COALESCE(SUM(sf.amount),0) FROM enrollment_fee_items sf WHERE sf.enrollment_id=e.id)
