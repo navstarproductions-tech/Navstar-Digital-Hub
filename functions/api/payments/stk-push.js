@@ -1,5 +1,4 @@
 import { getSession } from '../../_shared/auth.js';
-import { rateLimited } from '../../_shared/rate-limit.js';
 import { startStkPush, darajaReady } from '../../_shared/daraja.js';
 import { error, isSameOrigin, json, normalizePhone, readJson, safeString, uuid } from '../../_shared/http.js';
 
@@ -26,7 +25,6 @@ export async function onRequestPost({ request, env }) {
     displayReference = donation.display_ref;
   } else if (purpose === 'enrollment') {
     const session = await getSession(request, env);
-    if (!session && await rateLimited(env.DB, request, 'public-enrollment-payment', { maximum: 3, minutes: 15 })) return error('Too many payment prompts. Please wait before trying again.', 429);
     const enrollment = await env.DB.prepare(`
       SELECT enrollments.id, enrollments.display_ref, enrollments.email, enrollments.phone, enrollments.payment_status, enrollments.status, enrollments.approved_initial_payment, enrollments.application_verified_at, courses.price
       FROM enrollments JOIN courses ON courses.id = enrollments.course_id WHERE enrollments.id = ?
@@ -64,7 +62,7 @@ export async function onRequestPost({ request, env }) {
     const firstPaymentMinimum = isNewAdmission && paidTotal === 0 ? Math.max(100, admissionFee) : 1;
     if (paidTotal === 0 && amount < firstPaymentMinimum) return error('A new enrolment requires an initial payment of at least KSh ' + firstPaymentMinimum.toLocaleString('en-KE') + ' (the Admission fee). Existing enrolled students may pay any amount from KSh 1.', 409);
     // Reuse a recent live prompt for this same student, amount and phone.
-    const existingPrompt = await env.DB.prepare("SELECT id,amount FROM payments WHERE purpose='enrollment' AND reference_id=? AND phone=? AND status IN ('pending','initiating') AND created_at >= datetime('now','-10 minutes') ORDER BY created_at DESC LIMIT 1").bind(reference, phone).first();
+    const existingPrompt = await env.DB.prepare("SELECT id,amount FROM payments WHERE purpose='enrollment' AND reference_id=? AND phone=? AND status IN ('pending','initiating') AND created_at >= datetime('now','-2 minutes') ORDER BY created_at DESC LIMIT 1").bind(reference, phone).first();
     if (existingPrompt && Number(existingPrompt.amount) === Number(amount)) {
       return json({ id: existingPrompt.id, reference: enrollment.display_ref, status: 'pending', reused: true, message: 'An M-Pesa prompt is already active for this enrolment. Complete it on your phone.' });
     }
@@ -92,7 +90,8 @@ export async function onRequestPost({ request, env }) {
     }
     return json({ id: paymentId, reference: displayReference, status: 'pending', message: prompt.customerMessage });
   } catch (errorValue) {
-    await env.DB.prepare("UPDATE payments SET status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(paymentId).run();
+    await env.DB.prepare("UPDATE payments SET status = 'failed', result_description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(String(errorValue?.message || 'Payment prompt could not be started.').slice(0, 500), paymentId).run();
+    console.error('[navstar-payment] STK push failed', JSON.stringify({ paymentId, purpose, phoneSuffix: phone.slice(-4), amount, error: String(errorValue?.message || 'Unknown payment error').slice(0, 240) }));
     return error(errorValue instanceof Error ? errorValue.message : 'Payment prompt could not be started.', 502);
   }
 }
