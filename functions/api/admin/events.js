@@ -8,6 +8,6 @@ export async function onRequestPost({request,env}){
  if(title.length<3||!starts||!Number.isFinite(Date.parse(starts)))return error('Enter an event title and valid start date.');
  if(ends&&(!Number.isFinite(Date.parse(ends))||Date.parse(ends)<Date.parse(starts)))return error('Event end must be after its start.');
  const id=uuid(),slug=title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)+'-'+id.slice(0,6),status=body.publish?'published':'draft';
- await env.DB.prepare("INSERT INTO institution_posts(id,post_type,slug,title,summary,body,audience,venue,starts_at,ends_at,status,created_by,published_at) VALUES(?,'event',?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,slug,title,summary,bodyText,audience,venue,starts,ends||null,status,access.user.id,status==='published'?new Date().toISOString():null).run();
+ await env.DB.prepare("INSERT INTO institution_posts(id,post_type,slug,title,summary,body,audience,venue,starts_at,ends_at,status,created_by,published_at) VALUES(?,'event',?,?,?,?,?,?,?,?,?,?,?)").bind(id,slug,title,summary,bodyText,audience,venue,starts,ends||null,status,access.user.id,status==='published'?new Date().toISOString():null).run();
  return json({created:true,id,slug,status},201);
 }
