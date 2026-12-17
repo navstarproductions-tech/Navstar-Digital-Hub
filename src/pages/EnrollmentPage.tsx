@@ -163,6 +163,7 @@ export function EnrollmentPage() {
       body: JSON.stringify({
         ...Object.fromEntries(formData.entries()),
         fullName: String(formData.get('idNameAsPerDocument') || formData.get('fullName') || ''),
+        personalFullName: String(formData.get('fullName') || ''),
         phone, courseId: course.id, courseTitle: course.title,
         verificationToken: token
       })
@@ -333,7 +334,7 @@ export function EnrollmentPage() {
               <CardHeader className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50/60"><CardTitle className="text-xl">Section {step+1} of {steps.length} · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div data-wizard-step={1} className={step===1?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.personalFullName||prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
                   <div className="space-y-2"><Label htmlFor="birth-date">Date of birth *</Label><Input id="birth-date" name="dateOfBirth" defaultValue={prefill.dateOfBirth||''} type="date" max={new Date(new Date().setFullYear(new Date().getFullYear()-18)).toISOString().slice(0,10)} required/></div>
                   <div className="space-y-2"><Label htmlFor="gender">Gender</Label><select id="gender" name="gender" defaultValue={prefill.gender||''} className={fieldClass}><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Another identity</option></select></div>
                   <div className="space-y-2"><Label htmlFor="nationality">Nationality</Label><Input id="nationality" name="nationality" autoComplete="country-name" defaultValue={prefill.nationality||'Kenyan'}/></div>
