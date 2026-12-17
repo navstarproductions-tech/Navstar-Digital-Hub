@@ -8,7 +8,7 @@ const guestCookieName = '__Host-navstar_poll_voter';
 const hash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 const guestKey = async request => { const token=cookieValue(request,guestCookieName); return token?{key:'guest:'+await hash(token),token}:null; };
 const isManager = user => !!user&&['admin','principal'].includes(user.role);
-const canSeeAudience = (poll,user) => poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
+const canSeeAudience = (poll,user) => isManager(user)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
 const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(poll.starts_at)<=Date.now())&&(!poll.ends_at||Date.parse(poll.ends_at)>=Date.now());
 
 async function shapePoll(db,poll,user,guest){
@@ -20,13 +20,14 @@ async function shapePoll(db,poll,user,guest){
   for(const index of parse(row.option_indexes)){if(Number.isInteger(index)&&index>=0&&index<counts.length)counts[index]++;}
  }
  const total=(rows.results||[]).length;
+ const percentageBase=poll.allow_multiple?counts.reduce((sum,n)=>sum+n,0):total;
  const now=Date.now(),open=pollIsOpen(poll);
  const resultsVisible=poll.results_visibility==='always'||voted||poll.status==='closed'||(poll.ends_at&&Date.parse(poll.ends_at)<now);
  const comments=poll.allow_comments?await db.prepare("SELECT id,author_name,body,created_at FROM institution_poll_comments WHERE poll_id=? AND status='visible' ORDER BY created_at DESC LIMIT 30").bind(poll.id).all():{results:[]};
  const suggestions=isManager(user)?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
  return {
   id:poll.id,question:poll.question,description:poll.description,category:poll.category||'community',type:poll.poll_type||'choice',
-  options,counts:resultsVisible?counts:[],total:resultsVisible?total:null,percentages:resultsVisible?counts.map(n=>total?Math.round(n/total*100):0):[],
+  options,counts:resultsVisible?counts:[],total:resultsVisible?total:null,percentages:resultsVisible?counts.map(n=>percentageBase?Math.round(n/percentageBase*100):0):[],
   resultsVisible,status:open?'open':poll.status==='open'?'closed':poll.status,voted,allowMultiple:!!poll.allow_multiple,
   maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',allowSuggestions:!!poll.allow_suggestions,
   allowComments:!!poll.allow_comments,resultsVisibility:poll.results_visibility||'after_vote',
