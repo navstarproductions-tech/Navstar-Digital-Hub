@@ -17,6 +17,7 @@ export async function onRequestGet({ env }) {
     for (const key of Object.keys(defaults)) {
       const value = profile[key];
       location[key] = typeof value === 'string' && value.trim() ? value.trim() : defaults[key];
+      if (key === 'physicalAddress' && /raphael|shaban|agorom|ack nambale|hostels/i.test(location[key])) location[key] = defaults.physicalAddress;
     }
     return json({ location });
   } catch {
