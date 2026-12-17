@@ -322,7 +322,7 @@ export function EnrollmentPage() {
             <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
-        {loading && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title={registrationId ? 'Submitting your application' : 'Verifying your details'} description={registrationId ? 'Your verified application is being saved and the initial M-Pesa prompt is being sent. Please wait.' : 'Please wait while Navstar verifies your contact details securely.'}/ >}
+        {loading && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title={registrationId ? 'Submitting your application' : 'Verifying your details'} description={registrationId ? 'Your verified application is being saved and the initial M-Pesa prompt is being sent. Please wait.' : 'Please wait while Navstar verifies your contact details securely.'}/>}
         {registrationId && <Card className={paymentConfirmed ? 'mt-6 border-emerald-300 shadow-lg' : paymentError ? 'mt-6 border-rose-300 shadow-lg' : 'mt-6 border-amber-300 shadow-lg'}>
           <CardHeader className={paymentConfirmed ? 'bg-emerald-50' : paymentError ? 'bg-rose-50' : 'bg-amber-50'}>
             <CardTitle className="flex items-center gap-2">
