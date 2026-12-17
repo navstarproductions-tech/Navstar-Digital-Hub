@@ -7,10 +7,10 @@ CREATE TABLE IF NOT EXISTS institution_polls (
  audience TEXT NOT NULL DEFAULT 'public' CHECK(audience IN ('public','student','staff')),
  allow_multiple INTEGER NOT NULL DEFAULT 0 CHECK(allow_multiple IN (0,1)),
  anonymous INTEGER NOT NULL DEFAULT 0 CHECK(anonymous IN (0,1)),
- status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','open','closed')),
+ status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('pending','draft','open','closed')),
  starts_at TEXT,
  ends_at TEXT,
- created_by TEXT NOT NULL REFERENCES users(id),
+ created_by TEXT REFERENCES users(id),
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
