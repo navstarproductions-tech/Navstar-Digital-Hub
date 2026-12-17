@@ -17,6 +17,16 @@ const guestKey = async request => { const token=cookieValue(request,guestCookieN
 const isManager = user => !!user&&['admin','principal'].includes(user.role);
 const canSeeAudience = (poll,user) => isManager(user)||(!!user?.id&&poll.created_by===user.id)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
 const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(poll.starts_at)<=Date.now())&&(!poll.ends_at||Date.parse(poll.ends_at)>=Date.now());
+const normGeo = value => String(value||'').trim().toLocaleLowerCase('en');
+const restrictedLevel = poll => ['county','constituency','ward','polling_station'].includes(String(poll?.election_level||''))?String(poll.election_level):'';
+const requiredGeoFields = level => level==='county'?['county']:level==='constituency'?['county','constituency']:['county','constituency','ward'];
+const geographyComplete = (level,geo) => !level||requiredGeoFields(level).every(key=>normGeo(geo?.[key]));
+const voterMatchesPollArea = (poll,geo) => {
+ const level=restrictedLevel(poll),expected=parseObject(poll.geography_json);
+ if(!level)return true;
+ if(!geographyComplete(level,geo))return false;
+ return requiredGeoFields(level).every(key=>normGeo(geo?.[key])===normGeo(expected?.[key]));
+};
 
 async function shapePoll(db,poll,user,guest,deviceHash=null){
  const options=parse(poll.options_json);
@@ -33,7 +43,7 @@ async function shapePoll(db,poll,user,guest,deviceHash=null){
  const total=(rows.results||[]).length;
  const percentageBase=poll.allow_multiple?counts.reduce((sum,n)=>sum+n,0):total;
  const now=Date.now(),open=pollIsOpen(poll);
- const resultsVisible=poll.results_visibility==='always'||voted||poll.status==='closed'||(poll.ends_at&&Date.parse(poll.ends_at)<now);
+ const resultsVisible=!!restrictedLevel(poll)||poll.results_visibility==='always'||voted||poll.status==='closed'||(poll.ends_at&&Date.parse(poll.ends_at)<now);
  const comments=poll.allow_comments?await db.prepare("SELECT id,author_name,body,created_at FROM institution_poll_comments WHERE poll_id=? AND status='visible' ORDER BY created_at DESC LIMIT 30").bind(poll.id).all():{results:[]};
  const suggestions=isManager(user)?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
  return {
@@ -105,6 +115,7 @@ export async function onRequestPost({request,env}){
   if(!poll)return error('Poll not found.',404);
   if(!pollIsOpen(poll))return error('This poll is not currently accepting votes.');
   if(!canSeeAudience(poll,user))return error('This poll is restricted to its selected audience.',403);
+  if(restrictedLevel(poll)&&!voterMatchesPollArea(poll,body.geography))return error('You are outside this election’s eligible area. You can view the results, but voting is restricted to the selected county, constituency and ward.',403);
   if(poll.voting_mode==='account'&&!user)return error('Sign in to vote in this poll.',401);
   const needsEmailVerification=true;
   let verifiedVoter=null;
@@ -169,6 +180,7 @@ export async function onRequestPost({request,env}){
  const electionLevel=['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:'';
  const electionTitle=safeString(body.electionTitle,180);
  const geography=body.geography&&typeof body.geography==='object'?body.geography:{};
+ if(pollType==='election'&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
   const optionColors=Array.isArray(body.optionColors)?body.optionColors.slice(0,12).map(c=>/^#[0-9a-f]{6}$/i.test(String(c))?String(c):'#2563eb'):options.map((_,i)=>['#2563eb','#059669','#d97706','#7c3aed','#db2777','#0891b2','#ea580c','#4f46e5','#65a30d','#e11d48','#0d9488','#9333ea'][i%12]);geography.optionColors=optionColors;
  const candidateProfiles=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
  if(pollType==='election'){if(!electionTitle||!electionLevel)return error('Election title and voting level are required.');if(candidateProfiles.length!==options.length||candidateProfiles.some((c,i)=>!c.name||c.name!==options[i]))return error('Every election option must have a matching candidate profile.');for(const c of candidateProfiles){if(c.photoUrl&&!(c.photoUrl.startsWith('https://')||c.photoUrl.startsWith('/api/polls/candidate-photo/')))return error('Upload a candidate photograph or use a secure HTTPS image link.');}}
@@ -203,6 +215,7 @@ export async function onRequestPatch({request,env}){
   if(pollType==='election'&&(!electionTitle||!electionLevel||candidateProfiles.length!==options.length||candidateProfiles.some((c,i)=>!c.name||c.name!==options[i])))return error('Complete the official election name, voting level and each candidate profile.');
   for(const c of candidateProfiles){if(c.photoUrl&&!(c.photoUrl.startsWith('https://')||c.photoUrl.startsWith('/api/polls/candidate-photo/')))return error('Upload a candidate photograph or use a secure HTTPS image link.');}
   const geography=body.geography&&typeof body.geography==='object'?body.geography:{};
+  if(pollType==='election'&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
   const colors=Array.isArray(body.optionColors)?body.optionColors.slice(0,12).map(c=>/^#[0-9a-f]{6}$/i.test(String(c))?String(c):'#2563eb'):[];
   geography.optionColors=colors;
   const starts=body.startsAt?safeString(body.startsAt,40):null,ends=body.endsAt?safeString(body.endsAt,40):null;
