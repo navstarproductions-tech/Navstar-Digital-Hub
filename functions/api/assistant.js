@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Cloudflare Workers AI is not connected to this Production deployment. Check the AI binding and redeploy.', code: 'AI_BINDING_MISSING', requestId }, 503, requestId);
     }
 
-    if (!env.DB) return json({ error: 'Navstar AI usage controls are temporarily unavailable. Please try again later.', code: 'AI_USAGE_DB_UNAVAILABLE', requestId }, 503, requestId);
+    if (!env.DB) return json({ error: 'Navstar AI settings are temporarily unavailable. Please try again later.', code: 'AI_USAGE_DB_UNAVAILABLE', requestId }, 503, requestId);
 
     stage = 'read_request';
     const raw = await request.text();
@@ -101,7 +101,6 @@ export async function onRequestPost({ request, env }) {
     }
 
     const sessionUser = env.DB ? await getSession(request, env).catch(() => null) : null;
-    const customerUser = env.DB && !sessionUser ? await getCustomerSession(request, env).catch(() => null) : null;
     const requestedContext = clean(body.context, 24) || 'public';
     if (requestedContext === 'admin' && sessionUser?.role !== 'admin') return json({ error: 'Administrator AI requires an active administrator sign-in.', code: 'AI_ADMIN_AUTH_REQUIRED', requestId }, 403, requestId);
     if (requestedContext === 'student' && sessionUser?.role !== 'student') return json({ error: 'Student AI requires an active student sign-in.', code: 'AI_STUDENT_AUTH_REQUIRED', requestId }, 403, requestId);
