@@ -185,7 +185,8 @@ export async function onRequestPatch({request,env}){
  const id=safeString(body.id,80);
  if(['generate-results','finalise-results'].includes(body.action)){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();if(!poll)return error('Poll not found.',404);
-  if(body.action==='finalise-results'&&(!actor||!(['admin','principal'].includes(actor.role)||poll.created_by===actor.id)))return error('Only the poll creator or an authorised administrator can declare final results.',403);\n  if(body.action==='generate-results'&&poll.audience!=='public'&&!actor)return error('Sign in to generate results for this restricted poll.',401);
+  if(body.action==='finalise-results'&&(!actor||!(['admin','principal'].includes(actor.role)||poll.created_by===actor.id)))return error('Only the poll creator or an authorised administrator can declare final results.',403);
+  if(body.action==='generate-results'&&poll.audience!=='public'&&!actor)return error('Sign in to generate results for this restricted poll.',401);
   if(body.action==='finalise-results'&&poll.status!=='closed')return error('Close the election before declaring final results.',409);
   const ballots=await env.DB.prepare('SELECT option_indexes,geography_json FROM institution_poll_ballots WHERE poll_id=?').bind(id).all();const opts=parse(poll.options_json),counts=opts.map(()=>0),areas={};
   for(const b of ballots.results||[]){const selected=parse(b.option_indexes);for(const n of selected){if(Number.isInteger(n)&&n>=0&&n<counts.length)counts[n]++;}const geo=parseObject(b.geography_json);const key=[geo.country,geo.county,geo.constituency,geo.ward,geo.pollingStation].filter(Boolean).join(' / ')||'Unspecified location';if(!areas[key])areas[key]={votes:0,counts:opts.map(()=>0)};areas[key].votes++;for(const n of selected){if(Number.isInteger(n)&&n>=0&&n<opts.length)areas[key].counts[n]++;}}
