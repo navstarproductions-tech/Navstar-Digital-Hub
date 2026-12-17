@@ -79,9 +79,8 @@ export function DonationsPage() {
       setPaymentAuthenticated(Boolean(payment.authenticated));
 
       setMessage(`Processing M-Pesa payment for ${payment.reference || donation.reference || donation.id}. ${payment.message || 'Check your phone for the official M-Pesa prompt.'}`);
-      for (let attempt = 0; attempt < 24; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 5000));
-        const statusResponse = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { headers: { Accept: 'application/json' } });
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const statusResponse = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
         if (!statusResponse.ok) { if (attempt < 59) await new Promise((resolve) => window.setTimeout(resolve, 1500)); continue; }
         const data = await statusResponse.json() as PaymentStatus;
         const current = data.payment;
@@ -91,8 +90,9 @@ export function DonationsPage() {
           setPaymentStage('success');
           break;
         }
-        if (current?.status === 'failed') { setMessage(`Payment not completed: ${current.result_description || 'M-Pesa did not confirm this payment.'} You may try again when ready.`); setPaymentStage('error'); break; }
-        if (attempt === 23) { setMessage(`Payment is still awaiting Safaricom confirmation. Keep reference ${payment.reference || donation.reference} and check again shortly.`); setPaymentStage('pending'); }
+        if (current?.status === 'failed') { setMessage(mpesaFeedback(current.result_description)); setPaymentStage('error'); break; }
+        if (attempt === 59) { setMessage(`Safaricom has not sent a final response yet. Your payment is still pending. Check your phone and M-Pesa messages before retrying, so you do not pay twice. Keep reference ${payment.reference || donation.reference} and check again shortly.`); setPaymentStage('pending'); }
+        else await new Promise((resolve) => window.setTimeout(resolve, 1500));
       }
     } catch (error) {
       setMessage(mpesaFeedback(error instanceof Error ? error.message : 'Payment prompt could not be started. Please try again.'));
