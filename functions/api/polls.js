@@ -15,7 +15,7 @@ const originFor = request => new URL(request.url).origin;
 const hash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 const guestKey = async request => { const token=cookieValue(request,guestCookieName); return token?{key:'guest:'+await hash(token),token}:null; };
 const isManager = user => !!user&&['admin','principal'].includes(user.role);
-const canSeeAudience = (poll,user) => isManager(user)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
+const canSeeAudience = (poll,user) => isManager(user)||poll.created_by===user?.id||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
 const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(poll.starts_at)<=Date.now())&&(!poll.ends_at||Date.parse(poll.ends_at)>=Date.now());
 
 async function shapePoll(db,poll,user,guest,deviceHash=null){
@@ -46,9 +46,9 @@ async function shapePoll(db,poll,user,guest,deviceHash=null){
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
  const user=await getSession(request,env),manager=isManager(user),guest=await guestKey(request);
- const rows=await env.DB.prepare(manager
-  ?"SELECT * FROM institution_polls WHERE status IN ('pending','draft','open','closed') ORDER BY created_at DESC LIMIT 100"
-  :"SELECT * FROM institution_polls WHERE status IN ('open','closed') ORDER BY created_at DESC LIMIT 100").all();
+ const rows=manager
+  ?await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('pending','draft','open','closed') ORDER BY created_at DESC LIMIT 100").all()
+  :await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') OR created_by=? ORDER BY created_at DESC LIMIT 100").bind(user?.id||'').all();
  const deviceToken=cookieValue(request,deviceCookieName),deviceHash=deviceToken?await hash(deviceToken):null;
  const polls=[];
  for(const poll of rows.results||[]){if(!canSeeAudience(poll,user))continue;polls.push(await shapePoll(env.DB,poll,user,guest,deviceHash));}
