@@ -6,31 +6,32 @@ import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const navigation = [
+const primaryNavigation = [
   { label: 'Home', to: '/' },
-  { label: 'Services', to: '/services' },
-  { label: 'Navstar AI', to: '/ai' },
   { label: 'Courses', to: '/courses' },
-  { label: 'About', to: '/about' },
-  { label: 'Forum', to: '/forum' },
-  { label: 'News & Events', to: '/news' },
+  { label: 'Services', to: '/services' },
+  { label: 'Campus Life', to: '/campus-life' },
   { label: 'Admission Letters', to: '#admissions' },
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
-  { label: 'Donate', to: '#donate' },
-  { label: 'Student Gateway', to: '/login?role=student' },
+  { label: 'Music', to: '/music' },
 ];
 
-const contactTicker = [
-  'CALL / WHATSAPP: +254 797 688 576',
-  'CALL / WHATSAPP: +254 706 637 485',
-  'EMAIL: navstardigitalhub@gmail.com',
-  'NAVSTAR DIGITAL HUB • HOME OF TECHNOCRATS',
-  'ALL CYBER, ICT, TRAINING & DIGITAL SERVICES',
-  'FIND US ON GOOGLE MAPS: NAVSTAR DIGITAL',
+const moreNavigation = [
+  { label: 'Events', to: '/events' },
+  { label: 'News', to: '/news' },
+  { label: 'Gallery', to: '/gallery' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Forum', to: '/forum' },
+  { label: 'Navstar AI', to: '/ai' },
+  { label: 'Learning', to: '/learning' },
+  { label: 'Fee Structure', to: '/fee-structure' },
+  { label: 'Course Booklet', to: '/resources/course-booklet' },
+  { label: 'Student Gateway', to: '/login?role=student' },
+  { label: 'Donate', to: '#donate' },
 ];
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);\n  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
@@ -78,7 +79,7 @@ export function Navbar() {
     return () => { active = false; window.removeEventListener('navstar:customer-auth-changed', loadHeaderData); };
   }, []);
 
-  const closeMenu = () => setIsOpen(false);
+  const closeMenu = () => { setIsOpen(false); setMoreOpen(false); };
 
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b-2 border-green-500 bg-blue-950 text-white shadow-sm">
@@ -89,8 +90,22 @@ export function Navbar() {
             <span className="max-w-[112px] truncate text-[11px] font-black tracking-tight text-white sm:max-w-[170px] sm:text-xs 2xl:max-w-none 2xl:text-sm">{brandName}</span>
           </Link>
 
-          <div className="hidden xl:flex min-w-0 flex-1 items-center justify-between gap-0.5 px-1 2xl:px-2">
-            {navigation.map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-blue-100 hover:bg-white/10" aria-haspopup="dialog">{item.label}</button> : item.to === '#donate' ? <button key={item.to} type="button" onClick={() => setDonationOpen(true)} className="whitespace-nowrap rounded-lg bg-amber-300 px-1.5 py-2 text-xs font-extrabold text-blue-950 shadow-md shadow-amber-400/20 transition-colors hover:bg-amber-200 2xl:px-2" aria-haspopup="dialog">{item.label}</button> : item.external ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-2.5">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-1.5 py-2 text-xs font-bold transition-colors 2xl:px-2.5 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+          <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
+            {primaryNavigation.map((item) => item.to === '#admissions'
+              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 hover:bg-white/10 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
+              : item.external
+                ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
+                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+            <div className="relative">
+              <button type="button" onClick={() => setMoreOpen(v => !v)} aria-expanded={moreOpen} className={`whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${moreOpen ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>More <span aria-hidden="true">⌄</span></button>
+              <AnimatePresence>
+                {moreOpen && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-full z-[70] mt-2 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-amber-300/50 bg-blue-950 p-2 shadow-2xl">
+                  {moreNavigation.map(item => item.to === '#donate'
+                    ? <button key={item.to} type="button" onClick={() => { setMoreOpen(false); setDonationOpen(true); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-extrabold text-amber-300 hover:bg-white/10">{item.label}</button>
+                    : <NavLink key={item.to} to={item.to} onClick={() => setMoreOpen(false)} className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm font-semibold ${isActive ? 'bg-amber-300 text-blue-950' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+                </motion.div>}
+              </AnimatePresence>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
@@ -106,20 +121,6 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="relative overflow-hidden border-t-2 border-green-500 border-b-2 bg-blue-900 py-2.5">
-        <motion.div
-          className="flex w-max items-center gap-8 whitespace-nowrap"
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{ duration: 58, ease: 'linear', repeat: Infinity }}
-        >
-          {[...contactTicker, ...contactTicker].map((item, index) => (
-            <span key={index} className="shrink-0 font-serif text-xs font-bold italic tracking-[.08em] text-white sm:text-sm">
-              {item}<span className="ml-8 text-amber-300">✦</span>
-            </span>
-          ))}
-        </motion.div>
-      </div>
-
       <AnimatePresence>
         {isOpen && (
           <motion.div id="navstar-public-navigation-menu" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.16 }} className="absolute right-2 top-full z-[60] max-h-[min(75svh,640px)] w-[min(92vw,380px)] overflow-y-auto overscroll-contain rounded-2xl border border-amber-300/70 bg-blue-950 p-3 shadow-2xl shadow-blue-950/40 xl:hidden">
@@ -128,7 +129,7 @@ export function Navbar() {
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {navigation.map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '#donate' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonationOpen(true); }} className="rounded-xl bg-amber-300 px-3 py-3 text-left text-sm font-extrabold text-blue-950 transition hover:bg-amber-200">Donate</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
+              {[...primaryNavigation, ...moreNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '#donate' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonationOpen(true); }} className="rounded-xl bg-amber-300 px-3 py-3 text-left text-sm font-extrabold text-blue-950 transition hover:bg-amber-200">Donate</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
               {signedInUser ? <div className="rounded-xl border border-amber-300/50 bg-white/10 px-3 py-3 text-sm font-bold text-white sm:col-span-2">Hi, {signedInUser.name}</div> : <Link to="/account" className="rounded-xl bg-amber-300 px-3 py-3 text-sm font-extrabold text-blue-950" onClick={closeMenu}>Log in / Sign up</Link>}
               <Link to="/services#service-cart" className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 hover:bg-white/10" onClick={closeMenu}>Your orders / Cart</Link>
               {signedInUser && <button onClick={() => { closeMenu(); void signOut(); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-amber-200 hover:bg-white/10">Log out</button>}
