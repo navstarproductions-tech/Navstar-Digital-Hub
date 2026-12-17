@@ -13,14 +13,15 @@ async function shapePoll(db,poll,user){
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
  const user=await getSession(request,env);
- const rows=await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') ORDER BY created_at DESC LIMIT 100").all();
- const polls=[]; for(const p of rows.results||[]){if(p.audience==='student'&&user?.role!=='student')continue;if(p.audience==='staff'&&(!user||!['admin','principal','tutor','finance','admissions'].includes(user.role)))continue;polls.push(await shapePoll(env.DB,p,user));}
- return json({polls,canManage:!!user&&['admin','principal'].includes(user.role)});
+ const canManage=!!user&&['admin','principal'].includes(user.role);
+ const rows=await env.DB.prepare(canManage?"SELECT * FROM institution_polls WHERE status IN ('pending','open','closed') ORDER BY created_at DESC LIMIT 100":"SELECT * FROM institution_polls WHERE status IN ('open','closed') ORDER BY created_at DESC LIMIT 100").all();
+ const polls=[]; for(const p of rows.results||[]){if(p.status==='pending'&&!canManage)continue;if(p.audience==='student'&&user?.role!=='student')continue;if(p.audience==='staff'&&(!user||!['admin','principal','tutor','finance','admissions'].includes(user.role)))continue;polls.push(await shapePoll(env.DB,p,user));}
+ return json({polls,canManage});
 }
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  if(!env.DB)return error('Polls are not configured.',503);
- const user=await getSession(request,env); if(!user)return error('Sign in to vote or create a poll.',401);
+ const user=await getSession(request,env);
  let body;try{body=await readJson(request,12000)}catch{return error('Invalid poll request.');}
  if(body.action==='vote'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
@@ -34,13 +35,13 @@ export async function onRequestPost({request,env}){
   catch{return error('You have already voted in this poll.',409);}
   return json({saved:true,poll:await shapePoll(env.DB,poll,user)});
  }
- if(!['admin','principal'].includes(user.role))return error('Only authorised administrators can create polls.',403);
+ // Public visitors may submit a poll. It remains pending until an administrator approves it.
  const question=safeString(body.question,300),description=safeString(body.description,2000),options=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[],audience=['public','student','staff'].includes(body.audience)?body.audience:'public';
  if(question.length<5||options.length<2||options.length>10||new Set(options.map(x=>x.toLowerCase())).size!==options.length)return error('Enter a question and 2–10 unique options.');
  const starts=body.startsAt?safeString(body.startsAt,40):null,ends=body.endsAt?safeString(body.endsAt,40):null;
  if(starts&&!Number.isFinite(Date.parse(starts)))return error('Invalid poll start date.');if(ends&&(!Number.isFinite(Date.parse(ends))||(starts&&Date.parse(ends)<=Date.parse(starts))))return error('Poll end must follow its start.');
- const id=uuid(),status=body.publish?'open':'draft';
- await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,question,description,JSON.stringify(options),audience,body.allowMultiple?1:0,body.anonymous?1:0,status,starts,ends,user.id).run();
+ const id=uuid(),status=user&&['admin','principal'].includes(user.role)&&body.publish?'open':'pending';
+ await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,question,description,JSON.stringify(options),audience,body.allowMultiple?1:0,body.anonymous?1:0,status,starts,ends,user?.id||null).run();
  return json({created:true,id},201);
 }
 export async function onRequestPatch({request,env}){
