@@ -124,7 +124,14 @@ export async function onRequestPost({request,env}) {
     emergencyContactName:match.emergency_contact_name||saved.emergencyContactName||'',
     emergencyContactPhone:match.emergency_contact_phone||saved.emergencyContactPhone||'',
     emergencyContactRelationship:match.emergency_contact_relationship||saved.emergencyContactRelationship||'',
-    supportNeeds:match.support_needs||saved.supportNeeds||''
+    supportNeeds:match.support_needs||saved.supportNeeds||'',
+    religion:saved.religion||'',ethnicity:saved.ethnicity||'',
+    educationYearCompleted:saved.educationYearCompleted||'',currentStatus:saved.currentStatus||'',
+    parentsStatus:saved.parentsStatus||'',fatherName:saved.fatherName||'',fatherPhone:saved.fatherPhone||'',
+    motherName:saved.motherName||'',motherPhone:saved.motherPhone||'',guardianName:saved.guardianName||'',guardianPhone:saved.guardianPhone||'',
+    nextOfKinName:saved.nextOfKinName||'',nextOfKinRelationship:saved.nextOfKinRelationship||'',nextOfKinPhone:saved.nextOfKinPhone||'',
+    identityDocumentKey:saved.identityDocumentKey||'',passportPhotoKey:saved.passportPhotoKey||'',
+    educationDocumentKeys:saved.educationDocumentKeys||'[]'
   };
   return json({verified:true,verificationToken:token,prefill,activeCourses:activeCourses.map(item=>({courseId:item.course_id,title:item.title,status:item.status})),message:'Identity verified. Your existing details have been loaded. Review them, complete any missing fields, accept the rules and continue to payment.'});
 }
