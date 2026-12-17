@@ -437,3 +437,66 @@ body::-webkit-scrollbar,
 .navstar-student button:focus-visible,
 .navstar-student a:focus-visible { outline:2px solid #f5c542; outline-offset:2px; }
 
+
+
+/* Responsive fit: keep the public site usable at browser zoom levels and
+   narrow effective viewports without forcing page-wide horizontal scrolling. */
+html, body, #root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+body { overflow-x: clip; }
+#root > * { min-width: 0; max-width: 100%; }
+:where(main, section, article, aside, header, footer, nav, form, fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+:where(img, video, canvas, svg) { max-width: 100%; }
+:where(input, select, textarea, button) { max-width: 100%; }
+:where(.grid, .flex) > * { min-width: 0; }
+:where(p, h1, h2, h3, h4, a, label, td, th) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  :where(.container) {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 640px) {
+  :where(main, section, article) { scroll-margin-top: 5rem; }
+  :where(table) { font-size: .8125rem; }
+}
+
+/* The Campus Life hub uses a wrapping tab grid and contains each original
+   page inside the available viewport. Wide tables/code scroll locally. */
+.navstar-campus-life,
+.navstar-campus-life > div,
+.navstar-campus-life > div > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.navstar-campus-life :where(.container, .max-w-7xl, .max-w-6xl, .max-w-5xl) {
+  min-width: 0;
+  max-width: 100%;
+}
+.navstar-campus-life :where(img, video, iframe, canvas) {
+  max-width: 100%;
+}
+.navstar-campus-life :where(pre, .overflow-x-auto, table) {
+  max-width: 100%;
+}
+.navstar-campus-life :where(pre, table) {
+  overflow-x: auto;
+}
+.navstar-campus-life :where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .navstar-campus-life > div:first-child { padding-left: .5rem; padding-right: .5rem; }
+  .navstar-campus-life > div:first-child button { min-height: 42px; }
+  .navstar-campus-life :where(.grid) { min-width: 0; }
+}
