@@ -272,7 +272,7 @@ export function EnrollmentPage() {
     if (!validateStep()) return;
     if (step === 6) {
       const form=document.getElementById('navstar-application-form') as HTMLFormElement|null;
-      if(form) setReviewData(Object.fromEntries(new FormData(form).entries()) as Record<string,string>);
+      if(form) setReviewData(Object.fromEntries(new FormData(form).entries()) as unknown as Record<string,string>);
     }
     setStep(value=>Math.min(7,value+1));
     setStatus('');
@@ -379,7 +379,7 @@ export function EnrollmentPage() {
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="support-needs">Accessibility or learning support needs</Label><textarea id="support-needs" name="supportNeeds" defaultValue={prefill.supportNeeds||''} rows={4} className={textAreaClass} placeholder="Optional"/></div>
                 </div>
                 <div data-wizard-step={4} className={step===4?'grid gap-4 sm:grid-cols-2':'hidden'}>
-                  <div className="space-y-2"><Label htmlFor="preferred-intake">Preferred intake *</Label><Input id="preferred-intake" name="preferredIntake" value={preferredIntake} onChange={event=>setPreferredIntake(event.target.value)} required placeholder="Current intake from Navstar's intake calendar"/></div>
+                  <div className="space-y-2"><Label htmlFor="preferred-intake">Preferred intake *</Label><Input id="preferred-intake" name="preferredIntake" value={preferredIntake} readOnly required placeholder="Assigned from Navstar's active intake calendar"/></div>
                   <div className="space-y-2"><Label htmlFor="campus-name">Preferred campus</Label><Input id="campus-name" name="campusName" value={campusName} onChange={event=>setCampusName(event.target.value)} placeholder="Enter your preferred campus"/></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="campus-location">Campus location</Label><Input id="campus-location" name="campusLocation" value={campusLocation} onChange={event=>setCampusLocation(event.target.value)} placeholder="Campus town / location"/></div>
                 </div>
