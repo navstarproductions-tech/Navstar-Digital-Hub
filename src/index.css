@@ -534,3 +534,99 @@ body { overflow-x: clip; }
 .navstar-ticker-shell:hover .navstar-ticker-track { animation-play-state:paused; }
 @keyframes navstar-ticker-rtl { from { transform:translate3d(0,0,0); } to { transform:translate3d(-50%,0,0); } }
 @media (prefers-reduced-motion: reduce) { .navstar-ticker-track { animation-duration:24s; } }
+
+
+/* Unified Navstar portal skin: shared with the public Home experience. */
+.navstar-student,
+.navstar-portal {
+  color: #e8eefb;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(13, 91, 171, .20), transparent 38%),
+    radial-gradient(ellipse at 0% 80%, rgba(5, 119, 94, .10), transparent 34%),
+    #050b1b;
+}
+.navstar-student header,
+.navstar-portal > section:first-child {
+  background-color: #071a38;
+  border-color: rgba(148, 163, 184, .20);
+}
+.navstar-student aside {
+  background: linear-gradient(180deg, #0b2348 0%, #071a38 100%) !important;
+  border-color: rgba(148, 163, 184, .18);
+}
+.navstar-student .bg-white,
+.navstar-portal .bg-white {
+  background-color: #111c30 !important;
+  color: #e8eefb !important;
+}
+.navstar-student .bg-slate-50,
+.navstar-portal .bg-slate-50 {
+  background-color: #17243a !important;
+}
+.navstar-student .bg-slate-100,
+.navstar-portal .bg-slate-100 {
+  background-color: #1b2a42 !important;
+}
+.navstar-student .text-slate-950,
+.navstar-student .text-slate-900,
+.navstar-student .text-slate-800,
+.navstar-student .text-slate-700,
+.navstar-portal .text-slate-950,
+.navstar-portal .text-slate-900,
+.navstar-portal .text-slate-800,
+.navstar-portal .text-slate-700 {
+  color: #e8eefb !important;
+}
+.navstar-student .text-slate-600,
+.navstar-student .text-slate-500,
+.navstar-portal .text-slate-600,
+.navstar-portal .text-slate-500 {
+  color: #a8b8d0 !important;
+}
+.navstar-student .border,
+.navstar-student [class*="border-slate-"],
+.navstar-portal .border,
+.navstar-portal [class*="border-slate-"] {
+  border-color: rgba(148, 163, 184, .20) !important;
+}
+.navstar-student input,
+.navstar-student select,
+.navstar-student textarea,
+.navstar-portal input,
+.navstar-portal select,
+.navstar-portal textarea {
+  color: #eef5ff;
+  background-color: #0b1629;
+  border-color: rgba(148, 163, 184, .30);
+}
+.navstar-student input::placeholder,
+.navstar-student textarea::placeholder,
+.navstar-portal input::placeholder,
+.navstar-portal textarea::placeholder {
+  color: #8295b2;
+}
+.navstar-student .bg-cyan-50,
+.navstar-portal .bg-cyan-50,
+.navstar-student .bg-blue-50,
+.navstar-portal .bg-blue-50,
+.navstar-student .bg-emerald-50,
+.navstar-portal .bg-emerald-50 {
+  background-color: rgba(13, 148, 136, .13) !important;
+}
+.navstar-student .text-cyan-800,
+.navstar-student .text-blue-800,
+.navstar-portal .text-cyan-800,
+.navstar-portal .text-blue-800 {
+  color: #f5c542 !important;
+}
+.navstar-student .bg-\[\#0047AB\] {
+  background-color: #0755b8 !important;
+}
+.navstar-student .rounded-3xl,
+.navstar-portal .rounded-3xl {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+}
+@media (max-width: 767px) {
+  .navstar-student main,
+  .navstar-portal main { min-width: 0; }
+}
