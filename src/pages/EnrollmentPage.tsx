@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
+import { mpesaFeedback } from '@/lib/mpesa-feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -224,7 +225,7 @@ export function EnrollmentPage() {
     const formData = new FormData(event.currentTarget);
     setLoading(true); setStatus('');
     try { if (verifiedToken) await submitVerifiedApplication(verifiedToken); else await requestOtp(formData); }
-    catch (cause) { setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
+    catch (cause) { setStatus(cause instanceof Error ? mpesaFeedback(cause.message) : 'Could not start verification.'); }
     finally { setLoading(false); }
   };
 
@@ -257,7 +258,7 @@ export function EnrollmentPage() {
         setStatus('The M-Pesa prompt is still awaiting confirmation. Do not submit another application; check your phone and try the payment button again if needed.');
       }
     } catch (cause) {
-      setStatus(cause instanceof Error ? cause.message : 'Could not start the M-Pesa payment.');
+      setStatus(cause instanceof Error ? mpesaFeedback(cause.message) : 'Could not start the M-Pesa payment.');
     } finally { setLoading(false); }
   };
 
