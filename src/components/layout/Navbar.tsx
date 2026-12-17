@@ -20,7 +20,6 @@ const moreNavigation = [
   { label: 'Events', to: '/events' },
   { label: 'News', to: '/news' },
   { label: 'Gallery', to: '/gallery' },
-  { label: 'About Us', to: '/about' },
   { label: 'Forum', to: '/forum' },
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Learning', to: '/learning' },
