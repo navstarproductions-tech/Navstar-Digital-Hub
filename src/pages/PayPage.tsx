@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, LoaderCircle, Smartphone, Wallet } from 'lucide-react';
 import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
+import { mpesaFeedback } from '@/lib/mpesa-feedback';
 
 type Service = { id:string; name:string; category:string; price:string; priceAmount?:number|null; status:string };
 type PaymentState = { id:string; reference:string; status:string; receiptNumber?:string; resultDescription?:string };
@@ -58,12 +59,12 @@ export function PayPage() {
         const status=result.payment?.status||'pending';
         setPayment({id:prompt.id!,reference:requestData.reference||'',status,receiptNumber:result.payment?.receipt_number,resultDescription:result.payment?.result_description});
         if(status==='paid'){setMessage('Payment successful! Safaricom has confirmed your payment.'+(result.payment?.receipt_number?' M-Pesa receipt: '+result.payment.receipt_number+'.':''));return;}
-        if(status==='failed'){setMessage('Payment was not completed: '+(result.payment?.result_description||'Please check your phone or try again.'));return;}
-        if(attempt<40){await new Promise(resolve=>window.setTimeout(resolve,3000));return check(attempt+1);}
-        setMessage('Payment is still pending. You can leave this page and check again later.');
+        if(status==='failed'){setMessage(mpesaFeedback(result.payment?.result_description));return;}
+        if(attempt<60){await new Promise(resolve=>window.setTimeout(resolve,1500));return check(attempt+1);}
+        setMessage('Safaricom has not sent a final response yet. The payment is still pending. Check your phone and M-Pesa messages before retrying, so you do not pay twice. You can check this reference again later.');
       };
       await check(1);
-    }catch(error){setMessage(error instanceof Error?error.message:'Payment could not be started.');}
+    }catch(error){setMessage(mpesaFeedback(error instanceof Error?error.message:'Payment could not be started.'));}
     finally{setLoading(false);}
   };
 
