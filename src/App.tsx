@@ -7,6 +7,7 @@ import { BottomNavigation } from '@/components/layout/BottomNavigation';
 import { HomePage } from '@/pages/HomePage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { AboutPage } from '@/pages/AboutPage';
+import { CampusLifePage } from '@/pages/CampusLifePage';
 import { PublicEnrollmentPage } from '@/pages/PublicEnrollmentPage';
 import { StaffApplicationPage } from '@/pages/StaffApplicationPage';
 import { CoursesPage } from '@/pages/CoursesPage';
@@ -184,7 +185,7 @@ function AppShell() {
             <Route path="/student-recovery" element={<StudentRecoveryPage />} />
             <Route path="/account" element={<CustomerAccountPage />} />
             <Route path="/my-account" element={<MyAccountPage />} />
-            <Route path="/campus-life" element={<Navigate to="/forum#campus-life" replace />} />
+            <Route path="/campus-life" element={<CampusLifePage />} />
             <Route path="/admissions-letters" element={<DigitalHubPage />} />
             <Route path="/analytics" element={<DigitalHubPage />} />
             <Route path="/forum" element={<ForumPage />} />
