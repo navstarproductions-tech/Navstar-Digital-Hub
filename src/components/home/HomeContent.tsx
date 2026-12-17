@@ -6,7 +6,7 @@ import {
   ArrowRight, Award, BookOpen, Camera, CheckCircle2, ChevronDown,
   ChevronRight, Clock, Globe, GraduationCap, Image as ImageIcon, Mail,
   MapPin, MessageCircle, Minus, Monitor, Phone, Plus, Quote, ShieldCheck, Sparkles,
-  TrendingUp, Users, Wrench, Zap
+  TrendingUp, Users, Vote, Wrench, Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Course } from '@/types';
