@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { INITIAL_COURSES } from '@/data/courses';
+import { courseImageForTitle } from '@/data/course-images';
 import type { Course } from '@/types';
 import { GeographyPicker } from '@/components/GeographyPicker';
 
@@ -70,11 +71,11 @@ export function EnrollmentPage() {
         if (response.ok) {
           const result = await response.json() as { courses?: Course[] };
           const found = result.courses?.find(item => item.id === id);
-          if (found) { if (active) setCourse(found); return; }
+          if (found) { if (active) setCourse({ ...found, image: courseImageForTitle(found.title) || found.image }); return; }
         }
       } catch { /* The server remains the authority when the applicant submits. */ }
       const bundled = INITIAL_COURSES.find(item => item.id === id);
-      if (bundled && active) setCourse(bundled);
+      if (bundled && active) setCourse({ ...bundled, image: courseImageForTitle(bundled.title) || bundled.image });
       else if (active) navigate('/courses', { replace: true });
     };
     void loadCourse();
@@ -238,16 +239,16 @@ export function EnrollmentPage() {
   const currentStep = steps[step];
 
   return (
-    <main className="min-h-screen bg-slate-50 py-8 sm:py-12">
-      <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <Link to="/courses" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950"><ArrowLeft className="h-4 w-4"/> Courses</Link>
-        <div className="mb-7 mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 px-6 py-7 text-white shadow-lg sm:px-8">
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-amber-300">NAVSTAR DIGITAL HUB · ADMISSIONS</p>
+    <main className="relative min-h-screen overflow-hidden bg-[#050d1b] py-8 text-slate-900 sm:py-12"><div className="pointer-events-none absolute -left-40 top-20 h-[30rem] w-[30rem] rounded-full bg-blue-600/10 blur-3xl"/><div className="pointer-events-none absolute -right-40 top-[38rem] h-[30rem] w-[30rem] rounded-full bg-emerald-500/10 blur-3xl"/>
+      <div className="relative z-10 container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Link to="/courses" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-200 transition hover:text-white"><ArrowLeft className="h-4 w-4"/> Courses</Link>
+        <div className="relative mb-7 mt-5 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#07172f] via-[#103b68] to-[#07594d] px-6 py-8 text-white shadow-2xl shadow-black/30 sm:px-9 sm:py-9">
+          <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full bg-emerald-300/10 blur-3xl"/><p className="relative text-[10px] font-black uppercase tracking-[.24em] text-amber-300">NAVSTAR DIGITAL HUB · ADMISSIONS</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Student application</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">A guided application with secure identity checks, contact verification and M-Pesa payment confirmation.</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-white/15 px-3 py-1.5">{course.title}</span><span className="rounded-full bg-white/15 px-3 py-1.5">{course.duration}</span><span className="rounded-full bg-amber-300 px-3 py-1.5 text-blue-950">KSh {Number(course.price).toLocaleString('en-KE')}</span></div>
         </div>
-        {!identityCleared && <Card className="mb-6 overflow-hidden border-blue-200 shadow-md">
+        {!identityCleared && <Card className="mb-6 overflow-hidden rounded-2xl border border-blue-200 shadow-2xl shadow-black/20">
           <CardHeader className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 text-white">
             <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-300">Step 1 · Existing student check</p>
             <CardTitle className="text-xl text-white">Confirm your identity before applying</CardTitle>
@@ -262,15 +263,15 @@ export function EnrollmentPage() {
             {identityStatus&&<p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-5 text-blue-950 sm:col-span-2">{identityStatus}</p>}
           </CardContent>
         </Card>}
-        {identityCleared && existingCourses.length>0 && <Card className="mb-5 border-emerald-200 bg-emerald-50/60"><CardHeader><CardTitle className="text-base text-emerald-950">Existing Navstar course records</CardTitle><CardDescription className="text-emerald-900">Your identity has been verified. These course records were checked against the configured maximum.</CardDescription></CardHeader><CardContent className="space-y-2">{existingCourses.map(item=><div key={item.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3 text-sm"><span className="font-semibold text-slate-900">{item.title}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold capitalize text-emerald-900">{item.status.replace(/_/g,' ')}</span></div>)}</CardContent></Card>}
+        {identityCleared && existingCourses.length>0 && <Card className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50/90 shadow-xl"><CardHeader><CardTitle className="text-base text-emerald-950">Existing Navstar course records</CardTitle><CardDescription className="text-emerald-900">Your identity has been verified. These course records were checked against the configured maximum.</CardDescription></CardHeader><CardContent className="space-y-2">{existingCourses.map(item=><div key={item.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white p-3 text-sm"><span className="font-semibold text-slate-900">{item.title}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold capitalize text-emerald-900">{item.status.replace(/_/g,' ')}</span></div>)}</CardContent></Card>}
         {identityCleared && <>
-        <div className="mb-6 grid grid-cols-7 gap-1.5" aria-label="Application progress">
-          {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-blue-800':'bg-slate-200'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-blue-900':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
+        <div className="mb-6 grid grid-cols-6 gap-1.5 rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-xl" aria-label="Application progress">
+          {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-gradient-to-r from-blue-600 to-emerald-500':'bg-slate-700'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-emerald-200':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
         </div>
         <div className={registrationId ? "hidden" : "grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]"}>
           <form id="navstar-application-form" noValidate onSubmit={handleFinalSubmit} className="min-w-0 space-y-5">
-            <Card>
-              <CardHeader className="border-b bg-slate-50/80"><CardTitle className="text-xl">Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
+            <Card className="overflow-hidden rounded-2xl border-0 bg-white shadow-2xl shadow-black/25 ring-1 ring-slate-200">
+              <CardHeader className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50/60"><CardTitle className="text-xl">Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div data-wizard-step={0} className={step===0?'grid gap-4 sm:grid-cols-2':'hidden'}>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="full-name">Full legal name *</Label><Input id="full-name" name="fullName" defaultValue={prefill.fullName||''} autoComplete="name" required placeholder="As shown on your identity document"/></div>
@@ -317,9 +318,9 @@ export function EnrollmentPage() {
 
           </form>
           <aside className="space-y-4 lg:sticky lg:top-24">
-            <Card><CardHeader><CardTitle className="text-lg">Application summary</CardTitle><CardDescription>Official published course details</CardDescription></CardHeader><CardContent className="space-y-4"><div className="aspect-video overflow-hidden rounded-lg bg-slate-100"><img src={course.image} alt={course.title} className="h-full w-full object-cover"/></div><div><h2 className="font-bold text-slate-950">{course.title}</h2><p className="mt-1 text-sm text-slate-500">{course.duration} · {course.category}</p></div><div className="flex justify-between border-t pt-4 text-sm"><span className="text-slate-600">Published course fee</span><strong>KSh {Number(course.price).toLocaleString('en-KE')}</strong></div><div className="rounded-lg bg-blue-50 p-3 text-sm"><p className="font-bold text-blue-950">How payment works</p><p className="mt-1 leading-5 text-blue-900">After contact verification, Navstar sends an M-Pesa prompt for the configured admission fee. You must approve it on your phone. The remaining course balance can be paid later.</p></div></CardContent></Card>
-            <div className="rounded-xl border-l-2 border-blue-800 bg-white p-4 text-sm text-slate-700"><p className="font-bold">Secure admissions</p><p className="mt-2 leading-5">Email and mobile OTP verification is required. Payment is only marked successful after Safaricom confirms it.</p></div>
-            <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
+            <Card className="overflow-hidden rounded-2xl border-0 bg-white shadow-2xl shadow-black/25 ring-1 ring-slate-200"><CardHeader><CardTitle className="text-lg">Application summary</CardTitle><CardDescription>Official published course details</CardDescription></CardHeader><CardContent className="space-y-4"><div className="aspect-video overflow-hidden rounded-lg bg-slate-100"><img src={course.image} alt={course.title} className="h-full w-full object-cover"/></div><div><h2 className="font-bold text-slate-950">{course.title}</h2><p className="mt-1 text-sm text-slate-500">{course.duration} · {course.category}</p></div><div className="flex justify-between border-t pt-4 text-sm"><span className="text-slate-600">Published course fee</span><strong>KSh {Number(course.price).toLocaleString('en-KE')}</strong></div><div className="rounded-lg bg-blue-50 p-3 text-sm"><p className="font-bold text-blue-950">How payment works</p><p className="mt-1 leading-5 text-blue-900">After contact verification, Navstar sends an M-Pesa prompt for the configured admission fee. You must approve it on your phone. The remaining course balance can be paid later.</p></div></CardContent></Card>
+            <div className="rounded-xl border border-emerald-300/20 border-l-4 border-l-emerald-400 bg-slate-900 p-4 text-sm text-slate-200 shadow-xl"><p className="font-bold">Secure admissions</p><p className="mt-2 leading-5">Email and mobile OTP verification is required. Payment is only marked successful after Safaricom confirms it.</p></div>
+            <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-slate-900/80 p-4 text-xs leading-5 text-slate-400"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
         {loading && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title={registrationId ? 'Submitting your application' : 'Verifying your details'} description={registrationId ? 'Your verified application is being saved and the initial M-Pesa prompt is being sent. Please wait.' : 'Please wait while Navstar verifies your contact details securely.'}/>}
