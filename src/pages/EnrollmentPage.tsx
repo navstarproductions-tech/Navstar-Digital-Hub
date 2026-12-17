@@ -162,6 +162,7 @@ export function EnrollmentPage() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...Object.fromEntries(formData.entries()),
+        fullName: String(formData.get('idNameAsPerDocument') || formData.get('fullName') || ''),
         phone, courseId: course.id, courseTitle: course.title,
         verificationToken: token
       })
