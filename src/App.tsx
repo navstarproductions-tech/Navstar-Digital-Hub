@@ -159,7 +159,7 @@ function AppShell() {
 
   return (
     <>
-      <div className={standalone ? 'min-h-screen' : 'flex min-h-screen flex-col'}>
+      <div className={standalone ? 'min-h-screen' : 'flex min-h-screen flex-col pb-20 md:pb-0'}>
         {!standalone && <Navbar />}
         <div className="flex-1">
           <Routes>
