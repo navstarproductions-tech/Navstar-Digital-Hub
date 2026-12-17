@@ -30,10 +30,10 @@ export function Hero() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#030817]/70 via-[#06132b]/48 to-[#06132b]/35" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_20%,rgba(37,99,235,.20),transparent_38%),radial-gradient(ellipse_at_85%_15%,rgba(14,165,233,.13),transparent_34%),radial-gradient(ellipse_at_75%_90%,rgba(202,138,4,.10),transparent_32%)]" />
       </div>
-      <div className="container mx-auto grid min-h-[690px] items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.08fr_.92fr] lg:px-8 lg:py-24">
+      <div className="container mx-auto grid min-h-[570px] items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.08fr_.92fr] lg:px-8 lg:py-14">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .65 }}>
-          <div className="mb-6 flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md sm:p-4">
-            <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="h-16 w-24 shrink-0 object-contain sm:h-20 sm:w-32" fetchPriority="high" />
+          <div className="mb-5 flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md sm:p-4">
+            <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="h-14 w-22 shrink-0 object-contain sm:h-16 sm:w-28" fetchPriority="high" />
             <div className="min-w-0">
               <p className="text-xs font-black uppercase tracking-[.18em] text-white sm:text-sm">Welcome to Navstar Digital Hub</p>
               <p className="mt-1 text-[10px] font-bold tracking-[.16em] text-amber-300 sm:text-xs">HOME OF TECHNOCRATS</p>
@@ -44,10 +44,10 @@ export function Hero() {
             Think digital.
             <span className="block bg-gradient-to-r from-sky-300 via-blue-400 to-amber-300 bg-clip-text text-transparent">Create the future.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
             Learn technology, sharpen your skills and get dependable digital support. From computer training and programming to graphic design, online services and technical solutions — make your next move with Navstar.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Button asChild size="lg" className="h-12 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 px-7 font-bold text-white shadow-lg shadow-blue-950/40 hover:from-blue-500 hover:to-sky-400">
               <Link to="/courses">Explore courses <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
@@ -58,9 +58,9 @@ export function Hero() {
               <Link to="/portals"><LogIn className="mr-2 h-4 w-4" /> Portal sign in</Link>
             </Button>
           </div>
-          <div className="mt-12 grid gap-3 sm:grid-cols-3">
+          <div className="mt-7 grid gap-2 sm:grid-cols-3">
             {highlights.map(({ icon: Icon, label, detail }) => (
-              <div key={label} className="rounded-2xl border border-white/15 bg-[#07152c]/65 p-4 backdrop-blur-md">
+              <div key={label} className="rounded-xl border border-white/15 bg-[#07152c]/65 p-3 backdrop-blur-md">
                 <Icon className="mb-3 h-5 w-5 text-sky-300" />
                 <p className="text-sm font-bold text-white">{label}</p>
                 <p className="mt-1 text-xs text-slate-300">{detail}</p>
@@ -69,7 +69,7 @@ export function Hero() {
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .8, delay: .12 }} className="relative mx-auto w-full max-w-xl">
+        <motion.div initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: .8, delay: .12 }} className="relative mx-auto w-full max-w-lg">
           <div className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-blue-500/35 via-cyan-400/15 to-amber-300/25 blur-2xl" />
           <div className="relative overflow-hidden rounded-[2rem] border border-white/20 bg-[#0b1730]/80 p-4 shadow-2xl shadow-blue-950/50 backdrop-blur-xl sm:p-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -78,7 +78,7 @@ export function Hero() {
               <Cpu className="h-4 w-4 text-sky-300" />
             </div>
             <div className="relative mt-5 overflow-hidden rounded-2xl">
-              <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85" alt="A team collaborating on digital technology" className="h-64 w-full object-cover sm:h-80" />
+              <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=85" alt="A team collaborating on digital technology" className="h-56 w-full object-cover sm:h-72" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#071126] via-[#071126]/10 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">
                 <p className="text-xs font-bold uppercase tracking-[.25em] text-amber-300">Skills • Services • Solutions</p>
