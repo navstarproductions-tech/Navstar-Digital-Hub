@@ -132,12 +132,12 @@ export function EnrollmentPage() {
     setPaymentAuthenticated(Boolean(payment.authenticated));
     setStatus(payment.message || 'M-Pesa prompt sent. Complete payment on your phone.');
     let confirmed = false;
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      await new Promise(resolve => window.setTimeout(resolve, 3000));
-      const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`);
-      const checkData = await check.json() as {payment?:{status?:string}};
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { cache: 'no-store' });
+      const checkData = await check.json() as {payment?:{status?:string;result_description?:string}};
       if (checkData.payment?.status === 'paid') { confirmed = true; break; }
-      if (checkData.payment?.status === 'failed') throw new Error('M-Pesa did not confirm this payment. You can request another prompt.');
+      if (checkData.payment?.status === 'failed') throw new Error(mpesaFeedback(checkData.payment.result_description));
+      if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
     }
     if (confirmed) {
       setPaymentConfirmed(true);
@@ -244,12 +244,12 @@ export function EnrollmentPage() {
       setPaymentAuthenticated(Boolean(payment.authenticated));
       setStatus(payment.message || 'M-Pesa prompt sent. Approve it on your phone.');
       let confirmed = false;
-      for (let attempt = 0; attempt < 30; attempt += 1) {
-        await new Promise(resolve => window.setTimeout(resolve, 3000));
-        const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`);
-        const checkData = await check.json() as {payment?:{status?:string}};
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { cache: 'no-store' });
+        const checkData = await check.json() as {payment?:{status?:string;result_description?:string}};
         if (checkData.payment?.status === 'paid') { confirmed = true; break; }
-        if (checkData.payment?.status === 'failed') throw new Error('Safaricom did not confirm this payment. You can request another prompt.');
+        if (checkData.payment?.status === 'failed') throw new Error(mpesaFeedback(checkData.payment.result_description));
+        if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
       }
       if (confirmed) {
         setPaymentConfirmed(true);
