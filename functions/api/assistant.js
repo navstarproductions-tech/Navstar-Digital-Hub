@@ -51,29 +51,10 @@ async function convertDocument(env, file, decoded) {
   }
   return clean(item.data, 120000);
 }
-function eatDayStart() {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  return new Date(values.year + '-' + values.month + '-' + values.day + 'T00:00:00+03:00').toISOString();
-}
-async function usageIdentity(request, user) {
-  const raw = user?.id ? 'user:' + user.id : 'ip:' + (request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-}
-async function usageCount(DB, scope, keyHash) {
-  const row = await DB.prepare('SELECT COUNT(*) AS total FROM api_rate_limits WHERE scope = ? AND key_hash = ? AND created_at >= ?').bind(scope, keyHash, eatDayStart()).first();
-  return Number(row?.total || 0);
-}
-async function recordUsage(DB, scope, keyHash, count = 1) {
-  const statements = [];
-  for (let i = 0; i < count; i++) statements.push(DB.prepare('INSERT INTO api_rate_limits (id, scope, key_hash, created_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), scope, keyHash, new Date().toISOString()));
-  if (statements.length) await DB.batch(statements);
-}
 function friendlyAIError(error) {
   const message = clean(error?.message, 260);
   if (/limit|quota|neurons|rate.?limit|429/i.test(message)) {
-    return { status: 429, code: 'AI_USAGE_LIMIT', error: 'The Cloudflare AI daily free allowance or request limit has been reached. Please try again after the allowance resets.' };
+    return { status: 429, code: 'AI_PROVIDER_BUSY', error: 'The AI provider is temporarily unable to process this request. Please try again shortly.' };
   }
   if (/model.*(not found|unknown|unavailable)|404|410|5028/i.test(message)) {
     return { status: 503, code: 'AI_MODEL_UNAVAILABLE', error: 'The configured Cloudflare AI model is temporarily unavailable. Please contact Navstar support.' };
@@ -171,16 +152,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Please attach no more than five files per message.', code: 'AI_TOO_MANY_FILES', requestId }, 400, requestId);
     }
 
-    const identityHash = await usageIdentity(request, sessionUser || customerUser);
-    const textLimit = Math.max(1, Math.min(500, Number(aiSettings[context === 'admin' ? 'aiAdminDailyRequests' : context === 'student' ? 'aiStudentDailyRequests' : context === 'staff' ? 'aiStaffDailyRequests' : 'aiPublicDailyRequests']) || (context === 'admin' ? 100 : context === 'student' || context === 'staff' ? 60 : 20)));
-    const textUsed = await usageCount(env.DB, 'ai-text-day', identityHash);
-    if (textUsed >= textLimit) return json({ error: 'You have reached today’s Navstar AI message limit (' + textLimit + '). Please try again tomorrow or contact an administrator.', code: 'AI_DAILY_LIMIT', limit: textLimit, used: textUsed }, 429, requestId);
     const imageUploads = attachments.filter(file => clean(file?.kind, 20) === 'image').length;
-    const imageUploadLimit = Math.max(1, Math.min(30, Number(aiSettings.aiDailyImageUploads) || 5));
-    const imageUploadsUsed = await usageCount(env.DB, 'ai-image-upload-day', identityHash);
-    if (imageUploadsUsed + imageUploads > imageUploadLimit) return json({ error: 'Daily image upload limit reached. You may upload ' + imageUploadLimit + ' images per day.', code: 'AI_IMAGE_UPLOAD_DAILY_LIMIT', limit: imageUploadLimit, used: imageUploadsUsed }, 429, requestId);
-    await recordUsage(env.DB, 'ai-text-day', identityHash);
-    if (imageUploads) await recordUsage(env.DB, 'ai-image-upload-day', identityHash, imageUploads);
 
     stage = 'process_attachments';
     const currentUser = messages[messages.length - 1];
