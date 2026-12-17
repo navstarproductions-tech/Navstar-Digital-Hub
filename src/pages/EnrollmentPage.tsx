@@ -95,6 +95,7 @@ export function EnrollmentPage() {
 
   const validateStep = () => {
     if (uploadingDocuments) { setStatus('Please wait for document uploads to finish.'); return false; }
+    if (step === 0 && !identityDocumentKey) { setStatus('Upload your National ID, Maisha Card, passport or birth certificate before continuing.'); return false; }
     const panels = Array.from(document.querySelectorAll<HTMLElement>(`[data-wizard-step="${step}"]`));
     if (!panels.length) return false;
     for (const panel of panels) {
@@ -326,7 +327,7 @@ export function EnrollmentPage() {
                   <div className="space-y-2"><Label htmlFor="education-year">Year completed</Label><Input id="education-year" name="educationYearCompleted" type="number" min="1950" max={new Date().getFullYear()} placeholder="e.g. 2024"/></div>
                   <div className="space-y-2"><Label htmlFor="current-status">Current status</Label><select id="current-status" name="currentStatus" className={fieldClass}><option value="">Select status</option><option>Student</option><option>Employed</option><option>Self-employed</option><option>Unemployed</option><option>Other</option></select></div>
                   <div className="space-y-2"><Label htmlFor="identity-document-upload">Upload identity document</Label><Input id="identity-document-upload" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event=>void uploadApplicationDocument(event.target.files?.[0],'identity')}/><p className="text-xs text-slate-500">{identityDocumentKey?'Uploaded: '+(documentNames[identityDocumentKey]||'identity document'):'PDF, JPG, PNG or WebP · maximum 10 MB'}</p></div>
-                  <div className="space-y-2"><Label htmlFor="education-documents-upload">Education certificates / results slips</Label><Input id="education-documents-upload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event=>Array.from(event.target.files||[]).forEach(file=>void uploadApplicationDocument(file,'education'))}/><p className="text-xs text-slate-500">{educationDocumentKeys.length} education document(s) uploaded.</p></div>
+                  <div className="space-y-2"><Label htmlFor="education-documents-upload">Education certificates / results slips</Label><Input id="education-documents-upload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={async event=>{for (const file of Array.from(event.target.files||[])) await uploadApplicationDocument(file,'education')}}/><p className="text-xs text-slate-500">{educationDocumentKeys.length} education document(s) uploaded.</p></div>
                   <input type="hidden" name="identityDocumentKey" value={identityDocumentKey}/>
                   <input type="hidden" name="educationDocumentKeys" value={JSON.stringify(educationDocumentKeys)}/>
                   <input type="hidden" name="country" value="Kenya"/>
