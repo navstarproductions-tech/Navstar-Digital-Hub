@@ -381,7 +381,7 @@ body::-webkit-scrollbar,
 
 
 /* Navstar Student Portal — match the official navy, blue and gold identity. */
-.navstar-student { background:linear-gradient(180deg,#f4f7fc 0%,#eaf0f8 100%); color:#10213c; }
+.navstar-student { background:linear-gradient(180deg,#071a38 0%,#0a1f44 52%,#071a38 100%); color:#e7eefc; }
 .navstar-student header { border-color:#d7e1ef; box-shadow:0 2px 12px rgba(7,26,56,.06); }
 .navstar-student header .text-cyan-800,
 .navstar-student .text-cyan-800,
@@ -419,8 +419,8 @@ body::-webkit-scrollbar,
 .navstar-student .border-cyan-200 { border-color:#c4d7ed !important; }
 
 /* Strong Navstar identity enforcement for the complete student workspace. */
-.navstar-student { background:#edf3fb !important; color:#10213c !important; }
-.navstar-student > header { background:rgba(255,255,255,.97) !important; border-bottom:1px solid #cbd8ea !important; }
+.navstar-student { background:linear-gradient(180deg,#071a38 0%,#0a1f44 55%,#071a38 100%) !important; color:#e7eefc !important; }
+.navstar-student > header { background:rgba(10,31,68,.97) !important; border-bottom:1px solid rgba(255,255,255,.12) !important; color:#fff !important; }
 .navstar-student > div > section { background:transparent; }
 .navstar-student > div > aside { background:linear-gradient(180deg,#0b2348 0%,#071a38 100%) !important; color:#e7eefc !important; }
 .navstar-student > div > aside nav button[aria-expanded="true"],
@@ -438,6 +438,27 @@ body::-webkit-scrollbar,
 .navstar-student a:focus-visible { outline:2px solid #f5c542; outline-offset:2px; }
 
 
+
+
+/* Base44 Student Gateway dark-surface parity. */
+.navstar-student > div > section { color:#e7eefc !important; }
+.navstar-student > div > section .bg-white { background:#102b50 !important; color:#e7eefc !important; border-color:rgba(148,163,184,.22) !important; }
+.navstar-student > div > section .bg-slate-50,
+.navstar-student > div > section .bg-slate-100 { background:rgba(255,255,255,.06) !important; color:#e7eefc !important; }
+.navstar-student > div > section .text-slate-950,
+.navstar-student > div > section .text-slate-900,
+.navstar-student > div > section .text-slate-800 { color:#f8fafc !important; }
+.navstar-student > div > section .text-slate-700,
+.navstar-student > div > section .text-slate-600,
+.navstar-student > div > section .text-slate-500 { color:#cbd5e1 !important; }
+.navstar-student > div > section .border,
+.navstar-student > div > section .border-slate-100,
+.navstar-student > div > section .border-slate-200 { border-color:rgba(148,163,184,.22) !important; }
+.navstar-student > div > section input,
+.navstar-student > div > section select,
+.navstar-student > div > section textarea { background:#071a38 !important; color:#f8fafc !important; border-color:rgba(148,163,184,.35) !important; }
+.navstar-student > div > section input::placeholder,
+.navstar-student > div > section textarea::placeholder { color:#94a3b8 !important; }
 
 /* Responsive fit: keep the public site usable at browser zoom levels and
    narrow effective viewports without forcing page-wide horizontal scrolling. */
