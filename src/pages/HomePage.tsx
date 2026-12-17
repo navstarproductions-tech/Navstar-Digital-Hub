@@ -13,7 +13,7 @@ const faqs = [
   { q: 'Can I enroll for computer training?', a: 'Yes. Visit the Courses page to view available courses and follow the enrollment steps shown there.' },
   { q: 'Do you support students with online applications?', a: 'Yes. We provide guided assistance for services such as HELB and KUCCPS applications, subject to the relevant requirements and deadlines.' },
   { q: 'Can I book a service or ask for a quotation?', a: 'Yes. Contact the team by phone or WhatsApp with the service you need. We will guide you on requirements, availability and applicable charges.' },
-  { q: 'Where is Navstar Digital Hub located?', a: 'Find Navstar Digital on Google Maps in Nambale, Busia. Our physical premises are temporary, so please confirm the current visiting location through our official listing or contact our team before travelling.' },
+  { q: 'Where is Navstar Digital Hub located?', a: 'Find Navstar Digital in Bungoma, Kenya. Check the live map below for the current business listing.' },
 ];
 
 function HomeFaqSection() {
