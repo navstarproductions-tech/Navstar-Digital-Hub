@@ -69,27 +69,27 @@ export function IntakeCountdown({ intake: suppliedIntake }: { intake?: IntakeCou
   }, [loaded, intake, opensAt, closesAt, now]);
   const target = phase === 'upcoming' ? opensAt : phase === 'open' ? closesAt : 0;
 
-  return <section className="rounded-xl border border-blue-100 bg-white px-3 py-3 text-slate-900 shadow-sm sm:px-4">
+  return <section className="rounded-2xl border border-white/10 bg-slate-950/65 px-3 py-3 text-white shadow-inner sm:px-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-blue-700"><CalendarClock className="h-3.5 w-3.5" /> Intake</div>
-      {phase === 'open' ? <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-extrabold uppercase text-emerald-700">Open</span>
-        : phase === 'upcoming' ? <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-extrabold uppercase text-cyan-700">Upcoming</span>
-        : phase === 'closed' ? <span className="rounded-full bg-rose-50 px-2 py-1 text-[9px] font-extrabold uppercase text-rose-700">Closed</span> : null}
+      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-cyan-200"><CalendarClock className="h-3.5 w-3.5" /> Intake</div>
+      {phase === 'open' ? <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[9px] font-extrabold uppercase text-emerald-200">Open</span>
+        : phase === 'upcoming' ? <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2 py-1 text-[9px] font-extrabold uppercase text-cyan-200">Upcoming</span>
+        : phase === 'closed' ? <span className="rounded-full border border-rose-300/20 bg-rose-300/10 px-2 py-1 text-[9px] font-extrabold uppercase text-rose-200">Closed</span> : null}
     </div>
-    <h3 className="mt-1 text-sm font-extrabold text-slate-900">{!loaded ? 'Loading intake…' : intake?.name || 'Next intake dates coming soon'}</h3>
+    <h3 className="mt-1 text-sm font-extrabold text-white">{!loaded ? 'Loading intake…' : intake?.name || 'Next intake dates coming soon'}</h3>
     {(phase === 'upcoming' || phase === 'open') && <div className="mt-2 flex items-center gap-1.5">
-      {unitsForCompact(target - now).map(unit => <div key={unit.label} className="min-w-0 flex-1 rounded-lg bg-slate-50 px-1.5 py-1.5 text-center">
-        <div className="font-mono text-base font-black tabular-nums text-blue-900">{String(unit.value).padStart(2, '0')}</div>
-        <div className="text-[8px] font-bold uppercase tracking-wide text-slate-500">{unit.label}</div>
+      {unitsForCompact(target - now).map(unit => <div key={unit.label} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-900 px-1.5 py-1.5 text-center">
+        <div className="font-mono text-base font-black tabular-nums text-white">{String(unit.value).padStart(2, '0')}</div>
+        <div className="text-[8px] font-bold uppercase tracking-wide text-slate-400">{unit.label}</div>
       </div>)}
     </div>}
-    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
-      <span><strong className="text-slate-700">Opens:</strong> {dateLabel(intake?.enrollmentOpen)}</span>
-      <span><strong className="text-slate-700">Closes:</strong> {dateLabel(intake?.enrollmentClose)}</span>
-      {intake?.trainingStart && <span><strong className="text-slate-700">Training:</strong> {dateLabel(intake.trainingStart)}</span>}
+    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
+      <span><strong className="text-slate-200">Opens:</strong> {dateLabel(intake?.enrollmentOpen)}</span>
+      <span><strong className="text-slate-200">Closes:</strong> {dateLabel(intake?.enrollmentClose)}</span>
+      {intake?.trainingStart && <span><strong className="text-slate-200">Training:</strong> {dateLabel(intake.trainingStart)}</span>}
     </div>
-    {phase === 'closed' && <p className="mt-1 text-[10px] text-slate-500">This enrolment window has ended. Watch for the next intake.</p>}
-    {phase === 'unpublished' && <p className="mt-1 text-[10px] text-slate-500">Application dates will be published here.</p>}
-    <div className="mt-2 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-blue-500"><Timer className="h-3 w-3" /> Live EAT countdown</div>
+    {phase === 'closed' && <p className="mt-1 text-[10px] text-slate-400">This enrolment window has ended. Watch for the next intake.</p>}
+    {phase === 'unpublished' && <p className="mt-1 text-[10px] text-slate-400">Application dates will be published here.</p>}
+    <div className="mt-2 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-cyan-200"><Timer className="h-3 w-3" /> Live EAT countdown</div>
   </section>;
 }
