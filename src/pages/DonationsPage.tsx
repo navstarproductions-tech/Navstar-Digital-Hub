@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatEATDateTime } from '@/lib/datetime';
 import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
+import { mpesaFeedback } from '@/lib/mpesa-feedback';
 
 const amounts = [1, 10, 20, 30, 40, 50, 100, 200, 500, 1000];
 
@@ -94,7 +95,7 @@ export function DonationsPage() {
         if (attempt === 23) { setMessage(`Payment is still awaiting Safaricom confirmation. Keep reference ${payment.reference || donation.reference} and check again shortly.`); setPaymentStage('pending'); }
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Payment prompt could not be started. Please try again.');
+      setMessage(mpesaFeedback(error instanceof Error ? error.message : 'Payment prompt could not be started. Please try again.'));
       setPaymentStage('error');
     } finally { setLoading(false); }
   };
