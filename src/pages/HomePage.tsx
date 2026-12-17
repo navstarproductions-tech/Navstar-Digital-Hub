@@ -4,7 +4,7 @@ import { FeaturedCourses } from '@/components/home/FeaturedCourses';
 import { Gallery } from '@/components/home/Gallery';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, CalendarDays, ChevronDown, Code2, Cpu, ExternalLink, GraduationCap, Images, Lightbulb, Mail, MapPin, MonitorCog, Palette, Phone, Printer, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, CalendarDays, ChevronDown, Code2, Cpu, ExternalLink, GraduationCap, Images, Lightbulb, Mail, MapPin, MonitorCog, Palette, Phone, Printer, ShieldCheck, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type PublicPost = { slug: string; title: string; summary?: string | null };
@@ -69,8 +69,22 @@ function BookingContact() {
 export function HomePage() {
  return <main className="overflow-hidden bg-white">
   <Hero />
-  <section className="border-b border-slate-100 bg-white py-7"><div className="container mx-auto grid gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">{[{icon:BadgeCheck,label:'Practical support',sub:'Real-world digital help'},{icon:Cpu,label:'Technology skills',sub:'From basics to advanced'},{icon:ShieldCheck,label:'Safer digital use',sub:'Guidance with care'},{icon:Zap,label:'Innovation mindset',sub:'Learn, build and improve'}].map(({icon:Icon,label,sub})=><div key={label} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700"><Icon className="h-5 w-5"/></span><div><p className="text-sm font-bold text-slate-900">{label}</p><p className="mt-0.5 text-xs text-slate-500">{sub}</p></div></div>)}</div></section>
-  <Services /><QuickServices /><FounderSection /><CampusLife /><WhyNavstar /><FeaturedCourses /><Announcements /><TrustedPlatforms /><Gallery preview /><HomeFaqSection /><BookingContact />
-  <section className="bg-[#061127] py-16 text-center text-white"><div className="container mx-auto px-4"><Sparkles className="mx-auto h-8 w-8 text-amber-300"/><p className="mt-4 text-xs font-bold uppercase tracking-[.3em] text-sky-300">Your next step starts here</p><h2 className="mx-auto mt-3 max-w-3xl text-3xl font-black sm:text-4xl">Ready to learn, create or get connected?</h2><p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-300">Explore our courses, discover the services available, or speak with our team about the right digital solution for you.</p><div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><Button asChild size="lg" className="h-12 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-8 font-bold"><Link to="/courses">Browse courses <ArrowRight className="ml-2 h-4 w-4"/></Link></Button><Button asChild size="lg" variant="outline" className="h-12 rounded-full border-white/25 bg-white/5 px-8 text-white hover:bg-white/10 hover:text-white"><Link to="/portals">Access student & staff portals</Link></Button></div></div></section>
+  <section className="relative z-10 -mt-1 border-b border-slate-100 bg-white py-5 sm:py-6">
+   <div className="container mx-auto grid gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+    {[{icon:BadgeCheck,label:'Practical support',sub:'Real-world digital help'},{icon:Cpu,label:'Technology skills',sub:'From basics to advanced'},{icon:ShieldCheck,label:'Safer digital use',sub:'Guidance with care'},{icon:Zap,label:'Innovation mindset',sub:'Learn, build and improve'}].map(({icon:Icon,label,sub},i)=><div key={label} className="group flex items-center gap-3 rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-slate-50 p-4 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${i===2?'bg-emerald-50 text-emerald-700':i===3?'bg-amber-50 text-amber-700':'bg-blue-50 text-blue-700'}`}><Icon className="h-5 w-5"/></span>
+     <div><p className="text-sm font-extrabold text-slate-900">{label}</p><p className="mt-0.5 text-xs text-slate-500">{sub}</p></div>
+    </div>)}
+   </div>
+  </section>
+  <Services />
+  <FeaturedCourses />
+  <CampusLife />
+  <FounderSection />
+  <Announcements />
+  <TrustedPlatforms />
+  <Gallery preview />
+  <HomeFaqSection />
+  <BookingContact />
  </main>;
 }
