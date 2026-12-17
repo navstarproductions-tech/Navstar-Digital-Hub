@@ -8,6 +8,7 @@ import { HomePage } from '@/pages/HomePage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { CampusLifePage } from '@/pages/CampusLifePage';
+import { CampusLifePage } from '@/pages/CampusLifePage';
 import { PublicEnrollmentPage } from '@/pages/PublicEnrollmentPage';
 import { StaffApplicationPage } from '@/pages/StaffApplicationPage';
 import { CoursesPage } from '@/pages/CoursesPage';
