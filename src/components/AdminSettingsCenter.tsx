@@ -18,13 +18,7 @@ const sections: Section[] = [
    {key:'aiPolicyDrafting',label:'Allow AI-assisted policies, privacy notices and rules drafting',type:'toggle'},
    {key:'aiAdminAssistance',label:'Enable administrator workflow assistance',type:'toggle'},
   ]},
-  {title:'Daily fair-use limits',description:'Server-enforced per-account limits. Counts reset at midnight East Africa Time (EAT).',fields:[
-   {key:'aiPublicDailyRequests',label:'Public AI text requests per day',type:'number',min:1,max:200},
-   {key:'aiStudentDailyRequests',label:'Student portal AI text requests per day',type:'number',min:1,max:500},
-   {key:'aiStaffDailyRequests',label:'Staff portal AI text requests per day',type:'number',min:1,max:500},
-   {key:'aiAdminDailyRequests',label:'Administrator AI text requests per day',type:'number',min:1,max:500},
-   {key:'aiDailyImageUploads',label:'Uploaded images per account per day',type:'number',min:1,max:30},
-   {key:'aiDailyImageGenerations',label:'Generated images per account per day',type:'number',min:1,max:20},
+  {title:'Response settings',description:'Control the maximum length of AI responses. Provider availability and account-level service terms still apply.',fields:[
    {key:'aiMaxResponseTokens',label:'Maximum AI response tokens',type:'number',min:256,max:900},
   ]}]},
  {id:'sms-controls',label:'SMS Controls',description:'Control which automatic events may use paid SMS credits. OTP and successful admission notices are priority categories; routine updates can be disabled and daily limits protect the SMS balance.',groups:[
@@ -176,7 +170,7 @@ const sections: Section[] = [
 ];
 
 const defaults: Record<string, Record<string, string|number|boolean>> = {
- 'ai-assistant': {aiEnabled:true,aiPublicAssistant:true,aiStudentLearning:true,aiStaffAssistance:true,aiDocumentAnalysis:true,aiImageGeneration:true,aiImageEditing:true,aiExamQuestionGeneration:true,aiPolicyDrafting:true,aiAdminAssistance:true,aiPublicDailyRequests:20,aiStudentDailyRequests:60,aiStaffDailyRequests:60,aiAdminDailyRequests:100,aiDailyImageUploads:5,aiDailyImageGenerations:5,aiMaxResponseTokens:850},
+ 'ai-assistant': {aiEnabled:true,aiPublicAssistant:true,aiStudentLearning:true,aiStaffAssistance:true,aiDocumentAnalysis:true,aiImageGeneration:true,aiImageEditing:true,aiExamQuestionGeneration:true,aiPolicyDrafting:true,aiAdminAssistance:true,aiMaxResponseTokens:850},
  'sms-controls': {otpEnabled:true,admissionEnabled:true,serviceProgressEnabled:false,paymentUpdatesEnabled:false,generalUpdatesEnabled:false,manualSmsEnabled:false,dailyLimit:40,recipientDailyLimit:2},
  'leadership-profile': {ceoOwnerName:'Haron Simiyu',ceoPublicTitle:'CEO, Manager and Owner',ceoBackground:'ICT technocrat and innovator with experience and interests in digital technology, ICT services, computer programming, web design, graphic design, Mathematics and Physics education. Current academic and professional status should be confirmed by the administrator before publication.',ceoFounderStory:'Navstar Digital Hub began as an initiative to build self-reliance through practical digital services and technology skills, and has grown into a digital services and ICT training hub.',ceoExpertise:'ICT and digital services; computer programming; web design; graphic design; Mathematics, Physics and ICT learning support.',navstarAbout:'Navstar Digital Hub is a Kenya-based digital services and ICT skills training hub. Official motto: HOME OF TECHNOCRATS.',navstarServicesPolicy:'Provide accurate, transparent and customer-focused cyber, digital, design, technology and ICT support services. Confirm service scope, price and delivery time before accepting payment.',navstarTrainingPolicy:'Provide structured practical ICT and digital skills training, including part-time learning. Clearly communicate course scope, assessment requirements and certificate conditions; never claim external accreditation unless verified.',publishLeadershipBioToAI:false},
  'home-content': {homeSlideSeconds:6.5,homeFadeSeconds:1.1,marqueeEnabled:true,marqueeDirection:'Left',marqueeText:''},
