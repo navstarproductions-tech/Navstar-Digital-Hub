@@ -25,7 +25,6 @@ const exploreLinks = [
 const portalLinks = [
   ['Student Gateway', '/login?role=student'],
   ['Tutor portal', '/login?role=tutor'],
-  ['Admissions portal', '/login?role=admissions'],
   ['Principal portal', '/login?role=principal'],
   ['Finance portal', '/login?role=finance'],
   ['Admin portal', '/login?role=admin'],
@@ -94,7 +93,7 @@ export function Footer() {
 
           <nav aria-label="Secure portals" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Portals</h3>
-            <ul className="mt-3 grid grid-cols-2 gap-x-3">
+            <ul className="mt-3 space-y-1">
               {portalLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
