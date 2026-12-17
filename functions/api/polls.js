@@ -1,10 +1,16 @@
 import { getSession, requireRole } from '../_shared/auth.js';
+import { sendBrandedEmail } from '../_shared/notifications.js';
 import { error, isSameOrigin, json, readJson, safeString, uuid } from '../_shared/http.js';
 
 const STAFF_ROLES = ['admin','principal','tutor','finance','admissions'];
 const parse = value => { try { const v=JSON.parse(value||'[]'); return Array.isArray(v)?v:[]; } catch { return []; } };
 const cookieValue = (request,name) => (request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||'';
 const guestCookieName = '__Host-navstar_poll_voter';
+const deviceCookieName = '__Host-navstar_poll_device';
+const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+const originFor = request => new URL(request.url).origin;
+
 const hash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 const guestKey = async request => { const token=cookieValue(request,guestCookieName); return token?{key:'guest:'+await hash(token),token}:null; };
 const isManager = user => !!user&&['admin','principal'].includes(user.role);
@@ -13,6 +19,7 @@ const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(po
 
 async function shapePoll(db,poll,user,guest){
  const options=parse(poll.options_json);
+ const verified = user?.email ? await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND user_id=? AND email_hash=?').bind(poll.id,user.id,await hash(user.email.toLowerCase())).first() : null;
  const rows=await db.prepare('SELECT voter_key,user_id,option_indexes FROM institution_poll_ballots WHERE poll_id=?').bind(poll.id).all();
  const counts=options.map(()=>0); let voted=false;
  for(const row of rows.results||[]){
@@ -29,7 +36,7 @@ async function shapePoll(db,poll,user,guest){
   id:poll.id,question:poll.question,description:poll.description,category:poll.category||'community',type:poll.poll_type||'choice',
   options,counts:resultsVisible?counts:[],total:resultsVisible?total:null,percentages:resultsVisible?counts.map(n=>percentageBase?Math.round(n/percentageBase*100):0):[],
   resultsVisible,status:open?'open':poll.status==='open'?'closed':poll.status,voted,allowMultiple:!!poll.allow_multiple,
-  maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',allowSuggestions:!!poll.allow_suggestions,
+  maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',emailVerified:!!verified,requiresEmailVerification:poll.poll_type==='election'||poll.poll_type==='formal_election'||poll.voting_mode==='verified_email',allowSuggestions:!!poll.allow_suggestions,
   allowComments:!!poll.allow_comments,resultsVisibility:poll.results_visibility||'after_vote',
   startsAt:poll.starts_at,endsAt:poll.ends_at,createdAt:poll.created_at,
   comments:comments.results||[],pendingSuggestions:suggestions.results||[]
@@ -50,12 +57,58 @@ export async function onRequestPost({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
  const user=await getSession(request,env);
  let body;try{body=await readJson(request,16000)}catch{return error('Invalid poll request.');}
+ if(body.action==='request-email-verification'){
+  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
+  if(!poll||!pollIsOpen(poll))return error('This poll is not currently accepting votes.');
+  if(!canSeeAudience(poll,user))return error('This poll is restricted to its selected audience.',403);
+  const email=(user?.email||safeString(body.email,254)).trim().toLowerCase();
+  if(user&&body.email&&email!==String(user.email).toLowerCase())return error('Use the email address registered to your signed-in Navstar account.',403);
+  if(!emailPattern.test(email)||email.length>254)return error('Enter a valid email address.');
+  const emailHash=await hash(email);
+  const existing=await env.DB.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND email_hash=?').bind(poll.id,emailHash).first();
+  if(existing)return json({verified:true,message:'This email is already verified for this poll.'});
+  const token=randomToken(),tokenHash=await hash(token),deviceToken=cookieValue(request,deviceCookieName)||randomToken(),deviceHash=await hash(deviceToken);
+  await env.DB.prepare('INSERT INTO institution_poll_email_tokens(id,poll_id,user_id,email_hash,token_hash,device_hash,expires_at) VALUES(?,?,?,?,?,?,?)')
+   .bind(uuid(),poll.id,user?.id||null,emailHash,tokenHash,deviceHash,new Date(Date.now()+15*60*1000).toISOString()).run();
+  const link=originFor(request)+'/polls?verify='+encodeURIComponent(token)+'&poll='+encodeURIComponent(poll.id);
+  const sent=await sendBrandedEmail(env,{email,subject:'Verify your Navstar Polls vote',heading:'Confirm your voting email',message:'Use the secure link below to verify that you control this email address and continue to the Navstar Polls voting page. This link expires in 15 minutes and can only be used once. If you did not request this, ignore this email.\\n\\n'+link,preheader:'Secure one-time voting email verification',details:[{label:'Poll',value:poll.question},{label:'Link expiry',value:'15 minutes'}]});
+  if(!sent.ok)return error('We could not send the verification email. Please try again later.',503);
+  const headers=deviceToken===cookieValue(request,deviceCookieName)?{}:{'Set-Cookie':deviceCookieName+'='+deviceToken+'; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax'};
+  return json({sent:true,message:'A secure voting link has been sent to your email. Open it to verify and continue voting.'},200,headers);
+ }
+ if(body.action==='confirm-email-verification'){
+  const token=safeString(body.token,128);
+  if(!/^[a-f0-9]{64}$/.test(token))return error('This verification link is invalid or incomplete.');
+  const row=await env.DB.prepare('SELECT * FROM institution_poll_email_tokens WHERE token_hash=? AND consumed_at IS NULL AND expires_at>?').bind(await hash(token),new Date().toISOString()).first();
+  if(!row)return error('This verification link has expired or has already been used. Request a new link.');
+  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(row.poll_id).first();
+  if(!poll)return error('Poll not found.',404);
+  if(row.user_id){
+   const account=await env.DB.prepare('SELECT id,email FROM users WHERE id=? AND status=\'active\'').bind(row.user_id).first();
+   if(!account||await hash(String(account.email).toLowerCase())!==row.email_hash)return error('The account email has changed. Request a new verification link.',409);
+   await env.DB.prepare('UPDATE users SET email_verified_at=COALESCE(email_verified_at,CURRENT_TIMESTAMP) WHERE id=?').bind(row.user_id).run();
+  }
+  try{
+   await env.DB.prepare('INSERT INTO institution_poll_verified_voters(id,poll_id,email_hash,user_id,device_hash) VALUES(?,?,?,?,?)').bind(uuid(),row.poll_id,row.email_hash,row.user_id,row.device_hash).run();
+  }catch{return error('This email or account has already been verified for this poll.',409);}
+  await env.DB.prepare('UPDATE institution_poll_email_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE id=?').bind(row.id).run();
+  return json({verified:true,pollId:row.poll_id,message:'Email verified. Continue to the poll to cast your vote.'});
+ }
  if(body.action==='vote'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
   if(!poll)return error('Poll not found.',404);
   if(!pollIsOpen(poll))return error('This poll is not currently accepting votes.');
   if(!canSeeAudience(poll,user))return error('This poll is restricted to its selected audience.',403);
   if(poll.voting_mode==='account'&&!user)return error('Sign in to vote in this poll.',401);
+  const needsEmailVerification=poll.poll_type==='election'||poll.poll_type==='formal_election'||poll.voting_mode==='verified_email';
+  let verifiedVoter=null;
+  if(needsEmailVerification){
+   const email=user?.email?String(user.email).toLowerCase():'';
+   if(user&&!email)return error('Your Navstar account does not have an email address. Contact support.',403);
+   const emailHash=email?await hash(email):null;
+   verifiedVoter=user?await env.DB.prepare('SELECT * FROM institution_poll_verified_voters WHERE poll_id=? AND user_id=? AND email_hash=?').bind(poll.id,user.id,emailHash).first():null;
+   if(!verifiedVoter)return error('Verify your email using the secure link sent to your inbox before voting.',403);
+  }
   let guest=await guestKey(request),cookie='';
   if(!user&&!guest){
    const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -66,7 +119,11 @@ export async function onRequestPost({request,env}){
   const maxChoices=poll.allow_multiple?Math.max(1,Math.min(10,Number(poll.max_choices)||options.length)):1;
   if(!selected.length||selected.length>maxChoices||selected.some(i=>!Number.isInteger(i)||i<0||i>=options.length))return error('Select a valid number of poll options.');
   const voterKey=user?'account:'+user.id:guest.key;
-  try{await env.DB.prepare('INSERT INTO institution_poll_ballots(id,poll_id,voter_key,user_id,option_indexes) VALUES(?,?,?,?,?)').bind(uuid(),poll.id,voterKey,user?.id||null,JSON.stringify(selected)).run();}
+  if(needsEmailVerification&&verifiedVoter){
+   const existingEmailBallot=await env.DB.prepare('SELECT id FROM institution_poll_ballots WHERE poll_id=? AND email_hash=?').bind(poll.id,verifiedVoter.email_hash).first();
+   if(existingEmailBallot)return error('A vote has already been recorded for this verified email address.',409);
+  }
+  try{await env.DB.prepare('INSERT INTO institution_poll_ballots(id,poll_id,voter_key,user_id,option_indexes,email_hash,device_hash) VALUES(?,?,?,?,?,?,?)').bind(uuid(),poll.id,voterKey,user?.id||null,JSON.stringify(selected),verifiedVoter?.email_hash||null,verifiedVoter?.device_hash||null).run();}
   catch{return error('A vote has already been recorded for this poll from this account or browser.',409);}
   return json({saved:true,poll:await shapePoll(env.DB,poll,user,guest)},200,cookie?{'Set-Cookie':cookie}:{});
  }
