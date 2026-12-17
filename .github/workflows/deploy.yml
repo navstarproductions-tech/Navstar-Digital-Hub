@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-deploy:
@@ -26,6 +26,21 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Import original Base44 course photographs
+        run: npm run import:course-images
+
+      - name: Store imported course photographs in GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/course-images
+          if ! git diff --cached --quiet; then
+            git commit -m "Import original Base44 course photographs"
+            git push origin HEAD:main
+          else
+            echo "Course photographs are already stored in the repository."
+          fi
 
       - name: Build Cloudflare Pages project
         run: npm run build:pages
