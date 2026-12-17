@@ -4,12 +4,13 @@ import { CheckCircle2, Download, HeartHandshake, LoaderCircle, ShieldCheck, X } 
 import { Button } from '@/components/ui/button';
 import { formatEATDateTime } from '@/lib/datetime';
 import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
+import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const amounts = [200, 500, 1000, 2500];
 type ContributionType = 'donation' | 'contribution' | 'debt_payment';
-type ApiResult = { id?: string; reference?: string; error?: string; message?: string };
+type ApiResult = { id?: string; reference?: string; error?: string; message?: string; authenticated?: boolean };
 type PaymentStatus = { payment?: { status?: string; receipt_number?: string; internal_receipt_number?: string; result_description?: string; amount?: number; callback_phone?: string; transaction_date?: string; reference?: string } };
 type DonationReceipt = { reference: string; navstarReceipt: string; mpesaCode: string; amount: number; phone: string; date: string; contributionType?: ContributionType; payerName?: string; debtReference?: string };
 
@@ -81,6 +82,7 @@ export function DonationPopup({ open, onClose }: { open: boolean; onClose: () =>
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [paymentAuthenticated, setPaymentAuthenticated] = useState(false);
   const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
   const [fading, setFading] = useState(false);
 
@@ -111,6 +113,7 @@ export function DonationPopup({ open, onClose }: { open: boolean; onClose: () =>
       const pushResponse = await fetch('/api/payments/stk-push', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ phone: normalizedPhone, amount, purpose: 'donation', reference: donation.id }) });
       const payment = await apiJson<ApiResult>(pushResponse, 'M-Pesa service');
       if (!pushResponse.ok || !payment.id) throw new Error(payment.error || 'The M-Pesa prompt could not be started.');
+      setPaymentAuthenticated(Boolean(payment.authenticated));
       setMessage('Processing… Please check your phone and enter your M-Pesa PIN on the official Safaricom prompt.');
       for (let attempt = 0; attempt < 36; attempt += 1) {
         await new Promise(resolve => window.setTimeout(resolve, 5000));
@@ -160,6 +163,7 @@ export function DonationPopup({ open, onClose }: { open: boolean; onClose: () =>
           <div><p className="text-sm font-bold text-slate-900">Choose amount</p><div className="mt-3 grid grid-cols-4 gap-2">{amounts.map(value => <button key={value} type="button" onClick={() => setAmount(value)} aria-pressed={amount === value} className={'rounded-xl border px-2 py-3 text-sm font-extrabold transition '+(amount === value ? 'border-amber-400 bg-amber-50 text-blue-950 ring-2 ring-amber-300' : 'border-slate-200 text-slate-700 hover:border-green-400')}>{value.toLocaleString()}</button>)}</div></div>
           <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="donation-popup-amount">Amount (KSh)</Label><Input id="donation-popup-amount" className="!h-12 !w-full !border-2 !border-slate-400 !bg-white !px-4 !text-base !font-bold !text-slate-950 placeholder:!text-slate-500 shadow-sm focus-visible:!border-blue-700 focus-visible:!bg-white focus-visible:!text-slate-950 focus-visible:!ring-2 focus-visible:!ring-blue-200" type="number" min="1" max="150000" value={amount} onChange={event => setAmount(event.target.value === "" ? 0 : Number(event.target.value))} required/></div><div className="space-y-2"><Label htmlFor="donation-popup-phone">M-Pesa phone number</Label><Input id="donation-popup-phone" className="!h-12 !w-full !border-2 !border-slate-400 !bg-white !px-4 !text-base !font-bold !text-slate-950 placeholder:!font-normal placeholder:!text-slate-500 shadow-sm focus-visible:!border-blue-700 focus-visible:!bg-white focus-visible:!text-slate-950 focus-visible:!ring-2 focus-visible:!ring-blue-200" autoComplete="tel" inputMode="tel" placeholder="07xx xxx xxx" value={phone} onChange={event => setPhone(event.target.value)} required/></div></div>
           <Button type="submit" disabled={loading || amount < 1} className="h-12 w-full rounded-xl bg-blue-800 text-base font-extrabold text-white hover:bg-blue-950">{loading ? <><LoaderCircle className="mr-2 h-5 w-5 animate-spin"/>Processing payment…</> : (contributionType === 'debt_payment' ? 'Pay debt KSh ' : contributionType === 'contribution' ? 'Pay contribution KSh ' : 'Donate KSh ') + amount.toLocaleString() + ' with M-Pesa'}</Button>
+          {loading && <PaymentProcessingIndicator state="processing" authenticated={paymentAuthenticated} title="Processing your contribution" description="Navstar is securely contacting Safaricom. Check your phone and approve the official M-Pesa prompt."/>}
           {message && <div role="status" aria-live="polite" className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-950">{loading && <LoaderCircle className="mt-1 h-4 w-4 shrink-0 animate-spin"/>}<span>{message}</span></div>}
           <p className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-700"/>Your donation is marked received only after Safaricom confirms it. Enter your PIN only on the official M-Pesa prompt on your phone.</p>
         </form> : <div className="p-6 sm:p-8">
