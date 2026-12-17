@@ -101,7 +101,7 @@ export function MyAccountPage() {
     navigate('/login', { replace: true });
   };
 
-  return <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6">
+  return <main className="navstar-portal min-h-screen bg-slate-100 px-4 py-8 sm:px-6">
     <div className="mx-auto max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to={profile?.role === 'admin' ? '/admin' : profile?.role ? `/portals/${profile.role}` : '/portals'} className="inline-flex items-center gap-2 text-sm font-bold text-blue-800"><ArrowLeft className="h-4 w-4"/>Back to workspace</Link>
