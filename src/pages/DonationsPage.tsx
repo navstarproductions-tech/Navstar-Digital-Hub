@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
-import { Check, HeartHandshake, ShieldCheck, Sparkles, X, XCircle, LoaderCircle } from 'lucide-react';
+import { Check, HeartHandshake, ShieldCheck, Sparkles, X, XCircle, LoaderCircle, Smartphone, CheckCircle2 } from 'lucide-react';
+import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,7 +10,7 @@ import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
 const amounts = [1, 10, 20, 30, 40, 50, 100, 200, 500, 1000];
 
 type DonationResponse = { id?: string; reference?: string; error?: string };
-type PaymentResponse = { id?: string; reference?: string; message?: string; error?: string };
+type PaymentResponse = { id?: string; reference?: string; message?: string; error?: string; authenticated?: boolean };
 type PaymentStatus = { payment?: { status?: string; receipt_number?: string; internal_receipt_number?: string; result_description?: string; amount?: number; callback_phone?: string; transaction_date?: string; display_reference?: string } };
 type Receipt = { reference: string; serial: string; code: string; amount: number; phone: string; payerName: string; contributionType: 'donation' | 'contribution'; date?: string };
 
@@ -47,6 +48,7 @@ export function DonationsPage() {
   const [loading, setLoading] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [paymentStage, setPaymentStage] = useState<'idle' | 'processing' | 'success' | 'error' | 'pending'>('idle');
+  const [paymentAuthenticated, setPaymentAuthenticated] = useState(false);
 
   const startDonation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,6 +76,7 @@ export function DonationsPage() {
       });
       const payment = await readApiResponse<PaymentResponse>(response, 'M-Pesa payment service');
       if (!response.ok || !payment.id) throw new Error(payment.error || 'Payment prompt could not be started.');
+      setPaymentAuthenticated(Boolean(payment.authenticated));
 
       setMessage(`Processing M-Pesa payment for ${payment.reference || donation.reference || donation.id}. ${payment.message || 'Check your phone for the official M-Pesa prompt.'}`);
       for (let attempt = 0; attempt < 24; attempt += 1) {
@@ -153,11 +156,12 @@ export function DonationsPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
           <section role="dialog" aria-modal="true" aria-labelledby="donation-status-title" className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/30 bg-white text-center shadow-2xl">
             <div className={'px-6 pb-7 pt-8 text-white ' + (paymentStage === 'success' ? 'bg-gradient-to-br from-emerald-700 to-emerald-500' : paymentStage === 'error' ? 'bg-gradient-to-br from-rose-800 to-rose-600' : 'bg-gradient-to-br from-blue-950 via-blue-800 to-emerald-800')}>
-              {paymentStage === 'success' ? <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-white text-emerald-600 shadow-xl"><Check className="h-14 w-14" strokeWidth={3.5} /></div> : paymentStage === 'error' ? <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-white/70 bg-white/10"><XCircle className="h-12 w-12" /></div> : <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-white/40 bg-white/10"><LoaderCircle className="h-12 w-12 animate-spin text-amber-300" /></div>}
+              {paymentStage === 'success' ? <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-white text-emerald-600 shadow-xl"><Check className="h-16 w-16" strokeWidth={3.5} /></div> : paymentStage === 'error' ? <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/70 bg-white/10"><XCircle className="h-16 w-16" /></div> : <div className="relative mx-auto h-32 w-32"><div className="absolute inset-0 rounded-full border-[10px] border-white/20 border-t-amber-300 border-r-cyan-300 animate-spin"/><Smartphone className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 text-white"/></div>}
               <h2 id="donation-status-title" className="mt-5 text-2xl font-black">{paymentStage === 'success' ? 'Donation successful!' : paymentStage === 'error' ? 'Payment not completed' : paymentStage === 'pending' ? 'Confirmation pending' : 'Processing your donation'}</h2>
               <p className="mt-2 text-sm leading-6 text-white/90">{paymentStage === 'success' ? 'Thank you for making a difference. Safaricom has confirmed your M-Pesa payment.' : paymentStage === 'error' ? 'We could not confirm this payment. Please review the message below.' : paymentStage === 'pending' ? 'Your request is still awaiting Safaricom confirmation. Please do not pay again until you check the status.' : 'Please check your phone and enter your PIN only on the official M-Pesa prompt.'}</p>
             </div>
             <div className="space-y-4 p-6">
+              {paymentAuthenticated && <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800"><ShieldCheck className="h-4 w-4"/>Account authenticated <CheckCircle2 className="h-4 w-4"/></div>}
               {paymentStage === 'success' && receipt ? <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left text-sm text-emerald-950"><div className="mb-3 flex items-center gap-2 font-extrabold"><ShieldCheck className="h-5 w-5 text-emerald-700" />Payment confirmed and recorded</div><dl className="grid grid-cols-2 gap-2"><dt>Navstar receipt serial</dt><dd className="break-all text-right font-extrabold text-rose-700">{receipt.serial}</dd><dt>Reference</dt><dd className="break-all text-right font-bold">{receipt.reference}</dd><dt>M-Pesa receipt</dt><dd className="text-right font-extrabold tracking-wide">{receipt.code}</dd><dt>Amount</dt><dd className="text-right font-bold">KSh {receipt.amount.toLocaleString()}</dd><dt>Phone</dt><dd className="text-right font-semibold">{receipt.phone}</dd>{receipt.date && <><dt>Date</dt><dd className="text-right">{formatEATDateTime(receipt.date)}</dd></>}</dl></div> : <p className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{message}</p>}
               {paymentStage === 'success' ? <p className="text-sm leading-6 text-slate-600">Thank you for supporting learners and digital access through <strong>Navstar Digital Hub</strong>. We are glad to have you with us.</p> : null}
               {paymentStage === 'success' && receipt ? <Button type="button" onClick={() => printDonationPageReceipt(receipt, money)} className="h-12 w-full rounded-xl bg-blue-900 font-bold text-white hover:bg-blue-950">Download official PDF receipt</Button> : null}
