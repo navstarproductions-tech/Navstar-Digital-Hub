@@ -6,7 +6,9 @@ import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const primaryNavigation = [
+type NavigationItem = { label: string; to: string; external?: boolean };
+
+const primaryNavigation: NavigationItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Courses', to: '/courses' },
   { label: 'Services', to: '/services' },
@@ -16,7 +18,7 @@ const primaryNavigation = [
   { label: 'Music', to: '/music' },
 ];
 
-const moreNavigation = [
+const moreNavigation: NavigationItem[] = [
   { label: 'Events', to: '/events' },
   { label: 'News', to: '/news' },
   { label: 'Gallery', to: '/gallery' },
