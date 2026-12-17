@@ -1,6 +1,5 @@
 import { requireRole } from '../_shared/auth.js';
 import { error, isSameOrigin, json, normalizePhone, readJson, safeString, uuid } from '../_shared/http.js';
-import { rateLimited } from '../_shared/rate-limit.js';
 import { nextReference } from '../_shared/references.js';
 import { queueCustomerNotice } from '../_shared/notifications.js';
 
@@ -8,7 +7,6 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   if (!isSameOrigin(request)) return error('Cross-origin request rejected.', 403);
   if (!env.DB) return error('Service requests are not configured.', 503);
-  if (await rateLimited(env.DB, request, 'service-request', { maximum: 5, minutes: 15 })) return error('Too many service requests. Try again later.', 429);
   let body;
   try { body = await readJson(request, 16000); } catch { return error('Invalid request body.'); }
   const customerName = safeString(body.customerName, 120);
