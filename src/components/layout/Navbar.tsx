@@ -19,14 +19,13 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Music', to: '/music' },
 ];
 
-const moreNavigation: NavigationItem[] = [
-  { label: 'Student Gateway', to: '/login?role=student' },
+const othersNavigation: NavigationItem[] = [
   { label: 'Donate', to: '#donate' },
 ];
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [othersOpen, setOthersOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
@@ -74,7 +73,7 @@ export function Navbar() {
     return () => { active = false; window.removeEventListener('navstar:customer-auth-changed', loadHeaderData); };
   }, []);
 
-  const closeMenu = () => { setIsOpen(false); setMoreOpen(false); };
+  const closeMenu = () => { setIsOpen(false); setOthersOpen(false); };
 
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b-2 border-green-500 bg-blue-950 text-white shadow-sm">
@@ -82,7 +81,7 @@ export function Navbar() {
         <div className="flex min-h-16 w-full items-center justify-between gap-2 xl:gap-3">
           <Link to="/" className="flex min-w-0 shrink items-center gap-2 xl:gap-2.5" aria-label="NAVSTAR DIGITAL HUB home">
             <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-10 w-[4.5rem] shrink-0 rounded-md object-contain" />
-            <span className="max-w-[112px] truncate text-[11px] font-black tracking-tight text-white sm:max-w-[170px] sm:text-xs 2xl:max-w-none 2xl:text-sm">{brandName}</span>
+            <span className="flex min-w-0 flex-col leading-tight"><span className="max-w-[112px] truncate text-[11px] font-black tracking-tight text-white sm:max-w-[170px] sm:text-xs 2xl:max-w-none 2xl:text-sm">{brandName}</span><span className="mt-0.5 text-[10px] font-semibold italic tracking-wide text-emerald-300 sm:text-[11px]">Home of Technocrats</span></span>
           </Link>
 
           <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
@@ -92,18 +91,17 @@ export function Navbar() {
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
             <div className="relative">
-              <button type="button" onClick={() => setMoreOpen(v => !v)} aria-expanded={moreOpen} className={`whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${moreOpen ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>More <span aria-hidden="true">⌄</span></button>
+              <button type="button" onClick={() => setOthersOpen(v => !v)} aria-expanded={othersOpen} className={`whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${othersOpen ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>Others <span aria-hidden="true">⌄</span></button>
               <AnimatePresence>
-                {moreOpen && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-full z-[70] mt-2 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-amber-300/50 bg-blue-950 p-2 shadow-2xl">
-                  {moreNavigation.map(item => item.to === '#donate'
-                    ? <button key={item.to} type="button" onClick={() => { setMoreOpen(false); setDonationOpen(true); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-extrabold text-amber-300 hover:bg-white/10">{item.label}</button>
-                    : <NavLink key={item.to} to={item.to} onClick={() => setMoreOpen(false)} className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm font-semibold ${isActive ? 'bg-amber-300 text-blue-950' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+                {othersOpen && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-amber-300/50 bg-blue-950 p-2 shadow-2xl">
+                  <button type="button" onClick={() => { setOthersOpen(false); setDonationOpen(true); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-extrabold text-amber-300 hover:bg-white/10">Donate</button>
                 </motion.div>}
               </AnimatePresence>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
+            <Link to="/login?role=student" className="hidden 2xl:inline-flex whitespace-nowrap rounded-lg border border-emerald-400/60 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/15">Student Gateway</Link>
             {signedInUser ? <div className="hidden md:flex max-w-[190px] items-center gap-2 rounded-xl border border-amber-300/70 bg-white/10 px-3 py-2 text-xs font-bold text-white" title={signedInUser.name}><UserRound className="h-4 w-4 shrink-0 text-amber-300"/><span className="truncate">Hi, {signedInUser.name}</span></div> : <Button asChild size="sm" className="hidden sm:inline-flex rounded-xl border border-amber-300 bg-amber-300 px-3 font-extrabold text-blue-950 shadow-md shadow-amber-400/20 hover:bg-amber-200"><Link to="/account"><UserRound className="mr-1.5 h-4 w-4"/>Log in / Sign up</Link></Button>}
             <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-green-400/70 bg-green-500/15 text-white shadow-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-blue-950">
               <ShoppingCart className="h-5 w-5" />
@@ -124,14 +122,27 @@ export function Navbar() {
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {[...primaryNavigation, ...moreNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '#donate' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonationOpen(true); }} className="rounded-xl bg-amber-300 px-3 py-3 text-left text-sm font-extrabold text-blue-950 transition hover:bg-amber-200">Donate</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
+              {[...primaryNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '#donate' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonationOpen(true); }} className="rounded-xl bg-amber-300 px-3 py-3 text-left text-sm font-extrabold text-blue-950 transition hover:bg-amber-200">Donate</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
               {signedInUser ? <div className="rounded-xl border border-amber-300/50 bg-white/10 px-3 py-3 text-sm font-bold text-white sm:col-span-2">Hi, {signedInUser.name}</div> : <Link to="/account" className="rounded-xl bg-amber-300 px-3 py-3 text-sm font-extrabold text-blue-950" onClick={closeMenu}>Log in / Sign up</Link>}
+              <Link to="/login?role=student" className="rounded-xl border border-emerald-400/60 px-3 py-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/15" onClick={closeMenu}>Student Gateway</Link>
+              <button type="button" onClick={() => { closeMenu(); setDonationOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-amber-200 hover:bg-white/10">Donate</button>
               <Link to="/services#service-cart" className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 hover:bg-white/10" onClick={closeMenu}>Your orders / Cart</Link>
               {signedInUser && <button onClick={() => { closeMenu(); void signOut(); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-amber-200 hover:bg-white/10">Log out</button>}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      <div className="border-b border-amber-400/25 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white">
+        <div className="navstar-news-marquee flex w-max items-center py-2.5">
+          {[0,1].map((copy) => <div key={copy} className="flex shrink-0 items-center gap-8 px-4">
+            <span className="flex items-center gap-2 whitespace-nowrap"><span className="font-serif text-sm font-bold tracking-wide text-amber-300">NAVSTAR DIGITAL HUB</span><span className="font-serif text-sm italic text-emerald-300">— Home of Technocrats</span></span>
+            <span className="whitespace-nowrap text-sm text-slate-200">Call Us: <strong className="text-white">0797 688576 / 0706 637485</strong></span>
+            <span className="whitespace-nowrap text-sm text-slate-200">Email: <strong className="text-white">navstardigitalhub@gmail.com</strong></span>
+            <span className="whitespace-nowrap text-sm text-slate-200">Professional Computer Training • Cyber Services • Printing &amp; Branding • Digital Solutions</span>
+            <span className="whitespace-nowrap text-sm text-slate-200">Enroll Today — Home of Technocrats</span><span className="text-amber-400">✦</span>
+          </div>)}
+        </div>
+      </div>
       <DonationPopup open={donationOpen} onClose={() => setDonationOpen(false)} />
       <AdmissionsLookupModal open={admissionsOpen} onClose={() => setAdmissionsOpen(false)} />
     </nav>
