@@ -31,7 +31,8 @@ const moreNavigation = [
 ];
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);\n  const [moreOpen, setMoreOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
