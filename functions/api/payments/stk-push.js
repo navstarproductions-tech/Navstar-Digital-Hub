@@ -9,6 +9,7 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try { body = await readJson(request, 4096); } catch { return error('Invalid request body.'); }
+  const session = await getSession(request, env);
   const purpose = safeString(body.purpose, 20);
   const reference = safeString(body.reference, 80);
   const phone = normalizePhone(body.phone);
@@ -24,7 +25,6 @@ export async function onRequestPost({ request, env }) {
     amount = donation.amount;
     displayReference = donation.display_ref;
   } else if (purpose === 'enrollment') {
-    const session = await getSession(request, env);
     const enrollment = await env.DB.prepare(`
       SELECT enrollments.id, enrollments.display_ref, enrollments.email, enrollments.phone, enrollments.payment_status, enrollments.status, enrollments.approved_initial_payment, enrollments.application_verified_at, courses.price
       FROM enrollments JOIN courses ON courses.id = enrollments.course_id WHERE enrollments.id = ?
@@ -64,7 +64,7 @@ export async function onRequestPost({ request, env }) {
     // Reuse a recent live prompt for this same student, amount and phone.
     const existingPrompt = await env.DB.prepare("SELECT id,amount FROM payments WHERE purpose='enrollment' AND reference_id=? AND phone=? AND status IN ('pending','initiating') AND created_at >= datetime('now','-2 minutes') ORDER BY created_at DESC LIMIT 1").bind(reference, phone).first();
     if (existingPrompt && Number(existingPrompt.amount) === Number(amount)) {
-      return json({ id: existingPrompt.id, reference: enrollment.display_ref, status: 'pending', reused: true, message: 'An M-Pesa prompt is already active for this enrolment. Complete it on your phone.' });
+      return json({ id: existingPrompt.id, reference: enrollment.display_ref, status: 'pending', reused: true, authenticated: Boolean(session), message: 'An M-Pesa prompt is already active for this enrolment. Complete it on your phone.' });
     }
     displayReference = enrollment.display_ref;
   } else {
@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
       await env.DB.batch(administrators.results.map((administrator) => env.DB.prepare('INSERT INTO notifications (id,user_id,title,message) VALUES (?,?,?,?)')
         .bind(uuid(), administrator.id, 'M-Pesa prompt sent', `${purpose.toUpperCase()} payment prompt sent to ${phone} for KSh ${amount}. Reference: ${displayReference}.`)));
     }
-    return json({ id: paymentId, reference: displayReference, status: 'pending', message: prompt.customerMessage });
+    return json({ id: paymentId, reference: displayReference, status: 'pending', authenticated: Boolean(session), message: prompt.customerMessage });
   } catch (errorValue) {
     await env.DB.prepare("UPDATE payments SET status = 'failed', result_description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(String(errorValue?.message || 'Payment prompt could not be started.').slice(0, 500), paymentId).run();
     console.error('[navstar-payment] STK push failed', JSON.stringify({ paymentId, purpose, phoneSuffix: phone.slice(-4), amount, error: String(errorValue?.message || 'Unknown payment error').slice(0, 240) }));
