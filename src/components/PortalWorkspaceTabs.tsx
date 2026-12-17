@@ -216,8 +216,8 @@ export function PortalWorkspaceTabs({role,name,enrollments,overview,payments,cas
   : role==='finance'
    ? [['Verified transactions',payments.length],['Verified collections',`KSh ${payments.reduce((sum,item)=>sum+Number(item.amount||0),0).toLocaleString('en-KE')}`],['Outstanding student fees',`KSh ${enrollments.reduce((sum,item)=>sum+Number(item.fee_balance||0),0).toLocaleString('en-KE')}`],['Cashout requests',cashouts.length]]
    : [['Students',overview?.students??'—'],['Applications',overview?.applications??'—'],['Active courses',overview?.courses??'—'],['Verified payments',`KSh ${(overview?.verifiedPayments||0).toLocaleString()}`]];
- return <section className="w-full min-w-0 space-y-5">
-  <div className="sticky top-0 z-30 space-y-2 rounded-2xl border border-blue-100 bg-white/95 p-2 shadow-lg backdrop-blur-xl">
+ return <section className="navstar-workspace w-full min-w-0 space-y-5">
+  <div className="navstar-workspace-nav sticky top-0 z-30 space-y-2 rounded-2xl border border-blue-100 bg-white/95 p-2 shadow-lg backdrop-blur-xl">
    <nav aria-label={role+' portal categories'} className="flex w-full gap-1.5 overflow-x-auto">
     {groups.map(group=><button key={group.id} type="button" onClick={()=>setActive(group.items[0])} aria-current={currentGroup?.id===group.id?'page':undefined} className={'shrink-0 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm '+(currentGroup?.id===group.id?activeAccent+' text-white shadow-md':'text-slate-600 hover:bg-slate-50')}>{group.label}</button>)}
    </nav>
@@ -225,7 +225,7 @@ export function PortalWorkspaceTabs({role,name,enrollments,overview,payments,cas
     {visibleGroupTabs.map(tab=>{const Icon=tab.icon;return <button key={tab.id} type="button" onClick={()=>setActive(tab.id)} aria-current={active===tab.id?'page':undefined} className={'inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition '+(active===tab.id?activeSoft+' ring-1':'text-slate-500 hover:bg-slate-50 hover:text-slate-900')}><Icon className="h-3.5 w-3.5"/>{tab.label}</button>;})}
    </nav>}
   </div>
-  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+  <div className="navstar-workspace-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-800">{role} portal · {name}</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">{current.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{current.description}</p></div>{current.href&&!embeddedLearning&&<Link to={current.href} className={"inline-flex items-center gap-2 rounded-lg " + activeAccent + " px-4 py-2.5 text-sm font-bold text-white hover:opacity-90"}>Open workspace <ArrowRight className="h-4 w-4"/></Link>}</div>
    {embeddedLearning&&<div className="mt-5 min-w-0"><LearningPage section={active}/></div>}
    {embeddedStaffTasks&&<div className="mt-5 min-w-0"><StaffAssignmentsWorkspace/></div>}
