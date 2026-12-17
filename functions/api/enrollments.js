@@ -106,8 +106,17 @@ export async function onRequestPost(context) {
 
   const identityNumber = safeString(body.identityNumber, 80).replace(/\s+/g, '');
   const identityDocumentKey = safeString(body.identityDocumentKey, 200);
-  if (!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(identityDocumentKey) || !env.NAVSTAR_STORAGE || !(await env.NAVSTAR_STORAGE.head(identityDocumentKey))) {
+  let educationDocumentKeys=[];
+  try { const parsed=typeof body.educationDocumentKeys==='string'?JSON.parse(body.educationDocumentKeys):body.educationDocumentKeys; if(Array.isArray(parsed))educationDocumentKeys=parsed.filter(value=>typeof value==='string').slice(0,10); } catch {}
+  const passportPhotoKey=safeString(body.passportPhotoKey,200);
+  const documentKeys=[identityDocumentKey,passportPhotoKey,...educationDocumentKeys].filter(Boolean);
+  if (!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(identityDocumentKey) || !env.NAVSTAR_STORAGE) {
     return error('Upload a valid identity document before submitting your application.', 400);
+  }
+  for(const key of documentKeys) {
+    if(!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(key) || !(await env.NAVSTAR_STORAGE.head(key))) {
+      return error('One of your uploaded application documents is missing or invalid. Upload it again before submitting.',400);
+    }
   }
   const rules = await enrollmentRules(env.DB);
   if (['national-id','maisha-card'].includes(identityType)) {
