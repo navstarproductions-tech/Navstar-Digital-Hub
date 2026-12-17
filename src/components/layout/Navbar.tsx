@@ -15,6 +15,7 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Campus Life', to: '/campus-life' },
   { label: 'Admission Letters', to: '#admissions' },
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
+  { label: 'Navstar AI', to: '/ai' },
   { label: 'Music', to: '/music' },
 ];
 
