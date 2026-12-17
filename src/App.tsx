@@ -20,6 +20,7 @@ import { MeetingsPage } from '@/pages/MeetingsPage';
 import { PublicMeetCreatePage } from '@/pages/PublicMeetCreatePage';
 import { EventTicketPage } from '@/pages/EventTicketPage';
 import { EventsPage } from '@/pages/EventsPage';
+import { PollsPage } from '@/pages/PollsPage';
 import { Base44MigrationPage } from '@/pages/Base44MigrationPage';
 import { ServicesPage } from '@/pages/ServicesPage';
 import { DonationsPage } from '@/pages/DonationsPage';
@@ -208,6 +209,7 @@ function AppShell() {
             <Route path="/forms/:slug" element={<OnlineFormPage />} />
             <Route path="/news" element={<PublicContentPage type="news" />} />
             <Route path="/events" element={<EventsPage />} />
+            <Route path="/polls" element={<PollsPage />} />
             <Route path="/meet" element={<PublicMeetCreatePage />} />
             <Route path="/meet/:id" element={<MeetingRoomPage />} />
             <Route path="/meetings" element={<MeetingsPage />} />
