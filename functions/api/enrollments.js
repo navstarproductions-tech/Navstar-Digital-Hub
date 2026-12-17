@@ -87,6 +87,9 @@ export async function onRequestPost(context) {
   const division = safeString(body.division, 80);
   const location = safeString(body.location, 80);
   const subLocation = safeString(body.subLocation, 80);
+  const street = safeString(body.street, 160);
+  const postalCode = safeString(body.postalCode, 20);
+  const province = safeString(body.province, 80);
   const town = location;
   const emergencyContactName = safeString(body.emergencyContactName, 120);
   const emergencyContactPhone = normalizePhone(body.emergencyContactPhone);
@@ -158,7 +161,7 @@ export async function onRequestPost(context) {
     id, displayRef, course.id, fullName, email, phone, dateOfBirth, identityType, identityNumber || null,
     safeString(body.gender, 40) || null, safeString(body.nationality, 80) || null, studyMode, educationLevel,
     safeString(intake.name, 80) || null, safeString(body.experience, 2000) || null, county, town,
-    null, subCounty, ward, location, subLocation, emergencyContactName, emergencyContactPhone,
+    street || postalCode || province ? [street,postalCode,province].filter(Boolean).join(', ') : null, subCounty, ward, location, subLocation, emergencyContactName, emergencyContactPhone,
     safeString(body.emergencyContactRelationship, 80) || null, safeString(body.supportNeeds, 2000) || null,
   ).run();
   const savedDetails = { ...body };
