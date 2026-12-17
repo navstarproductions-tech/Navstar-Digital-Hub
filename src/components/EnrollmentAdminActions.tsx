@@ -5,13 +5,15 @@ export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: 
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const openDocument = async (key:string) => {
+    const tab=window.open('about:blank','_blank');
+    if(!tab){setMessage('Allow pop-ups to open applicant documents.');return;}
     setBusy(true); setMessage('');
     try {
       const response=await fetch('/api/enrollments/documents?key='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
       const result=await response.json() as {downloadUrl?:string;error?:string};
       if(!response.ok||!result.downloadUrl)throw new Error(result.error||'Document link could not be opened.');
-      window.open(result.downloadUrl,'_blank','noopener,noreferrer');
-    } catch(cause) { setMessage(cause instanceof Error?cause.message:'Could not open document.'); }
+      tab.location.href=result.downloadUrl;
+    } catch(cause) { tab.close();setMessage(cause instanceof Error?cause.message:'Could not open document.'); }
     finally { setBusy(false); }
   };
   let applicationDetails:Record<string,unknown>={};
