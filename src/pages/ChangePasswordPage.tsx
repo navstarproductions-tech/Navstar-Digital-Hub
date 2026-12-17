@@ -43,7 +43,7 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <main className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-12">
+    <main className="navstar-portal flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-12">
       <section className="w-full max-w-md border bg-white p-6 shadow-sm sm:p-8">
         <Link to="/login" className="inline-flex items-center gap-2 text-sm text-slate-600"><ArrowLeft className="h-4 w-4" /> Sign in</Link>
         <KeyRound className="mt-7 h-6 w-6 text-emerald-800" />
