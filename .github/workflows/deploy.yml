@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-deploy:
@@ -29,6 +29,31 @@ jobs:
 
       - name: Import original Base44 course photographs
         run: npm run import:course-images
+
+      - name: Store imported course photographs in GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/course-images
+          if ! git diff --cached --quiet; then
+            git commit -m "Import original Base44 course photographs"
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                echo "Original Base44 course photographs are now stored in the repository."
+                break
+              fi
+              git rebase --abort || true
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::Could not store course photographs after three attempts."
+                exit 1
+              fi
+              sleep 2
+            done
+          else
+            echo "Course photographs are already stored in the repository."
+          fi
 
       - name: Build Cloudflare Pages project
         run: npm run build:pages
