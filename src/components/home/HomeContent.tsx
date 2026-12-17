@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Award, BookOpen, Camera, CheckCircle2, Clock3, Code2,
+  ArrowRight, BookOpen, Camera, CheckCircle2, Code2,
   GraduationCap, Globe, Mail, MapPin, MessageCircle, Monitor, Phone,
   Printer, ShieldCheck, Sparkles, Users, Wrench, Zap, CalendarDays,
-  FileText, Laptop, ChevronDown, Star
+  FileText, Laptop, ChevronDown
 } from 'lucide-react';
 import type { Course } from '@/types';
 import { INITIAL_COURSES } from '@/data/courses';
