@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +32,7 @@ export function EnrollmentPage() {
   const [smsOtp, setSmsOtp] = useState('');
   const [paymentMessage, setPaymentMessage] = useState('');
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [paymentAuthenticated, setPaymentAuthenticated] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [registrationId, setRegistrationId] = useState('');
   const [registrationReference, setRegistrationReference] = useState('');
@@ -124,8 +126,9 @@ export function EnrollmentPage() {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ purpose:'enrollment', reference:result.id, phone })
     });
-    const payment = await paymentResponse.json() as {id?:string;message?:string;error?:string};
+    const payment = await paymentResponse.json() as {id?:string;message?:string;error?:string;authenticated?:boolean};
     if (!paymentResponse.ok || !payment.id) throw new Error(payment.error || 'Your application is saved, but the M-Pesa prompt could not start. You can retry the payment from Admissions.');
+    setPaymentAuthenticated(Boolean(payment.authenticated));
     setStatus(payment.message || 'M-Pesa prompt sent. Complete payment on your phone.');
     let confirmed = false;
     for (let attempt = 0; attempt < 30; attempt += 1) {
@@ -235,8 +238,9 @@ export function EnrollmentPage() {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ purpose:'enrollment', reference:registrationId, phone })
       });
-      const payment = await response.json() as {id?:string;message?:string;error?:string};
+      const payment = await response.json() as {id?:string;message?:string;error?:string;authenticated?:boolean};
       if (!response.ok || !payment.id) throw new Error(payment.error || 'The M-Pesa prompt could not be started. Please try again.');
+      setPaymentAuthenticated(Boolean(payment.authenticated));
       setStatus(payment.message || 'M-Pesa prompt sent. Approve it on your phone.');
       let confirmed = false;
       for (let attempt = 0; attempt < 30; attempt += 1) {
@@ -338,6 +342,7 @@ export function EnrollmentPage() {
             </div>
             {status&&<p role="status" className="rounded-xl border bg-white p-4 text-sm text-slate-700">{status}</p>}
             {paymentMessage&&<p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-semibold text-blue-900">{paymentMessage}</p>}
+            {loading&&registrationId&&<PaymentProcessingIndicator state={paymentConfirmed?'success':'processing'} authenticated={paymentAuthenticated} title="Processing enrolment payment" description="Navstar is securely contacting Safaricom and checking your payment. Approve the M-Pesa prompt on your phone." />}
             {registrationId&&<Card className={paymentConfirmed?'border-emerald-300 shadow-md':'border-amber-300 shadow-md'}><CardHeader className={paymentConfirmed?'bg-emerald-50':'bg-amber-50'}><CardTitle className="flex items-center gap-2">{paymentConfirmed?<CheckCircle2 className="h-5 w-5 text-emerald-700"/>:<AlertCircle className="h-5 w-5 text-amber-700"/>}Application {paymentConfirmed?'received':'saved · payment required'}</CardTitle><CardDescription>Application reference: <strong>{registrationReference}</strong></CardDescription></CardHeader><CardContent className="space-y-3 text-sm text-slate-700"><div className="rounded-xl border border-blue-200 bg-blue-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-blue-800">Initial M-Pesa payment</p><p className="mt-1 text-2xl font-extrabold text-blue-950">KSh {paymentAmount.toLocaleString('en-KE')}</p><p className="mt-1 text-xs leading-5 text-blue-900">Pay using the mobile number entered in your application. Your enrolment is not marked paid until Safaricom confirms the transaction.</p></div><p>{paymentConfirmed?'Your payment is confirmed. Admissions will review your application and send a decision.':'Your application is saved, but payment is not yet confirmed. Approve the M-Pesa prompt on your phone, or use the button below to retry. Do not submit another application.'}</p>{!paymentConfirmed&&<Button type="button" onClick={()=>void retryEnrollmentPayment()} disabled={loading} className="w-full bg-emerald-700 hover:bg-emerald-800">{loading?'Checking payment…':'Request / retry M-Pesa payment'}</Button>}{installments.length>0&&<div className="rounded-lg border p-3"><p className="font-bold">Published course fee instalments</p>{installments.map((item,index)=><p key={index} className="mt-1">{item.label}: KSh {item.amount.toLocaleString('en-KE')} {item.dueDate?'· Due '+item.dueDate:''}</p>)}</div>}<Link to="/login?role=student" className="inline-flex rounded-lg bg-blue-800 px-4 py-2.5 font-bold text-white">Student Portal</Link></CardContent></Card>}
           </form>
           <aside className="space-y-4 lg:sticky lg:top-24">
