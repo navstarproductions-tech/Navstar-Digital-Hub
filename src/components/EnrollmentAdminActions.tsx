@@ -4,6 +4,25 @@ type EnrollmentRow = Record<string, unknown>;
 export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: EnrollmentRow; onUpdated?: () => void }) {
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
+  const openDocument = async (key:string) => {
+    setBusy(true); setMessage('');
+    try {
+      const response=await fetch('/api/enrollments/documents?key='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
+      const result=await response.json() as {downloadUrl?:string;error?:string};
+      if(!response.ok||!result.downloadUrl)throw new Error(result.error||'Document link could not be opened.');
+      window.open(result.downloadUrl,'_blank','noopener,noreferrer');
+    } catch(cause) { setMessage(cause instanceof Error?cause.message:'Could not open document.'); }
+    finally { setBusy(false); }
+  };
+  let applicationDetails:Record<string,unknown>={};
+  try { applicationDetails=typeof enrollment.application_details_json==='string'?JSON.parse(enrollment.application_details_json):((enrollment.application_details_json||{}) as Record<string,unknown>); } catch {}
+  let educationKeys:string[]=[];
+  try { const parsed=typeof applicationDetails.educationDocumentKeys==='string'?JSON.parse(applicationDetails.educationDocumentKeys):applicationDetails.educationDocumentKeys; if(Array.isArray(parsed))educationKeys=parsed.filter((value):value is string=>typeof value==='string'); } catch {}
+  const applicantDocuments=[
+    ...(typeof applicationDetails.identityDocumentKey==='string'&&applicationDetails.identityDocumentKey?[{key:applicationDetails.identityDocumentKey,label:'Identity document'}]:[]),
+    ...(typeof applicationDetails.passportPhotoKey==='string'&&applicationDetails.passportPhotoKey?[{key:applicationDetails.passportPhotoKey,label:'Passport photo'}]:[]),
+    ...educationKeys.map((key,index)=>({key,label:'Education document '+(index+1)}))
+  ];
   const id = String(enrollment.id || '');
 
   const decide = async (action:string) => {
@@ -55,8 +74,11 @@ export function EnrollmentAdminActions({ enrollment, onUpdated }: { enrollment: 
   };
 
   return <div className="min-w-[250px] space-y-2">
+    {applicantDocuments.length>0&&<div className="flex flex-wrap gap-1.5">
+      {applicantDocuments.map(document=><button key={document.key} type="button" disabled={busy} onClick={()=>void openDocument(document.key)} className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-900 disabled:opacity-50">Open {document.label}</button>)}
+    </div>}
     <div className="flex flex-wrap gap-1.5">
-      <button type="button" disabled={busy} onClick={()=>void decide('accept')} className="rounded bg-emerald-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Accept</button>
+      <button type="button" disabled={busy} onClick={()=>void decide('accept') className="rounded bg-emerald-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Accept</button>
       <button type="button" disabled={busy} onClick={()=>void decide('reject')} className="rounded bg-rose-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Reject</button>
       <button type="button" disabled={busy} onClick={()=>void decide('defer-payment')} className="rounded bg-amber-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Defer fee</button>
       <button type="button" disabled={busy} onClick={()=>void decide('reduced-deposit')} className="rounded bg-blue-700 px-2 py-1 text-xs font-bold text-white disabled:opacity-50">Reduced deposit</button>
