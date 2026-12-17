@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck, XCircle } from 'lucide-react';
 import { PaymentProcessingIndicator } from '@/components/PaymentProcessingIndicator';
 import { mpesaFeedback } from '@/lib/mpesa-feedback';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ export function EnrollmentPage() {
   const [smsOtp, setSmsOtp] = useState('');
   const [paymentMessage, setPaymentMessage] = useState('');
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [paymentError, setPaymentError] = useState(false);
   const [paymentAuthenticated, setPaymentAuthenticated] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [registrationId, setRegistrationId] = useState('');
@@ -141,6 +142,7 @@ export function EnrollmentPage() {
     }
     if (confirmed) {
       setPaymentConfirmed(true);
+      setPaymentError(false);
       setStatus(`Payment confirmed. Your application ${result.reference || result.id} has been received. Admissions will review it and send the decision to your verified contacts.`);
     } else {
       setStatus('The M-Pesa prompt was sent. We are still waiting for confirmation. Do not submit another application; check your phone or contact Navstar Admissions.');
@@ -162,6 +164,7 @@ export function EnrollmentPage() {
       setOtpOpen(false);
       await submitVerifiedApplication(result.verificationToken);
     } catch (cause) {
+      if (registrationId) setPaymentError(true);
       setStatus(cause instanceof Error ? cause.message : 'Application verification failed.');
     } finally { setLoading(false); }
   };
@@ -225,41 +228,8 @@ export function EnrollmentPage() {
     const formData = new FormData(event.currentTarget);
     setLoading(true); setStatus('');
     try { if (verifiedToken) await submitVerifiedApplication(verifiedToken); else await requestOtp(formData); }
-    catch (cause) { setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
+    catch (cause) { if (registrationId) setPaymentError(true); setStatus(cause instanceof Error ? cause.message : 'Could not start verification.'); }
     finally { setLoading(false); }
-  };
-
-  const retryEnrollmentPayment = async () => {
-    const form = document.getElementById('navstar-application-form') as HTMLFormElement | null;
-    if (!form || !registrationId) return;
-    const phone = String(new FormData(form).get('phone') || '').replace(/[\\s-]/g, '');
-    setLoading(true); setStatus('');
-    try {
-      const response = await fetch('/api/payments/stk-push', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ purpose:'enrollment', reference:registrationId, phone })
-      });
-      const payment = await response.json() as {id?:string;message?:string;error?:string;authenticated?:boolean};
-      if (!response.ok || !payment.id) throw new Error(payment.error || 'The M-Pesa prompt could not be started. Please try again.');
-      setPaymentAuthenticated(Boolean(payment.authenticated));
-      setStatus(payment.message || 'M-Pesa prompt sent. Approve it on your phone.');
-      let confirmed = false;
-      for (let attempt = 0; attempt < 60; attempt += 1) {
-        const check = await fetch(`/api/payments/stk-push?reference=${encodeURIComponent(payment.id)}`, { cache: 'no-store' });
-        const checkData = await check.json() as {payment?:{status?:string;result_description?:string}};
-        if (checkData.payment?.status === 'paid') { confirmed = true; break; }
-        if (checkData.payment?.status === 'failed') throw new Error(mpesaFeedback(checkData.payment.result_description));
-        if (attempt < 59) await new Promise(resolve => window.setTimeout(resolve, 1500));
-      }
-      if (confirmed) {
-        setPaymentConfirmed(true);
-        setStatus(`Payment confirmed. Your application ${registrationReference} has been received. Admissions will review it and send the decision to your verified contacts.`);
-      } else {
-        setStatus('The M-Pesa prompt is still awaiting confirmation. Do not submit another application; check your phone and try the payment button again if needed.');
-      }
-    } catch (cause) {
-      setStatus(cause instanceof Error ? mpesaFeedback(cause.message) : 'Could not start the M-Pesa payment.');
-    } finally { setLoading(false); }
   };
 
   if (!course) return null;
@@ -297,7 +267,7 @@ export function EnrollmentPage() {
         <div className="mb-6 grid grid-cols-7 gap-1.5" aria-label="Application progress">
           {steps.map((item,index)=><div key={item.title} className="min-w-0"><div className={`h-2 rounded-full ${index<=step?'bg-blue-800':'bg-slate-200'}`}/><p className={`mt-2 hidden truncate text-[10px] font-semibold sm:block ${index===step?'text-blue-900':'text-slate-500'}`}>{index+1}. {item.title}</p></div>)}
         </div>
-        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
+        <div className={registrationId ? "hidden" : "grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]"}>
           <form id="navstar-application-form" noValidate onSubmit={handleFinalSubmit} className="min-w-0 space-y-5">
             <Card>
               <CardHeader className="border-b bg-slate-50/80"><CardTitle className="text-xl">Section {step+1} of 6 · {currentStep.title}</CardTitle><CardDescription>{currentStep.description}</CardDescription></CardHeader>
@@ -352,6 +322,25 @@ export function EnrollmentPage() {
             <div className="flex items-start gap-2 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/>Applicant records are stored in the protected Navstar admissions register.</div>
           </aside>
         </div>
+        {registrationId && <Card className={paymentConfirmed ? 'mt-6 border-emerald-300 shadow-lg' : paymentError ? 'mt-6 border-rose-300 shadow-lg' : 'mt-6 border-amber-300 shadow-lg'}>
+          <CardHeader className={paymentConfirmed ? 'bg-emerald-50' : paymentError ? 'bg-rose-50' : 'bg-amber-50'}>
+            <CardTitle className="flex items-center gap-2">
+              {paymentConfirmed ? <CheckCircle2 className="h-6 w-6 text-emerald-700"/> : paymentError ? <XCircle className="h-6 w-6 text-rose-700"/> : <AlertCircle className="h-6 w-6 text-amber-700"/>}
+              {paymentConfirmed ? 'Application submitted successfully' : paymentError ? 'Application saved · payment not completed' : 'Application saved · awaiting payment confirmation'}
+            </CardTitle>
+            <CardDescription>Application reference: <strong>{registrationReference}</strong></CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 p-5 text-sm text-slate-700">
+            <div className="rounded-xl border bg-white p-4">
+              <p className="text-xs font-black uppercase tracking-wide text-blue-800">Application payment</p>
+              <p className="mt-1 text-2xl font-black text-slate-950">KSh {paymentAmount.toLocaleString('en-KE')}</p>
+              <p className="mt-1 leading-6">{paymentConfirmed ? 'Safaricom has confirmed the required initial payment. Admissions will review your application and send the decision to your verified contacts.' : paymentError ? (status || 'The payment was not completed. Your application has been saved, so you do not need to fill in another form.') : (status || paymentMessage || 'The M-Pesa request is awaiting Safaricom confirmation. Check your phone and M-Pesa messages before taking further action.')}</p>
+            </div>
+            {installments.length>0 && <div className="rounded-xl border p-3"><p className="font-bold">Published course fee instalments</p>{installments.map((item,index)=><p key={index} className="mt-1">{item.label}: KSh {item.amount.toLocaleString('en-KE')} {item.dueDate?'· Due '+item.dueDate:''}</p>)}</div>}
+            <Link to="/login?role=student" className="inline-flex w-full items-center justify-center rounded-xl bg-blue-800 px-4 py-3 font-bold text-white hover:bg-blue-900">Continue to Student Portal</Link>
+            <p className="text-xs leading-5 text-slate-500">Your application reference is saved. Do not submit another application. Any outstanding fee can be checked through your Student Portal or Admissions.</p>
+          </CardContent>
+        </Card>}
         </>}
       </div>
       {identityOtpOpen&&<div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4"><div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-800"><ShieldCheck className="h-6 w-6"/></div><h2 className="text-xl font-bold text-slate-950">Verify existing student record</h2><p className="mt-2 text-sm leading-6 text-slate-600">Enter the separate six-digit codes sent to the registered email and phone on your Navstar student record.</p><div className="mt-5 space-y-3"><div><Label htmlFor="identity-email-otp">Registered email code</Label><Input id="identity-email-otp" value={identityEmailOtp} onChange={event=>setIdentityEmailOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6} className="mt-1 h-12 text-center text-xl tracking-[.4em]"/></div><div><Label htmlFor="identity-sms-otp">Registered SMS code</Label><Input id="identity-sms-otp" value={identitySmsOtp} onChange={event=>setIdentitySmsOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6} className="mt-1 h-12 text-center text-xl tracking-[.4em]"/></div></div><div className="mt-5 flex gap-2"><Button type="button" variant="outline" className="flex-1" disabled={identityLoading} onClick={()=>setIdentityOtpOpen(false)}>Cancel</Button><Button type="button" className="flex-1 bg-blue-800" disabled={identityLoading||identityEmailOtp.length!==6||identitySmsOtp.length!==6} onClick={()=>void verifyExistingIdentity()}>{identityLoading?'Verifying…':'Verify and load details'}</Button></div></div></div>}
