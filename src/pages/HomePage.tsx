@@ -69,15 +69,15 @@ function BookingContact() {
       </div>
       <iframe
        title="Live Google Map showing Navstar Digital Hub in Nambale, Busia"
-       src="https://www.google.com/maps?q=Navstar%20Digital%20Hub%2C%20Raphael%20Estates%2C%20Nambale%2C%20Busia%2C%20Kenya&output=embed"
+       src="https://www.google.com/maps?q=Navstar%20Digital%2C%20Nambale%2C%20Busia%2C%20Kenya&output=embed"
        className="h-64 w-full sm:h-72"
        loading="lazy"
        referrerPolicy="no-referrer-when-downgrade"
        allowFullScreen
       />
       <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-slate-600">
-       <span>Raphael Estates, Room 3 · Nambale</span>
-       <a href="https://www.google.com/maps/search/?api=1&query=Navstar%20Digital%20Hub%2C%20Nambale%2C%20Busia%2C%20Kenya" target="_blank" rel="noreferrer" className="shrink-0 font-bold text-blue-800 hover:text-emerald-700">Directions <ExternalLink className="inline h-3 w-3"/></a>
+       <span>Navstar Digital · Nambale, Busia</span>
+       <a href="https://share.google/VESRQqwzzX5d4xKoJ" target="_blank" rel="noreferrer" className="shrink-0 font-bold text-blue-800 hover:text-emerald-700">Directions <ExternalLink className="inline h-3 w-3"/></a>
       </div>
      </div></div></div></section>;
 }
