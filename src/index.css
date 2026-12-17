@@ -653,3 +653,7 @@ body { overflow-x: clip; }
 .navstar-portal table th,
 .navstar-portal table td { border-color: rgba(148,163,184,.16) !important; }
 .navstar-portal :where(a,button):focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+
+.navstar-portal .bg-white\/90 { background-color: rgba(17,28,48,.94) !important; color: #e8eefb !important; }
+.navstar-portal .bg-slate-100 { background-color: #1b2a42 !important; }
+.navstar-portal .bg-slate-50 { background-color: #17243a !important; }
