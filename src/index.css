@@ -680,3 +680,38 @@ body { overflow-x: clip; }
 .navstar-portal select { background-color: #10213a; color: #f8fafc; border-color: rgba(148,163,184,.3); }
 .navstar-portal input::placeholder,
 .navstar-portal textarea::placeholder { color: #94a3b8; }
+
+
+/* Responsive portal navigation: wrap cleanly on desktop, swipe naturally on phones. */
+.navstar-workspace-nav { position: sticky; top: 0; }
+.navstar-category-nav,
+.navstar-section-nav { min-width: 0; scrollbar-width: thin; scrollbar-color: rgba(125,211,252,.45) transparent; }
+.navstar-category-nav button,
+.navstar-section-nav button { min-height: 40px; white-space: nowrap; }
+.navstar-workspace-card { overflow-wrap: anywhere; }
+.navstar-workspace-card > div,
+.navstar-workspace-card section,
+.navstar-workspace-card article { min-width: 0; }
+.navstar-workspace-card table { border-collapse: separate; border-spacing: 0; }
+.navstar-workspace-card :where(input,select,textarea,button) { max-width: 100%; }
+@media (min-width: 768px) {
+  .navstar-category-nav,
+  .navstar-section-nav { flex-wrap: wrap; overflow: visible; }
+  .navstar-workspace-nav { padding: .75rem !important; }
+}
+@media (max-width: 767px) {
+  .navstar-workspace-nav { top: 0; margin-inline: -2px; border-radius: 14px !important; }
+  .navstar-category-nav,
+  .navstar-section-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding-bottom: 3px; }
+  .navstar-category-nav button,
+  .navstar-section-nav button { flex: 0 0 auto; }
+  .navstar-workspace-card { border-radius: 16px !important; }
+  .navstar-workspace-card table { min-width: 620px; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .navstar-category-nav button { font-size: 11px; padding-inline: .65rem; }
+  .navstar-section-nav button { font-size: 11px; padding-inline: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navstar-workspace-nav *, .navstar-workspace-card * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
