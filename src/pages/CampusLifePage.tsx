@@ -42,7 +42,8 @@ export function CampusLifePage() {
         </div>
       </div>
 
-      <div className="w-full min-w-0 max-w-full overflow-x-clip">\n      {tab === 'events' && <PublicContentPage type="event" />}
+      <div className="w-full min-w-0 max-w-full overflow-x-clip">
+      {tab === 'events' && <PublicContentPage type="event" />}
       {tab === 'news' && <PublicContentPage type="news" />}
       {tab === 'gallery' && <GalleryPage />}
       {tab === 'forum' && <ForumPage />}
@@ -50,6 +51,7 @@ export function CampusLifePage() {
       {tab === 'learning' && <LearningPage />}
       {tab === 'fees' && <PublicFeeStructurePage />}
       {tab === 'booklet' && <CourseBookletPage />}
-    </div>
+      </div>
+    </main>
   );
 }
