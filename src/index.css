@@ -657,3 +657,26 @@ body { overflow-x: clip; }
 .navstar-portal .bg-white\/90 { background-color: rgba(17,28,48,.94) !important; color: #e8eefb !important; }
 .navstar-portal .bg-slate-100 { background-color: #1b2a42 !important; }
 .navstar-portal .bg-slate-50 { background-color: #17243a !important; }
+
+
+/* Navstar AI and account surfaces use the same dark workspace palette. */
+.navstar-ai { background: #050b1b !important; color: #e8eefb !important; }
+.navstar-ai aside { background: #071a38 !important; border-color: rgba(148,163,184,.2) !important; }
+.navstar-ai aside header,
+.navstar-ai aside > div { border-color: rgba(148,163,184,.18) !important; }
+.navstar-ai aside :where(button,a) { color: #cbd8eb; }
+.navstar-ai aside :where(button,a):hover { background: rgba(255,255,255,.08) !important; color: #fff !important; }
+.navstar-ai aside .bg-white { background: rgba(255,255,255,.08) !important; color: #fff !important; }
+.navstar-ai :where(input,textarea,select) { background: #10213a !important; color: #f8fafc !important; border-color: rgba(148,163,184,.3) !important; }
+.navstar-ai :where(input,textarea,select)::placeholder { color: #94a3b8 !important; }
+.navstar-portal .bg-white { background-color: #111c30 !important; color: #e8eefb !important; }
+.navstar-portal .text-slate-900,
+.navstar-portal .text-slate-800,
+.navstar-portal .text-slate-700 { color: #e2e8f0 !important; }
+.navstar-portal .text-slate-600,
+.navstar-portal .text-slate-500 { color: #aebbd0 !important; }
+.navstar-portal input:not([type=checkbox]):not([type=radio]),
+.navstar-portal textarea,
+.navstar-portal select { background-color: #10213a; color: #f8fafc; border-color: rgba(148,163,184,.3); }
+.navstar-portal input::placeholder,
+.navstar-portal textarea::placeholder { color: #94a3b8; }
