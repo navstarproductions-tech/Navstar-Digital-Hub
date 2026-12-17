@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}){
   await env.NAVSTAR_STORAGE.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:'public, max-age=3600'}});
   const verified=await verifyR2Object(env,key,{sizeBytes:file.size,mimeType:file.type});
   await env.DB.prepare(`INSERT INTO stored_files(id,original_name,object_key,extension,mime_type,size_bytes,storage_provider,storage_bucket,module,record_id,owner_id,uploaded_by,visibility,status,description,etag,checksum_sha256) VALUES(?,?,?,?,?,?,'cloudflare-r2',?,?,?,?,?,'public','active',?,?,NULL)`)
-   .bind(id,file.name,key,meta.extension,file.type,verified.sizeBytes,config.bucketName,id,user.id,user.id,'Candidate photograph',verified.etag).run();
+   .bind(id,file.name,key,meta.extension,file.type,verified.sizeBytes,config.bucketName,'customer-uploads',id,user.id,user.id,'Candidate photograph',verified.etag).run();
   return json({uploaded:true,fileId:id,imageUrl:'/api/polls/candidate-photo/'+id},201);
  }catch(cause){await env.NAVSTAR_STORAGE.delete(key).catch(()=>{});console.error('Candidate photo upload failed:',String(cause?.stack||cause));return error('The candidate photograph could not be saved. Please try again.',500)}
 }
