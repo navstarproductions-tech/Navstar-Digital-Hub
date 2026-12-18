@@ -1249,3 +1249,20 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
 .navstar-ticker-shell:is(:hover, :focus-within) .navstar-ticker-track {
   animation-play-state: paused !important;
 }
+
+
+/* Public header announcement strip: compact dark reference treatment. */
+.navstar-ticker-copy { gap:2rem; padding:.62rem 1.25rem; }
+.navstar-ticker-item {
+  gap:.65rem;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:.9rem;
+  font-weight:650;
+  letter-spacing:.015em;
+  text-shadow:none;
+}
+.navstar-ticker-star { font-size:1rem; }
+@media (max-width:768px) {
+  .navstar-ticker-copy { gap:1.5rem; padding:.58rem .85rem; }
+  .navstar-ticker-item { font-size:.76rem; }
+}
