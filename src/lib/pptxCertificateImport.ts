@@ -37,6 +37,6 @@ export async function importPptxCertificate(file:File,uploadImage:(file:File)=>P
   }
  };
  await walk(tree,{x:0,y:0,sx:1,sy:1});
- if(!elements.length)throw new Error('No editable text, shapes or pictures were found on the first slide. If the slide is a single flattened image, upload that image as artwork instead.');
+ // Text and connector objects are intentionally excluded; an artwork-only or blank slide is still a valid template.
  return {orientation:W>H?'landscape' as const:'portrait' as const,elements};
 }
