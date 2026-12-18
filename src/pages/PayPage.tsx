@@ -11,6 +11,7 @@ type PaymentState = { id:string; reference:string; status:string; receiptNumber?
 export function PayPage() {
   const [services,setServices]=useState<Service[]>([]);
   const [customerName,setCustomerName]=useState('');
+  const [customerSignedIn,setCustomerSignedIn]=useState(false);
   const [phone,setPhone]=useState('');
   const [serviceId,setServiceId]=useState('');
   const [amount,setAmount]=useState('');
@@ -20,6 +21,8 @@ export function PayPage() {
   const [payment,setPayment]=useState<PaymentState|null>(null);
   const [paymentAuthenticated,setPaymentAuthenticated]=useState(false);
   const [servicesLoading,setServicesLoading]=useState(true);
+
+  useEffect(()=>{let active=true;fetch('/api/customer/me',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active&&data?.customer?.fullName){setCustomerName(data.customer.fullName);setCustomerSignedIn(true);}}).catch(()=>undefined);return()=>{active=false};},[]);
 
   useEffect(()=>{
     let active=true;
@@ -95,7 +98,7 @@ export function PayPage() {
         <section className="min-h-[420px] rounded-3xl bg-white p-6 text-slate-900 shadow-2xl sm:p-7">
           {!payment&&!loading&&<form onSubmit={submit} className="space-y-4">
             <div><h2 className="text-xl font-extrabold">Payment details</h2><p className="mt-1 text-sm text-slate-500">Complete these details to receive an M-Pesa prompt.</p></div>
-            <div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-name">Full name</label><input id="pay-name" value={customerName} onChange={event=>setCustomerName(event.target.value)} required className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="Your full name"/></div>
+            {!customerSignedIn&&<div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-name">Full name</label><input id="pay-name" value={customerName} onChange={event=>setCustomerName(event.target.value)} required className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="Your full name"/></div>}
             <div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-phone">M-Pesa phone number</label><input id="pay-phone" value={phone} onChange={event=>setPhone(event.target.value)} required inputMode="tel" className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="07XXXXXXXX"/></div>
             <div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-service">Choose a service (optional)</label><select id="pay-service" value={serviceId} onChange={event=>chooseService(event.target.value)} className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600">{servicesLoading?<option>Loading services…</option>:<option value="">Other / outstanding balance</option>}{services.map(item=><option key={item.id} value={item.id}>{item.name}{item.priceAmount?' — KSh '+Number(item.priceAmount).toLocaleString():''}</option>)}</select></div>
             <div><label className="mb-1.5 block text-xs font-bold text-slate-700" htmlFor="pay-description">Description / account reference</label><input id="pay-description" value={description} onChange={event=>setDescription(event.target.value)} required className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600" placeholder="e.g. Printing balance, application fee"/></div>
