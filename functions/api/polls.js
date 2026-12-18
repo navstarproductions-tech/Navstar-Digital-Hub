@@ -311,7 +311,7 @@ export async function onRequestPatch({request,env}){
   // They remain editable after voting begins; only the question and option list stay locked.
   const electionTitle=safeString(body.electionTitle,180)||safeString(body.officialName,180)||poll.election_title||question;
   const electionLevel=['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:(poll.election_level||'');
-  const submittedCandidates=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
+  const submittedCandidates=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl||c?.photo_url||c?.photoURL,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
   const storedCandidates=parse(poll.candidate_profiles_json);
   const candidateSource=submittedCandidates.length?submittedCandidates:(Array.isArray(storedCandidates)?storedCandidates:[]);
   // Keep one profile for every ballot option. Candidate names are anchored to the
@@ -319,10 +319,12 @@ export async function onRequestPatch({request,env}){
   // saving descriptive election details or alter recorded ballots.
   const candidateProfiles=options.map((option,index)=>{
    const normalized=String(option||'').trim().toLowerCase();
-   const matched=candidateSource.find(c=>String(c?.name||'').trim().toLowerCase()===normalized)||candidateSource[index]||{};
+   const submittedMatch=candidateSource.find(c=>String(c?.name||'').trim().toLowerCase()===normalized)||candidateSource[index]||{};
+   const storedMatch=(Array.isArray(storedCandidates)?storedCandidates:[]).find(c=>String(c?.name||'').trim().toLowerCase()===normalized)||storedCandidates[index]||{};
+   const matched={...storedMatch,...submittedMatch};
    return {
     name:option,
-    photoUrl:safeString(matched.photoUrl,600),
+    photoUrl:safeString(matched.photoUrl||matched.photo_url||matched.photoURL,600),
     party:safeString(matched.party,120),
     position:safeString(matched.position,120),
     biography:safeString(matched.biography,1200),
