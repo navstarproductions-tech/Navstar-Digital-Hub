@@ -70,7 +70,10 @@ export async function onRequestPost({ request, env }) {
     if (type === 'email') {
       const used = await env.DB.prepare('SELECT id FROM customer_accounts WHERE email=? COLLATE NOCASE AND id<>?').bind(pending.new_value, customer.id).first();
       if (used) return error('That email address is now in use. Request a code for another address.', 409);
-      await env.DB.prepare("UPDATE customer_accounts SET email=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(pending.new_value, customer.id).run();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE service_requests SET email=? WHERE lower(email)=lower(?)").bind(pending.new_value, customer.email),
+        env.DB.prepare("UPDATE customer_accounts SET email=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(pending.new_value, customer.id)
+      ]);
     } else {
       await env.DB.prepare("UPDATE customer_accounts SET phone=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(pending.new_value, customer.id).run();
     }
