@@ -156,15 +156,15 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
   d.setFont('helvetica','bold').setFontSize(11).setTextColor(255,211,111).text('QUESTION PAPER',W/2,128,{align:'center'});
   d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255);
   const examLines=d.splitTextToSize(ascii(cover.examTitle),W-44);d.text(examLines,W/2,148,{align:'center'});
-  const metaY=166+Math.max(0,examLines.length-1)*6;
+  const metaY=150+Math.max(0,examLines.length-1)*5;
   const details=[['COURSE',cover.courseTitle||'—'],['MODULE',(cover.moduleCode?cover.moduleCode+' · ':'')+(cover.moduleTitle||'—')],['EXAMINATION MODE',cover.venue||'MLMS'],['DURATION',(cover.duration||60)+' MINUTES'],['TOTAL MARKS',String(cover.maxPoints||100)],['PASS MARK',cover.passMark===undefined?'As configured':String(cover.passMark)],['SCHEDULED',cover.startsAt?new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'full',timeStyle:'short'}).format(new Date(cover.startsAt))+' EAT':'As scheduled']];
-  let cy=metaY;details.forEach(([label,value],idx)=>{d.setFillColor(idx%2?12:17,43,79).roundedRect(25,cy-5,W-50,12,2,2,'F');d.setFont('helvetica','bold').setFontSize(8.5).setTextColor(255,211,111).text(label,31,cy+2);d.setFont('helvetica','normal').setTextColor(255,255,255).text(d.splitTextToSize(ascii(value),W-104).slice(0,2),82,cy+2);cy+=14;});
-  cy+=9;d.setDrawColor(229,184,75).line(25,cy,W-25,cy);cy+=12;
-  d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('CANDIDATE NAME: __________________________________________',25,cy);cy+=12;
-  d.text('ADMISSION NUMBER: _______________________________________',25,cy);cy+=17;
+  let cy=metaY;details.forEach(([label,value],idx)=>{d.setFillColor(idx%2?12:17,43,79).roundedRect(25,cy-4,W-50,9.5,1.5,1.5,'F');d.setFont('helvetica','bold').setFontSize(7.5).setTextColor(255,211,111).text(label,31,cy+1.5);d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(255,255,255).text(d.splitTextToSize(ascii(value),W-104).slice(0,1),82,cy+1.5);cy+=10.5;});
+  cy+=5;d.setDrawColor(229,184,75).line(25,cy,W-25,cy);cy+=10;
+  d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('CANDIDATE NAME: __________________________________________',25,cy);cy+=10;
+  d.text('ADMISSION NUMBER: _______________________________________',25,cy);cy+=10;
   d.setFont('helvetica','italic').setFontSize(8).setTextColor(255,211,111).text('Excellence · Integrity · Innovation',W/2,cy,{align:'center'});
-  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(220,232,247).text('P.O. BOX 546-50200 BUNGOMA (K) · 0797 688 576 · 0706 637 485',W/2,H-27,{align:'center'});
-  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(220,232,247).text('navstardigitalhub@gmail.com',W/2,H-23,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(6.2).setTextColor(220,232,247).text('P.O. BOX 546-50200 BUNGOMA (K) · 0797 688 576 · 0706 637 485',W/2,H-11,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(6.2).setTextColor(220,232,247).text('navstardigitalhub@gmail.com',W/2,H-7,{align:'center'});
   d.addPage();
  }
  header();let y=54;
