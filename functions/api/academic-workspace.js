@@ -310,29 +310,44 @@ export async function onRequestPost({request,env}){
  }
  if(action==='generate-timetable'){
   const access=await requireRole(request,env,admins);if(access.response)return access.response;
-  const courseId=clean(b.courseId,80),rules=b.rules&&typeof b.rules==='object'?b.rules:{};
-  if(!await canCourse(env.DB,user,courseId))return error('Course not found.',404);
-  const modules=(await env.DB.prepare('SELECT id,title FROM course_modules WHERE course_id=? AND status=\'published\' ORDER BY sort_order,title').bind(courseId).all()).results||[];
+  const requestedCourse=clean(b.courseId,80),rules=b.rules&&typeof b.rules==='object'?b.rules:{};
+  const courseRows=requestedCourse==='__all__'
+   ? (await env.DB.prepare("SELECT id,title FROM courses WHERE status='active' ORDER BY title").all()).results||[]
+   : (await env.DB.prepare('SELECT id,title FROM courses WHERE id=?').bind(requestedCourse).all()).results||[];
+  if(!courseRows.length)return error('No matching course was found. Select a course or confirm that active courses are available.',404);
+  for(const course of courseRows){if(!await canCourse(env.DB,user,course.id))return error('You do not have timetable access to every selected course.',403);}
   const days=Array.isArray(rules.days)?rules.days.filter(x=>Number.isInteger(x)&&x>=1&&x<=7):[1,2,3,4,5];
   const venues=Array.isArray(rules.venues)?rules.venues.map(x=>clean(x,100)).filter(Boolean):[];
-  const tutors=(await env.DB.prepare('SELECT tutor_user_id FROM course_tutor_assignments WHERE course_id=?').bind(courseId).all()).results||[];
-  const periods=Number(rules.periodsPerDay||4),minutes=Number(rules.periodMinutes||60),startHour=Number(rules.startHour||8),startDateText=clean(rules.startDate,30)||new Date().toISOString().slice(0,10),startDate=new Date(startDateText+'T00:00:00+03:00');
-  if(!modules.length||!venues.length||!days.length||!Number.isInteger(periods)||periods<1||periods>12||!Number.isInteger(minutes)||minutes<20||minutes>240||!Number.isFinite(startDate.getTime()))return error('Set published modules, weekdays, venues, start date and valid teaching periods.');
-  const slots=[];let cursor=0;
-  for(let week=0;week<Number(rules.weeks||1)&&week<20;week++){
-   for(let dayOffset=0;dayOffset<7;dayOffset++){
-    const date=new Date(startDate);date.setUTCDate(date.getUTCDate()+week*7+dayOffset);
-    if(!days.includes(date.getUTCDay()||7))continue;
-    for(let p=0;p<periods&&cursor<modules.length*Number(rules.weeks||1);p++){
-     const mod=modules[cursor%modules.length],hour=startHour+p*Math.ceil(minutes/60);
-     const day=date.toISOString().slice(0,10),start=new Date(day+'T'+String(hour).padStart(2,'0')+':00:00+03:00'),end=new Date(start.getTime()+minutes*60000);
-     slots.push({module:mod,start,end,venue:venues[(cursor)%venues.length]});cursor++;
+  const periods=Number(rules.periodsPerDay||4),minutes=Number(rules.periodMinutes||60),startHour=Number(rules.startHour||8),weeks=Math.max(1,Math.min(20,Number(rules.weeks)||1));
+  const startDateText=clean(rules.startDate,30)||new Date().toISOString().slice(0,10),startDate=new Date(startDateText+'T00:00:00+03:00');
+  if(!venues.length||!days.length||!Number.isInteger(periods)||periods<1||periods>12||!Number.isInteger(minutes)||minutes<20||minutes>240||!Number.isFinite(startDate.getTime()))return error('Set weekdays, venues, start date and valid teaching periods.');
+  let generated=0,skipped=0,coursesProcessed=0;
+  for(const course of courseRows){
+   const rawModules=(await env.DB.prepare("SELECT id,title FROM course_modules WHERE course_id=? AND status='published' ORDER BY sort_order,title").bind(course.id).all()).results||[];
+   const seenTitles=new Set(),modules=rawModules.filter(module=>{const key=String(module.title||'').trim().toLocaleLowerCase().replace(/\\s+/g,' ');if(!key||seenTitles.has(key))return false;seenTitles.add(key);return true;});
+   if(!modules.length)continue;
+   const slots=[];let cursor=0;
+   for(let week=0;week<weeks&&cursor<modules.length;week++){
+    for(let dayOffset=0;dayOffset<7&&cursor<modules.length;dayOffset++){
+     const date=new Date(startDate);date.setUTCDate(date.getUTCDate()+week*7+dayOffset);
+     if(!days.includes(date.getUTCDay()||7))continue;
+     for(let p=0;p<periods&&cursor<modules.length;p++){
+      const module=modules[cursor],hour=startHour+p*Math.ceil(minutes/60);
+      const day=date.toISOString().slice(0,10),start=new Date(day+'T'+String(hour).padStart(2,'0')+':00:00+03:00'),end=new Date(start.getTime()+minutes*60000);
+      slots.push({module,start,end,venue:venues[cursor%venues.length]});cursor++;
+     }
     }
    }
+   if(!slots.length)continue;
+   coursesProcessed++;
+   for(const slot of slots){
+    const existing=await env.DB.prepare('SELECT id FROM course_timetable WHERE course_id=? AND module_id=? AND starts_at=? AND ends_at=? LIMIT 1').bind(course.id,slot.module.id,slot.start.toISOString(),slot.end.toISOString()).first();
+    if(existing){skipped++;continue;}
+    await env.DB.prepare('INSERT INTO course_timetable(id,course_id,module_id,title,starts_at,ends_at,venue,created_by) VALUES(?,?,?,?,?,?,?,?)').bind(uuid(),course.id,slot.module.id,slot.module.title,slot.start.toISOString(),slot.end.toISOString(),slot.venue,user.id).run();
+    generated++;
+   }
   }
-  if(!slots.length)return error('No timetable slots were generated.');
-  const batch=slots.map(s=>env.DB.prepare('INSERT INTO course_timetable(id,course_id,module_id,title,starts_at,ends_at,venue,created_by) VALUES(?,?,?,?,?,?,?,?)').bind(uuid(),courseId,s.module.id,s.module.title,s.start.toISOString(),s.end.toISOString(),s.venue,user.id));
-  await env.DB.batch(batch);return json({generated:slots.length});
+  return json({generated,skipped,coursesProcessed});
  }
  return error('Unknown academic workspace action.',400);
 }
