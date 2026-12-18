@@ -264,7 +264,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   }
  } else rows.forEach((row,index)=>{const cells=headers.map((_,i)=>String(row[i]??''));const wrapped=cells.map((value,i)=>value.split('\n').flatMap(part=>d.splitTextToSize(part,widths[i]-4)));const height=Math.max(8,...wrapped.map(lines=>lines.length*3.6+4));if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');d.setDrawColor(218,228,240).setLineWidth(0.2).rect(m,y,W-2*m,height,'S');let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70).text(lines,x+2,y+5);x+=widths[i];if(i<widths.length-1)d.line(x,y,x,y+height);});y+=height;});
  if(footerLines.length){
-  if(y+15>H-14){d.addPage();drawPageHeader();y=53;}
+  if(y+15>H-14){d.addPage();drawPageHeader();y=subtitle?59:53;}
   y+=9;d.setFont('helvetica','bold').setFontSize(9.5).setTextColor(8,47,97).text('MODULE REFERENCE KEY',m,y);y+=7;
   if(isExamTimetable){
    const keyCodeW=43,keyTitleW=W-2*m-keyCodeW;
@@ -275,7 +275,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
     const parts=String(line).split('|||');const code=(parts[0]||'Code not assigned').trim(),moduleTitle=(parts.slice(1).join('|||')||'Module title not available').trim();
     const codeLines=d.splitTextToSize(code,keyCodeW-6),titleLines=d.splitTextToSize(moduleTitle,keyTitleW-6);
     const height=Math.max(9,Math.max(codeLines.length,titleLines.length)*4.2+4.5);
-    if(y+height>H-14){d.addPage();drawPageHeader();y=53;}
+    if(y+height>H-14){d.addPage();drawPageHeader();y=subtitle?59:53;}
     if(index%2===0)d.setFillColor(247,250,253).rect(m,y,W-2*m,height,'F');
     d.setDrawColor(177,196,218).rect(m,y,W-2*m,height,'S');d.line(m+keyCodeW,y,m+keyCodeW,y+height);
     d.setFont('helvetica','bold').setFontSize(8).setTextColor(8,82,112).text(codeLines,m+3,y+5.5);
@@ -284,7 +284,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   }else footerLines.forEach(line=>{
    const wrapped=d.splitTextToSize(String(line),W-2*m-4);
    const height=Math.max(4,wrapped.length*3.8+2);
-   if(y+height>H-14){d.addPage();drawPageHeader();y=53;}
+   if(y+height>H-14){d.addPage();drawPageHeader();y=subtitle?59:53;}
    d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70).text(wrapped,m+2,y+3);y+=height;
   });
  }
