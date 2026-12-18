@@ -21,10 +21,9 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const badge=t.badgeUrl?'<img class="badge" src="'+esc(t.badgeUrl)+'" alt="Award badge">':'<div class="medal"><span>★</span></div>';
  const seal=t.sealUrl?'<img class="seal" src="'+esc(t.sealUrl)+'" alt="Official seal">':'<div class="seal seal-fallback">NAVSTAR<br><b>OFFICIAL SEAL</b></div>';
  const signature=t.signatureUrl?'<img class="signature" src="'+esc(t.signatureUrl)+'" alt="Authorised signature">':'';
- const issued=date(certificate.issuedAt);
  const base44Values:Record<string,string>={'{{Student_Name}}':String(name),'{{Admission_No}}':String(snapshot.admissionNumber||certificate.studentId||''),'{{Course}}':String(course),'{{Grade}}':String(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||snapshot.academicSummary?.classification||''),'{{Issue_Date}}':String(issued),'{{Certificate_ID}}':String(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo),'{{Serial_Number}}':String(certificate.certificateNo),'{{Completion_Date}}':String(snapshot.completionDate||issued),'{{Intake}}':String(snapshot.intakeLabel||snapshot.intake||''),'{{National_ID}}':String(snapshot.nationalId||''),'{{Course_Duration}}':String(snapshot.courseDuration||'')};
- const base44Body=String(t.bodyText||'').replace(/{{\\s*(Student_Name|Admission_No|Course|Grade|Issue_Date|Certificate_ID|Serial_Number|Completion_Date|Intake|National_ID|Course_Duration)\\s*}}/g,(match,key)=>base44Values['{{'+key+'}}']||'');
- const base44BodyHtml=base44Body?esc(base44Body).replace(/\\r?\\n/g,'<br>'):'';
+ const base44Body=Object.entries(base44Values).reduce((out,[field,value])=>out.split(field).join(value),String(t.bodyText||''));
+ const base44BodyHtml=base44Body?esc(base44Body).replaceAll('\n','<br>'):'');
  const serial=esc(certificate.certificateNo);
  const certId=esc(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo);
  const packageNames=rows.map(r=>esc(r.title||r.moduleTitle||'')).filter(Boolean).join(', ');
@@ -80,7 +79,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  .signature-row{width:100%;display:grid;grid-template-columns:1fr 35mm 1fr;align-items:end;gap:8mm;margin-top:auto;padding:0 10mm 1mm}
  .sign{text-align:left;font:8pt Arial,sans-serif}.sign.right{text-align:right}.sign strong{letter-spacing:2pt}.line{border-top:1px solid #25344a;margin:7mm 0 1mm}.sign small{font-size:7.5pt}.seal{width:24mm;height:24mm;object-fit:contain;margin:auto}.seal-fallback{border:2px solid #9d7940;border-radius:50%;display:grid;place-content:center;text-align:center;font:6pt Arial;color:#765a2b;transform:rotate(-12deg)}
  .certid{font:bold 8pt Georgia;margin-top:1mm}.qr{width:24mm;height:24mm;object-fit:contain;display:block;margin:0 auto}.rightmeta{text-align:center;font:7pt Arial;line-height:1.3}
- .back{background:#fff;padding:16mm 16mm 10mm;color:#17243a}.back:before{content:"";position:absolute;inset:8mm;border:2px solid ${primary};border-bottom:3px solid ${gold};pointer-events:none}
+ .back{background:#fff;padding:16mm 16mm 10mm;color:#17243a}.back:after{content:'';position:absolute;inset:25mm;background-image:url('${esc(t.background2Url||'')}');background-position:center;background-repeat:no-repeat;background-size:contain;opacity:.12;pointer-events:none}.back:before{content:"";position:absolute;inset:8mm;border:2px solid ${primary};border-bottom:3px solid ${gold};pointer-events:none}
  .backhead{position:relative;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid ${primary};padding-bottom:3mm}.backhead h2{font:800 17pt Arial;color:#247d5b;margin:0}.backhead small{font:8pt Arial;text-align:right}
  .backwater{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:110mm;opacity:.08}
  .backcontent{position:relative;z-index:1;text-align:center;padding:10mm 20mm 0}.backcontent h3{font:bold 13pt Arial;color:${primary};margin:0 0 5mm}.identity{font:9pt Arial;margin-bottom:6mm}
