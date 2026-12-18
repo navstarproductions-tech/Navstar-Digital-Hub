@@ -23,7 +23,7 @@ export async function onRequestPost({request,env}){
  try{
   await env.NAVSTAR_STORAGE.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:'public, max-age=3600'}});
   const verified=await verifyR2Object(env,key,{sizeBytes:file.size,mimeType:file.type});
-  await env.DB.prepare("INSERT INTO stored_files(id,original_name,object_key,extension,mime_type,size_bytes,storage_provider,storage_bucket,module,record_id,owner_id,uploaded_by,visibility,status,description,etag,checksum_sha256) VALUES(?,?,?,?,?,?,'cloudflare-r2',?,?,?,?,?,'public','active','Poll brand logo',?,?,NULL)")
+  await env.DB.prepare("INSERT INTO stored_files(id,original_name,object_key,extension,mime_type,size_bytes,storage_provider,storage_bucket,module,record_id,owner_id,uploaded_by,visibility,status,description,etag,checksum_sha256) VALUES(?,?,?,?,?,?,'cloudflare-r2',?,?,?,?,?,'public','active','Poll brand logo',?,NULL)")
    .bind(id,file.name,key,meta.extension,file.type,verified.sizeBytes,config.bucketName,'customer-uploads',id,user.id,user.id,verified.etag).run();
   await env.DB.prepare("INSERT INTO institution_poll_settings(setting_key,setting_value,updated_by,updated_at) VALUES('logo_file_id',?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP").bind(id,user.id).run();
   return json({uploaded:true,logoUrl:'/api/polls/branding/logo?v='+encodeURIComponent(id)},201);
