@@ -28,7 +28,8 @@ const defaults = {
   footerText: 'Verify this certificate using the official Navstar Digital Hub verification link.',
   graduationRequirements: DEFAULT_GRADUATION_REQUIREMENTS,
   serialProcessingDays: 0,
-  graduateSerialProcessing: {}
+  graduateSerialProcessing: {},
+  certificateTemplates: []
 };
 
 export async function onRequestGet({ request, env }) {
@@ -111,6 +112,33 @@ export async function onRequestPut({ request, env }) {
     const design = item.design && typeof item.design === 'object' && Array.isArray(item.design.elements) ? item.design : null;
     if (design && (design.elements.length > 250 || JSON.stringify(design).length > 750000)) return error('A saved certificate design is too large.');
     settings.templateLibrary.push({id,name,url:backgroundUrl||presentationUrl,backgroundUrl,presentationUrl,presentationName,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',...(design ? {design} : {})});
+  }
+  const certificateTemplates = Array.isArray(input.certificateTemplates) ? input.certificateTemplates.slice(0,100) : [];
+  settings.certificateTemplates = [];
+  let activeCertificateTemplateSeen = false;
+  for (const item of certificateTemplates) {
+    const id = String(item?.id || '').trim().slice(0,80);
+    const name = String(item?.name || '').trim().slice(0,100);
+    if (!id || !name) return error('Each certificate template needs a name and unique identifier.');
+    const artwork = {};
+    for (const key of ['background_url','background2_url','badge_url','logo_url','seal_url']) {
+      const value = String(item?.[key] || '').trim();
+      if (value && (!value.startsWith('/api/media/') || value.length > 300)) return error('Certificate artwork must use a Navstar-managed media URL.');
+      artwork[key] = value;
+    }
+    const primary = String(item.primary_color || '#1e3a5f'), accent = String(item.accent_color || '#b48c32');
+    if (!/^#[0-9a-fA-F]{6}$/.test(primary) || !/^#[0-9a-fA-F]{6}$/.test(accent)) return error('Choose valid six-digit hexadecimal certificate colours.');
+    const isActive = item.is_active === true && !activeCertificateTemplateSeen;
+    if (isActive) activeCertificateTemplateSeen = true;
+    settings.certificateTemplates.push({
+      id,name,certificate_type:['Completion','Graduation','Achievement','Best Award','Leave'].includes(item.certificate_type) ? item.certificate_type : 'Completion',
+      heading:String(item.heading || 'Certificate of Completion').slice(0,200),
+      body_text:String(item.body_text || '').slice(0,10000),primary_color:primary,accent_color:accent,
+      border_style:['double','single','none'].includes(item.border_style) ? item.border_style : 'double',
+      orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',
+      show_qr:item.show_qr !== false,show_signatures:item.show_signatures !== false,show_seal:item.show_seal !== false,
+      is_active:isActive,notes:String(item.notes || '').slice(0,1000),version:Math.max(1,Math.min(100000,Number(item.version)||1)),...artwork
+    });
   }
   const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
   const assignments = input.courseTemplates && typeof input.courseTemplates === 'object' && !Array.isArray(input.courseTemplates) ? input.courseTemplates : {};
