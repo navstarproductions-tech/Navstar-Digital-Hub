@@ -1,5 +1,5 @@
-import { downloadNavstarTextPdf } from './receipt-pdf';
-type PdfExam={title:string;courseTitle?:string;moduleTitle?:string;moduleCode?:string;type?:string;duration?:number;maxPoints?:number;passMark?:number;startsAt?:string};
+import { downloadNavstarTextPdf, downloadNavstarTablePdf } from './receipt-pdf';
+type PdfExam={title:string;courseTitle?:string;moduleTitle?:string;moduleCode?:string;venue?:string;type?:string;duration?:number;maxPoints?:number;passMark?:number;startsAt?:string};
 type PdfQuestion={questionText:string;questionType:string;options?:string[];points:number;correctAnswer?:unknown;explanation?:string};
 const ascii=(value:unknown)=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[^\x20-\x7E]/g,' ');
 const escapePdf=(s:string)=>ascii(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
@@ -11,8 +11,12 @@ if(mode==='marking-scheme')lines.push('Correct answers and suggested marking gui
 questions.forEach((q,i)=>{lines.push(...wrap((i+1)+'. '+q.questionText+' ('+q.points+' marks)'));(q.options||[]).forEach((o,k)=>lines.push(...wrap(String.fromCharCode(65+k)+'. '+o,82)));if(mode==='marking-scheme'){lines.push(...wrap('Answer: '+(Array.isArray(q.correctAnswer)?q.correctAnswer.join(', '):JSON.stringify(q.correctAnswer??'Not supplied'))));if(q.explanation)lines.push(...wrap('Marking guidance: '+q.explanation));}lines.push('');});
 lines.push(mode==='marking-scheme'?'END OF MARKING SCHEME':'END OF QUESTION PAPER');const filename=(ascii(exam.title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'navstar-exam')+(mode==='paper'?'-question-paper.pdf':'-marking-scheme.pdf');await downloadNavstarTextPdf(mode==='paper'?'EXAMINATION QUESTION PAPER':'EXAMINATION MARKING SCHEME',lines,filename,'exams');
 }
-export async function downloadTimetablePdf(rows:{title:string;courseTitle?:string;moduleTitle?:string;startsAt:string;endsAt?:string|null;duration?:number}[]):Promise<void>{
- const lines:string[]=['EXAMINATIONS TIMETABLE','', 'Academic examination schedule','All times are East Africa Time (EAT).',''];
- rows.forEach((row,i)=>{const start=new Date(row.startsAt),end=row.endsAt?new Date(row.endsAt):null;lines.push((i+1)+'. '+start.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long',day:'2-digit',month:'long',year:'numeric'}));lines.push(row.title);lines.push((row.courseTitle||'')+' · '+(row.moduleTitle||''));lines.push(start.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'})+' - '+(end?end.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'}):'TBC'));lines.push((row.duration||60)+' minutes','');});
- lines.push('NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS');await downloadNavstarTextPdf('EXAMINATIONS TIMETABLE',lines,'navstar-examinations-timetable.pdf','exams');
+export async function downloadTimetablePdf(rows:{title:string;courseTitle?:string;moduleTitle?:string;moduleCode?:string;venue?:string;startsAt:string;endsAt?:string|null;duration?:number}[]):Promise<void>{
+ const sorted=[...rows].sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
+ const day=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long'});
+ const date=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric'});
+ const time=(value:string)=>new Date(value).toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
+ const keys=[...new Map(sorted.map(row=>[row.moduleCode||row.moduleTitle||row.title,(row.moduleCode||'—')+'  —  '+(row.moduleTitle||row.title)])).values()];
+ const data=sorted.map(row=>[day(row.startsAt)+'\\n'+date(row.startsAt),time(row.startsAt)+' – '+(row.endsAt?time(row.endsAt):'—'),row.moduleCode||'—',row.venue||'To be confirmed']);
+ await downloadNavstarTablePdf('EXAMINATIONS TIMETABLE',['DAY / DATE','TIME (EAT)','MODULE CODE','VENUE'],data,'navstar-examinations-timetable.pdf',keys);
 }
