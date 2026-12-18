@@ -68,7 +68,7 @@ async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null){
 }
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
- const user=await getSession(request,env),customer=await getCustomerSession(request,env),manager=isManager(user),guest=await guestKey(request);
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const user=customer?null:staffSession,manager=isManager(user),guest=await guestKey(request);
  const rows=manager
   ?await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('pending','draft','open','closed') ORDER BY created_at DESC LIMIT 100").all()
   :await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') OR created_by IN (?,?) ORDER BY created_at DESC LIMIT 100").bind(user?.id||'',customer?.id||'').all();
@@ -80,7 +80,7 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  if(!env.DB)return error('Polls are not configured.',503);
- const user=await getSession(request,env),customer=await getCustomerSession(request,env),ownerId=user?.id||customer?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const user=customer?null:staffSession,ownerId=customer?.id||user?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll request.');}
  if(body.action==='admin-record-vote'){
   if(!isManager(user))return error('Only an authorised administrator can record a vote.',403);
@@ -233,7 +233,7 @@ export async function onRequestPost({request,env}){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
   if(!poll||!pollIsOpen(poll))return error('This poll is not accepting suggestions.');
   if(!poll.allow_suggestions)return error('Suggestions are disabled for this poll.');
-  if(!canSeeAudience(poll,user))return error('This poll is restricted to its selected audience.',403);
+  if(!canSeeAudience(poll,user,customer))return error('This poll is restricted to its selected audience.',403);
   const suggestion=safeString(body.suggestion,160);
   if(suggestion.length<2)return error('Enter a suggestion of at least two characters.');
   const current=parse(poll.options_json);
@@ -253,7 +253,7 @@ export async function onRequestPost({request,env}){
   return json({submitted:true},201);
  }
  // New polls are published immediately when creation succeeds; no administrator approval is required.
- if(!ownerId)return error('Sign in to your Navstar customer account before creating a poll.',401);
+ if(!customer&&!isManager(user))return error('Sign in to your Navstar customer account before creating a poll. Student and ordinary staff sessions cannot create polls.',403);
  const question=safeString(body.question,300),description=safeString(body.description,3000);
  const options=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
  const audience=['public','student','staff'].includes(body.audience)?body.audience:'public';
@@ -293,7 +293,7 @@ export async function onRequestPost({request,env}){
 }
 export async function onRequestPatch({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
- const actor=await getSession(request,env),customer=await getCustomerSession(request,env),ownerId=actor?.id||customer?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const actor=customer?null:staffSession,ownerId=customer?.id||actor?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll update.');}
  const id=safeString(body.id,80);
  if(body.action==='edit-poll'){
@@ -374,7 +374,7 @@ export async function onRequestPatch({request,env}){
 }
 export async function onRequestDelete({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
- const actor=await getSession(request,env),customer=await getCustomerSession(request,env),ownerId=actor?.id||customer?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const actor=customer?null:staffSession,ownerId=customer?.id||actor?.id||null;
  const id=safeString(new URL(request.url).searchParams.get('id'),80);
  if(!id)return error('Poll ID is required.');
  const poll=await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(id).first();
