@@ -455,49 +455,63 @@ export async function onRequestPost({request,env}){
     const rules=body.rules&&typeof body.rules==='object'?body.rules:{};
     const startText=safeString(rules.startDate,10),endText=safeString(rules.endDate,10);
     const perDay=Number(rules.papersPerDay),morning=safeString(rules.morningTime,5),evening=safeString(rules.eveningTime,5);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(startText)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(endText)||endText<startText||!Number.isInteger(perDay)||perDay<1||perDay>30||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(morning)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(evening))return error('Enter valid timetable dates, papers per day and EAT paper times.');
+    const datePattern=/^\d{4}-\d{2}-\d{2}$/;
+    const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
+    const validDay=(value)=>{if(!datePattern.test(value))return false;const d=new Date(value+'T12:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;};
+    if(!validDay(startText)||!validDay(endText)||endText<startText||!Number.isInteger(perDay)||perDay<1||perDay>30||!timePattern.test(morning)||!timePattern.test(evening)||evening<=morning)return error('Enter valid timetable dates, papers per day and EAT paper times.');
     const selectedCourse=safeString(body.courseId,80);
     const allCourses=(await env.DB.prepare('SELECT id,title FROM courses ORDER BY title').all()).results||[];
     const targetCourses=selectedCourse?allCourses.filter(c=>c.id===selectedCourse):allCourses;
-    if(selectedCourse&&!targetCourses.length)return error('Selected course was not found or is not active.',404);
+    if(selectedCourse&&!targetCourses.length)return error('Selected course was not found.',404);
     const ready=[];
     for(const course of targetCourses){
       if(!(await requireCourse(env.DB,user,course.id)))continue;
-      const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM enrollments WHERE course_id=? AND status='accepted'").bind(course.id).first();
+      const active=await env.DB.prepare("SELECT COUNT(*) AS n FROM enrollments e JOIN users u ON lower(u.email)=lower(e.email) WHERE e.course_id=? AND e.status IN ('accepted','active') AND u.status='active' AND u.role='student'").bind(course.id).first();
       if(Number(active?.n||0)<1)continue;
       const modules=(await env.DB.prepare(`SELECT id,title FROM course_modules WHERE course_id=? AND status='published' ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=course_modules.id AND mt.tutor_user_id=?)':''} ORDER BY sort_order,title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
       if(!modules.length)continue;
-      const papers=(await env.DB.prepare(`SELECT id,module_id,duration_minutes,title FROM course_assessments WHERE course_id=? AND archived_at IS NULL AND module_id IS NOT NULL ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=course_assessments.module_id AND mt.tutor_user_id=?)':''} ORDER BY title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
-      if(modules.some(m=>!papers.some(p=>p.module_id===m.id)))continue;
-      ready.push({course,papers});
+      const papers=(await env.DB.prepare(`SELECT id,module_id,duration_minutes,title,status,created_at FROM course_assessments WHERE course_id=? AND archived_at IS NULL AND module_id IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination') ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=course_assessments.module_id AND mt.tutor_user_id=?)':''} ORDER BY module_id,CASE status WHEN 'published' THEN 0 ELSE 1 END,created_at DESC,title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
+      const uniquePapers=new Map();
+      for(const paper of papers)if(!uniquePapers.has(paper.module_id))uniquePapers.set(paper.module_id,paper);
+      const selectedPapers=[...uniquePapers.values()].filter(p=>modules.some(m=>m.id===p.module_id));
+      if(modules.some(m=>!uniquePapers.has(m.id)))continue;
+      ready.push({course,papers:selectedPapers});
     }
-    if(!ready.length)return error('No course is ready. Each selected course needs active enrolled students and at least one exam paper for every published module.');
-    const statements=[],scheduledPapers=[];
+    if(!ready.length)return error('No course is ready. Each selected course needs active students, published modules and one final examination paper for every module.');
+    const statements=[],scheduledPapers=[],affectedCourses=[];
     const parseTime=(day,time)=>new Date(day+'T'+time+':00+03:00');
     const nextWeekday=(date)=>{const d=new Date(date+'T12:00:00Z');while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
+    const firstMinutes=Number(morning.slice(0,2))*60+Number(morning.slice(3)),lastMinutes=Number(evening.slice(0,2))*60+Number(evening.slice(3));
     let nextCourseStart=nextWeekday(startText);
     for(const item of ready){
       let day=nextCourseStart,index=0;
       const papers=item.papers;
       while(index<papers.length){
-        if(day>endText)return error('The selected end date is too early to schedule all module papers. Extend the date range and try again.');
+        if(day>endText)return error('The selected end date is too early to schedule all papers. Extend the date range and try again. No timetable changes have been saved.');
         if([0,6].includes(new Date(day+'T12:00:00Z').getUTCDay())){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);day=d.toISOString().slice(0,10);continue;}
         const count=Math.min(perDay,papers.length-index);
+        const todays=papers.slice(index,index+count);
+        const maxDuration=Math.max(...todays.map(p=>Math.max(1,Number(p.duration_minutes||60))));
+        const interval=count>1?Math.floor((lastMinutes-firstMinutes)/(count-1)):0;
+        if(count>1&&interval<maxDuration)return error('The EAT time window is too short for '+count+' papers per day. Widen the time window or reduce papers per day. No timetable changes have been saved.');
         for(let slot=0;slot<count;slot++){
-          const paper=papers[index++],startMinutes=Number(morning.slice(0,2))*60+Number(morning.slice(3)),endMinutes=Number(evening.slice(0,2))*60+Number(evening.slice(3));
-          const mins=count===1?startMinutes:Math.round(startMinutes+(endMinutes-startMinutes)*slot/(count-1));
-          const time=String(Math.floor(mins/60)%24).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+          const paper=papers[index++],mins=firstMinutes+interval*slot;
+          const time=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
           const starts=parseTime(day,time),ends=new Date(starts.getTime()+Math.max(1,Number(paper.duration_minutes||60))*60000);
           statements.push(env.DB.prepare("UPDATE course_assessments SET starts_at=?,due_at=?,status='published' WHERE id=?").bind(starts.toISOString(),ends.toISOString(),paper.id));
-          scheduledPapers.push({course:item.course.title,title:paper.title,startsAt:starts.toISOString(),endsAt:ends.toISOString()});
+          scheduledPapers.push({course:item.course.title,moduleId:paper.module_id,title:paper.title,startsAt:starts.toISOString(),endsAt:ends.toISOString()});
         }
         const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);day=nextWeekday(d.toISOString().slice(0,10));
       }
+      const chosenIds=papers.map(p=>p.id);
+      const placeholders=chosenIds.map(()=>'?').join(',');
+      statements.push(env.DB.prepare(`UPDATE course_assessments SET status='draft' WHERE course_id=? AND archived_at IS NULL AND module_id IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination') AND id NOT IN (${placeholders})`).bind(item.course.id,...chosenIds));
+      affectedCourses.push(item.course.title);
       nextCourseStart=day;
     }
     if(statements.length)await env.DB.batch(statements);
     await audit('exam_timetable_generated','exam_timetable',selectedCourse||'all');
-    return json({generated:scheduledPapers.length,courses:ready.map(x=>x.course.title),papers:scheduledPapers});
+    return json({generated:scheduledPapers.length,courses:affectedCourses,papers:scheduledPapers,status:'published',replaced:true});
   }
   if(action==='create_timetable'||action==='create_live_class'||action==='create_assessment'){
     const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
