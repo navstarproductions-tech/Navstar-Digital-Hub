@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Check, HeartHandshake, ShieldCheck, Sparkles, X, XCircle, LoaderCircle, Smartphone, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,6 +42,8 @@ export function DonationsPage() {
   const [amount, setAmount] = useState(500);
   const [phone, setPhone] = useState('');
   const [payerName, setPayerName] = useState('');
+  const [customerSignedIn, setCustomerSignedIn] = useState(false);
+  useEffect(() => { let active = true; fetch('/api/customer/me', { credentials:'same-origin', cache:'no-store' }).then(r=>r.ok?r.json():null).then(data=>{ if(active && data?.customer?.fullName){setPayerName(data.customer.fullName);setCustomerSignedIn(true);} }).catch(()=>undefined); return ()=>{active=false}; }, []);
   const [contributionType, setContributionType] = useState<'donation' | 'contribution'>('donation');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -119,7 +121,7 @@ export function DonationsPage() {
             </div>
             <div className="space-y-5 px-6 py-6 sm:px-7 sm:py-7">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-2"><Label htmlFor="contribution-name" className="font-bold text-slate-800">Full name</Label><Input id="contribution-name" autoComplete="name" placeholder="Enter your full name" value={payerName} onChange={event => setPayerName(event.target.value)} required minLength={2} /></div>
+                {!customerSignedIn&&<div className="space-y-2"><Label htmlFor="contribution-name" className="font-bold text-slate-800">Full name</Label><Input id="contribution-name" autoComplete="name" placeholder="Enter your full name" value={payerName} onChange={event => setPayerName(event.target.value)} required minLength={2} /></div>}
                 <div className="space-y-2"><Label htmlFor="contribution-type" className="font-bold text-slate-800">Payment type</Label><select id="contribution-type" value={contributionType} onChange={event => setContributionType(event.target.value as 'donation' | 'contribution')} className="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"><option value="donation">Donation</option><option value="contribution">Contribution</option></select></div>
               </div>
               <div className="space-y-2">
