@@ -209,6 +209,7 @@ function AppShell() {
             <Route path="/forms/:slug" element={<OnlineFormPage />} />
             <Route path="/news" element={<PublicContentPage type="news" />} />
             <Route path="/events" element={<EventsPage />} />
+            <Route path="/polls/:pollId" element={<PollsPage />} />
             <Route path="/polls" element={<PollsPage />} />
             <Route path="/meet" element={<PublicMeetCreatePage />} />
             <Route path="/meet/:id" element={<MeetingRoomPage />} />
