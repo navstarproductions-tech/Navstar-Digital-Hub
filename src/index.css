@@ -1049,3 +1049,26 @@ body { overflow-x: clip; }
   .navstar-pay-card-page > div > div > section:last-child { padding: .85rem !important; }
   .navstar-donations-card-page > section:first-child > div.container > form { border-radius: 14px !important; }
 }
+
+
+/* Compact public payment and services layouts; keep content cards from behaving like full-screen panels. */
+.navstar-donations-card-page { min-height:0 !important; height:auto !important; flex:0 0 auto !important; }
+.navstar-donations-card-page > section:first-child { flex:0 0 auto !important; }
+.navstar-donations-card-page > section:first-child > div.container { width:100% !important; max-width:390px !important; }
+.navstar-donations-card-page .navstar-donation-form-card { width:100% !important; max-width:390px !important; min-height:0 !important; height:auto !important; }
+.navstar-donations-card-page .navstar-donation-form-card > div:last-child { gap:.65rem !important; }
+.navstar-donations-card-page .navstar-donation-form-card label { font-size:12px !important; }
+.navstar-donations-card-page .navstar-donation-form-card input,
+.navstar-donations-card-page .navstar-donation-form-card select { height:36px !important; min-height:36px !important; font-size:13px !important; }
+.navstar-donations-card-page .navstar-donation-form-card button[type="submit"] { height:40px !important; min-height:40px !important; }
+.navstar-services-page { min-height:0 !important; height:auto !important; flex:0 0 auto !important; }
+.navstar-services-page > section:first-child { padding-top:1.25rem !important; padding-bottom:1rem !important; }
+.navstar-services-page > section:first-child > div { max-width:1100px !important; }
+.navstar-services-page #service-cart { width:100% !important; max-width:390px !important; margin-left:auto !important; margin-right:auto !important; }
+.navstar-services-page #service-cart > form { padding:1rem !important; border-radius:14px !important; }
+.navstar-services-page #service-cart h2 { font-size:1.2rem !important; }
+.navstar-services-page #service-cart > div:last-child { padding:.8rem !important; }
+.navstar-services-page #service-catalogue { padding-bottom:2rem !important; }
+@media (min-width:1024px) {
+ .navstar-services-page #service-cart { max-width:none !important; }
+}
