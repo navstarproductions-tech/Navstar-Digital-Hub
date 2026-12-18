@@ -28,18 +28,20 @@ export async function onRequestPost({ request, env }) {
   const profileFields = ['alternativePhone','province','county','subcounty','constituency','ward','district','division','location','sublocation','area'];
   const profile = {};
   for (const field of profileFields) profile[field] = safeString(inputProfile[field], 120);
-  if (!/^\d{6,12}$/.test(nationalId) || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !['Male','Female','Other','Prefer not to say'].includes(gender)) {
-    return error('Enter a valid National ID, date of birth, and gender.');
-  }
+  if (nationalId && !/^\d{6,12}$/.test(nationalId)) return error('Enter a valid National ID number or leave it blank.');
+  if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return error('Enter a valid date of birth or leave it blank.');
+  if (gender && !['Male','Female','Other','Prefer not to say'].includes(gender)) return error('Select a valid gender or leave it blank.');
   if (profile.alternativePhone && !normalizePhone(profile.alternativePhone)) return error('Enter a valid alternative phone number.');
-  profile.nationalIdHash = await sha256(nationalId);
-  profile.nationalIdLast4 = nationalId.slice(-4);
-  profile.dob = dob;
-  profile.gender = gender;
+  if (nationalId) {
+    profile.nationalIdHash = await sha256(nationalId);
+    profile.nationalIdLast4 = nationalId.slice(-4);
+  }
+  if (dob) profile.dob = dob;
+  if (gender) profile.gender = gender;
   profile.alternativePhone = profile.alternativePhone ? normalizePhone(profile.alternativePhone) : '';
 
-  if (fullName.length < 2 || !emailPattern.test(email) || (body.phone && !phone)) {
-    return error('Enter your full name, a valid email address, and a valid phone number if supplied.');
+  if (fullName.length < 2 || !emailPattern.test(email) || !phone) {
+    return error('Enter your full name, a valid email address, and a valid phone number.');
   }
   if (await rateLimited(env.DB, request, 'customer-register-email', { maximum: 8, minutes: 30 }, email)) {
     return error('Too many attempts for this email address. Please wait a little while and try again.', 429);
