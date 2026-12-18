@@ -1324,3 +1324,23 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
 .navstar-ticker-shell .navstar-ticker-track,
 .navstar-ticker-shell:hover .navstar-ticker-track,
 .navstar-ticker-shell:focus-within .navstar-ticker-track { animation-play-state: running !important; }
+
+/* Global interaction affordance: every navigational tab and clickable control
+   uses the hand cursor consistently across the public site and all portals. */
+:where(
+  a,
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="tab"],
+  [role="button"]:not([aria-disabled="true"]),
+  [aria-pressed],
+  [aria-current="page"],
+  [aria-expanded],
+  [data-clickable="true"],
+  summary,
+  [tabindex="0"]:not(input):not(textarea):not(select):not([contenteditable="true"])
+) {
+  cursor: pointer !important;
+}
+:where(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed !important;
+}
