@@ -138,12 +138,28 @@ export async function onRequestPost({request,env}){
   const maxChoices=poll.allow_multiple?Math.max(1,Math.min(10,Number(poll.max_choices)||options.length)):1;
   if(!selected.length||selected.length>maxChoices||selected.some(i=>!Number.isInteger(i)||i<0||i>=options.length))return error('Select a valid number of poll options.');
   const voterKey=user?'account:'+user.id:verifiedVoter?'email:'+verifiedVoter.email_hash:guest.key;
+  // Check each enforced voter identity before inserting so a genuine duplicate is
+  // distinguished from unrelated database/schema failures.
+  if(user){
+   const accountBallot=await env.DB.prepare('SELECT id FROM institution_poll_ballots WHERE poll_id=? AND user_id=?').bind(poll.id,user.id).first();
+   if(accountBallot)return error('A vote has already been recorded for this poll from your signed-in account. Each account can vote once.',409);
+  }
   if(needsEmailVerification&&verifiedVoter){
    const existingEmailBallot=await env.DB.prepare('SELECT id FROM institution_poll_ballots WHERE poll_id=? AND email_hash=?').bind(poll.id,verifiedVoter.email_hash).first();
-   if(existingEmailBallot)return error('A vote has already been recorded for this verified email address.',409);
+   if(existingEmailBallot)return error('A vote has already been recorded for this verified email address. Each verified email can vote once.',409);
+  }
+  if(!user&&guest?.key){
+   const guestBallot=await env.DB.prepare('SELECT id FROM institution_poll_ballots WHERE poll_id=? AND voter_key=?').bind(poll.id,guest.key).first();
+   if(guestBallot)return error('A vote has already been recorded from this browser for this poll. Each browser can vote once.',409);
   }
   try{await env.DB.prepare('INSERT INTO institution_poll_ballots(id,poll_id,voter_key,user_id,option_indexes,email_hash,device_hash,geography_json) VALUES(?,?,?,?,?,?,?,?)').bind(uuid(),poll.id,voterKey,user?.id||null,JSON.stringify(selected),verifiedVoter?.email_hash||null,verifiedVoter?.device_hash||null,geography).run();}
-  catch{return error('A vote has already been recorded for this poll from this account or browser.',409);}
+  catch(insertError){
+   // A concurrent submission can still win between the checks and INSERT.
+   const duplicate=await env.DB.prepare('SELECT id FROM institution_poll_ballots WHERE poll_id=? AND (voter_key=? OR (? IS NOT NULL AND user_id=?) OR (? IS NOT NULL AND email_hash=?)) LIMIT 1').bind(poll.id,voterKey,user?.id||null,user?.id||null,verifiedVoter?.email_hash||null,verifiedVoter?.email_hash||null).first();
+   if(duplicate)return error('A vote has already been recorded for this poll from this account or verified email. Each voter can vote once.',409);
+   console.error('Navstar Polls ballot insert failed',insertError);
+   return error('Your vote could not be saved because of a server error. No duplicate vote was detected. Please try again or contact the poll administrator.',500);
+  }
   return json({saved:true,poll:await shapePoll(env.DB,poll,user,guest)},200,cookie?{'Set-Cookie':cookie}:{});
  }
  if(body.action==='suggest'){
