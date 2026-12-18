@@ -15,7 +15,8 @@ async function readBranding(db){
 }
 export async function onRequestGet({env}){
  if(!env.DB)return error('Poll branding is not configured.',503);
- return json(await readBranding(env.DB));
+ const missingStorageConfig=[];if(!env.NAVSTAR_STORAGE)missingStorageConfig.push('NAVSTAR_STORAGE');if(!env.R2_ACCOUNT_ID)missingStorageConfig.push('R2_ACCOUNT_ID');if(!env.R2_ACCESS_KEY_ID)missingStorageConfig.push('R2_ACCESS_KEY_ID');if(!env.R2_SECRET_ACCESS_KEY)missingStorageConfig.push('R2_SECRET_ACCESS_KEY');
+ return json({...await readBranding(env.DB),storageReady:missingStorageConfig.length===0,missingStorageConfig});
 }
 export async function onRequestPut({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
