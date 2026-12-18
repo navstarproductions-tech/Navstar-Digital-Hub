@@ -97,11 +97,11 @@ export function Navbar() {
 
           <div className="hidden 2xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1">
             {primaryNavigation.map((item) => item.to === '#admissions'
-              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2 py-2 text-[12px] font-semibold text-blue-50 hover:bg-white/10" aria-haspopup="dialog">{item.label}</button>
+              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-[12px] font-semibold text-blue-50 hover:bg-white/10" aria-haspopup="dialog">{navigationIcon(item.label)}{item.label}</button>
               : item.to === '/donations'
-                ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2 py-2 text-[12px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button>
+                ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-[12px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{navigationIcon(item.label)}{item.label}</button>
               : item.external
-                ? <a key={item.to} href={item.to} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-3 text-[14px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3 2xl:text-[15px]">{navigationIcon(item.label)}{item.label}</a>
+                ? <a key={item.to} href={item.to} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-[12px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white">{navigationIcon(item.label)}{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2 py-2 text-[12px] font-semibold transition-colors ${isActive ? 'bg-amber-400 text-blue-950 shadow-md shadow-amber-400/30' : 'text-blue-50 hover:bg-white/10 hover:text-white'}`}>{navigationIcon(item.label)}{item.label}</NavLink>)}
           </div>
 
@@ -112,7 +112,7 @@ export function Navbar() {
               <ShoppingCart className="h-6 w-6" />
             </Link>
             {signedInUser && <Button size="sm" variant="ghost" className="hidden xl:inline-flex rounded-xl text-white hover:bg-white/10 hover:text-amber-300" onClick={signOut}><LogOut className="mr-1.5 h-4 w-4"/>Log out</Button>}
-            <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 xl:hidden">
+            <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 2xl:hidden">
               {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
