@@ -77,7 +77,7 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
     const start=Date.parse(record.completed_at||'');
     return Number.isFinite(start)?start+Math.max(0,Number(settings.serialProcessingDays)||0)*86400000:NaN;
   };
-  const pendingSerialApproval = graduated.filter(record=>!record.processing_approved);
+  const pendingSerialApproval = graduated.filter(record=>!record.processing_approved&&!certificates.some(c=>c.userId===record.user_id&&c.courseId===record.course_id));
   const processingSerials = graduated.filter(record=>record.processing_approved&&!certificates.some(c=>c.userId===record.user_id&&c.courseId===record.course_id));
   const dueSerials = processingSerials.filter(record=>Number.isFinite(serialDueAt(record))&&Date.now()>=serialDueAt(record));
   const approveSerialProcessing = async(record:AcademicRecord) => {
