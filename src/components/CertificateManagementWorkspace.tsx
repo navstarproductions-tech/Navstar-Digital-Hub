@@ -70,7 +70,7 @@ export function CertificateManagementWorkspace() {
   const print=(certificate:Certificate)=>{
     const templateId=template.courseTemplates?.[certificate.courseId];
     const courseTemplate=Array.isArray(template.templateLibrary)?template.templateLibrary.find((item:any)=>item.id===templateId):null;
-    const activeTemplate=courseTemplate?{...template,backgroundUrl:courseTemplate.url,orientation:courseTemplate.orientation}:template;
+    const activeTemplate=courseTemplate?{...template,backgroundUrl:courseTemplate.backgroundUrl||(courseTemplate.presentationUrl?'':courseTemplate.url),orientation:courseTemplate.orientation}:template;
     printNavstarCertificate(certificate,activeTemplate,window.location.origin,()=>setNotice('Allow pop-ups to print the certificate.'));
   };
 
