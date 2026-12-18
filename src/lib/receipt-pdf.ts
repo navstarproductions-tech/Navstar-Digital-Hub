@@ -184,7 +184,7 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
  await d.save(filename);
 }
 /** Generate a true, selectable-text PDF register with the same Navstar letterhead used on receipts. */
-export async function downloadNavstarTablePdf(title: string, headers: string[], rows: Array<Array<string | number | boolean | null | undefined>>, filename: string, footerLines: string[] = []): Promise<void> {
+export async function downloadNavstarTablePdf(title: string, headers: string[], rows: Array<Array<string | number | boolean | null | undefined>>, filename: string, footerLines: string[] = [], subtitle = ''): Promise<void> {
  const C=await getPdf(),d=new C({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=10;
  const logo=await dataUrl('/Navstar_Official_Logo.jpg');
@@ -194,8 +194,8 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+27,12);
   d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+27,18);
   d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya',m+27,24);
-  d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text(title,W/2,40,{align:'center'});
-  d.setFont('helvetica','normal').setFontSize(7).setTextColor(96,120,142).text('Official system register · Generated '+new Intl.DateTimeFormat('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}).format(new Date())+' EAT',W/2,45,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text(title,W/2,39,{align:'center'});\n  if(subtitle)d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text(d.splitTextToSize(subtitle,W-2*m).slice(0,2),W/2,45,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(7).setTextColor(96,120,142).text('Official system register · Generated '+new Intl.DateTimeFormat('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}).format(new Date())+' EAT',W/2,subtitle?52:45,{align:'center'});
   addLogoWatermark(d,logo,C);
  };
  const isExamTimetable=title.toLowerCase().includes('examinations timetable');
@@ -204,17 +204,9 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   d.setFillColor(11,67,135).rect(m,y,W-2*m,9,'F');
   let x=m;headers.forEach((header,i)=>{d.setFont('helvetica','bold').setFontSize(isExamTimetable?8:7).setTextColor(255,255,255);d.text(d.splitTextToSize(String(header),widths[i]-6).slice(0,2),x+3,y+5.5);d.setDrawColor(91,133,180).line(x,y,x,y+9);x+=widths[i];});
  };
- drawPageHeader();let y=53;drawTableHead(y);y+=9;
- rows.forEach((row,index)=>{
-  const cells=headers.map((_,i)=>String(row[i]??''));
-  const wrapped=cells.map((value,i)=>String(value).split('\\n').flatMap(part=>d.splitTextToSize(part,widths[i]-(isExamTimetable?7:4))));
-  const height=Math.max(isExamTimetable?15:8,...wrapped.map(lines=>lines.length*(isExamTimetable?4.2:3.6)+(isExamTimetable?6:4)));
-  if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}
-  if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');
-  d.setDrawColor(isExamTimetable?177:218,isExamTimetable?196:228,isExamTimetable?218:240).setLineWidth(isExamTimetable?0.35:0.2).rect(m,y,W-2*m,height,'S');
-  let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica',isExamTimetable&&(i===0||i===2)?'bold':'normal').setFontSize(isExamTimetable?(i===0?8.5:7.8):7).setTextColor(isExamTimetable&&i===0?11:30,isExamTimetable&&i===0?48:48,isExamTimetable&&i===0?92:70);d.text(lines,x+(isExamTimetable?3:2),y+(isExamTimetable?5.5:5));x+=widths[i];if(isExamTimetable&&i<widths.length-1)d.line(x,y,x,y+height);});
-  y+=height;
- });
+ drawPageHeader();let y=subtitle?59:53;drawTableHead(y);y+=9;
+ if(isExamTimetable){const prepared=rows.map((row,index)=>{const cells=headers.map((_,i)=>String(row[i]??''));const wrapped=cells.map((value,i)=>value?value.split('\\n').flatMap(part=>d.splitTextToSize(part,widths[i]-7)):[]);return {wrapped,height:Math.max(15,...wrapped.map(lines=>lines.length*4.2+6)),index};});for(let i=0;i<prepared.length;){let end=i+1;while(end<prepared.length&&!prepared[end].wrapped[0].length)end++;const gh=prepared.slice(i,end).reduce((s,v)=>s+v.height,0);if(y+gh>H-14){d.addPage();drawPageHeader();y=subtitle?59:53;drawTableHead(y);y+=9;}d.setDrawColor(177,196,218).setLineWidth(0.35).rect(m,y,widths[0],gh,'S');const first=prepared[i].wrapped[0];if(first.length){d.setFont('helvetica','bold').setFontSize(8.5).setTextColor(11,48,92).text(first,m+3,y+5.5);}let ry=y;for(let r=i;r<end;r++){const item=prepared[r];if(item.index%2===0)d.setFillColor(241,246,252).rect(m+widths[0],ry,W-2*m-widths[0],item.height,'F');let x=m+widths[0];for(let c=1;c<headers.length;c++){const lines=item.wrapped[c];d.setDrawColor(177,196,218).rect(x,ry,widths[c],item.height,'S');d.setFont('helvetica',c===2?'bold':'normal').setFontSize(7.8).setTextColor(30,48,70);if(lines.length)d.text(lines,x+3,ry+5.5);x+=widths[c];}ry+=item.height;}y+=gh;i=end;}}
+ else rows.forEach((row,index)=>{const cells=headers.map((_,i)=>String(row[i]??''));const wrapped=cells.map((value,i)=>value.split('\\n').flatMap(part=>d.splitTextToSize(part,widths[i]-4)));const height=Math.max(8,...wrapped.map(lines=>lines.length*3.6+4));if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');d.setDrawColor(218,228,240).setLineWidth(0.2).rect(m,y,W-2*m,height,'S');let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70).text(lines,x+2,y+5);x+=widths[i];if(i<widths.length-1)d.line(x,y,x,y+height);});y+=height;});
  if(footerLines.length){
   if(y+15>H-14){d.addPage();drawPageHeader();y=53;}
   y+=8;d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text('MODULE KEY · CODES AND TITLES',m,y);y+=6;
