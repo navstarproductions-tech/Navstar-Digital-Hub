@@ -77,9 +77,12 @@ export async function onRequestPut({ request, env }) {
   for (const item of library) {
     const id = String(item?.id || '').trim().slice(0,80);
     const name = String(item?.name || '').trim().slice(0,100);
-    const url = String(item?.url || '').trim();
-    if (!id || !name || !url.startsWith('/api/media/') || url.length > 300) return error('Each library template needs a name and a Navstar-managed background image.');
-    settings.templateLibrary.push({id,name,url,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape'});
+    const url = String(item?.url || item?.backgroundUrl || '').trim();
+    const backgroundUrl = String(item?.backgroundUrl || url).trim();
+    const presentationUrl = String(item?.presentationUrl || '').trim();
+    const presentationName = String(item?.presentationName || '').trim().slice(0,180);
+    if (!id || !name || ((!backgroundUrl || !backgroundUrl.startsWith('/api/media/')) && (!presentationUrl || !presentationUrl.startsWith('/api/media/'))) || (backgroundUrl && (!backgroundUrl.startsWith('/api/media/') || backgroundUrl.length > 300)) || (presentationUrl && (!presentationUrl.startsWith('/api/media/') || presentationUrl.length > 300))) return error('Each library item needs a Navstar-managed PowerPoint file or background image.');
+    settings.templateLibrary.push({id,name,url:backgroundUrl||presentationUrl,backgroundUrl,presentationUrl,presentationName,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape'});
   }
   const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
   const assignments = input.courseTemplates && typeof input.courseTemplates === 'object' && !Array.isArray(input.courseTemplates) ? input.courseTemplates : {};
