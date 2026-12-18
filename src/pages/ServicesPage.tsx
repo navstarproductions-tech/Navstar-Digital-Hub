@@ -60,6 +60,8 @@ export function ServicesPage() {
 
   const checkout=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
+    let checkoutName=name,checkoutEmail=email;
+    if(!customerSignedIn){try{const sessionResponse=await fetch('/api/customer/me',{credentials:'same-origin',cache:'no-store'});const sessionData=sessionResponse.ok?await sessionResponse.json() as {customer?:{id:string;fullName?:string;email?:string;phone?:string}}:null;if(sessionData?.customer){checkoutName=sessionData.customer.fullName||'';checkoutEmail=sessionData.customer.email||'';setName(checkoutName);setEmail(checkoutEmail);setCustomerSignedIn(true);setCustomerAccountId(sessionData.customer.id);if(!phone&&sessionData.customer.phone)setPhone(sessionData.customer.phone);}}catch{/* Guest checkout remains available. */}}
     if(!cart.length){setMessage('Add at least one service to your cart.');return;}
     const fractionalItem=cart.find(x=>x.service.reference==='NADH-013');
     if(fractionalItem){setMessage('NADH-013 is listed at KES 60.5. M-Pesa STK Push accepts whole-shilling amounts, so please contact Navstar to arrange payment for this item.');return;}
@@ -68,7 +70,7 @@ export function ServicesPage() {
     if(!/^(?:\+?254|0)?[17]\d{8}$/.test(normalized)){setMessage('Enter a valid Kenyan M-Pesa number.');return;}
     setBusy(true);setMessage('Registering your order…');setReceipt(null);
     try{
-      const response=await fetch('/api/service-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customerName:name,phone:normalized,email,customerNotes,items:cart.map(line=>({serviceId:line.service.id,code:line.service.reference,quantity:line.quantity,instructions:line.instructions})),notes:customerNotes})});
+      const response=await fetch('/api/service-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customerName:checkoutName,phone:normalized,email:checkoutEmail,customerNotes,items:cart.map(line=>({serviceId:line.service.id,code:line.service.reference,quantity:line.quantity,instructions:line.instructions})),notes:customerNotes})});
       const order=await response.json() as {id?:string;reference?:string;amount?:number;error?:string};
       if(!response.ok||!order.id)throw new Error(order.error||'Could not register your order.');
       setOrderRef(order.reference||'');setMessage('Order '+order.reference+' registered. Sending your M-Pesa prompt…');
