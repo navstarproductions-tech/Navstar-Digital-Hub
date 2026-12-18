@@ -16,8 +16,8 @@ const originFor = request => new URL(request.url).origin;
 const hash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 const guestKey = async request => { const token=cookieValue(request,guestCookieName); return token?{key:'guest:'+await hash(token),token}:null; };
 const isManager = user => !!user&&['admin','principal'].includes(user.role);
-const isPollOwner = (poll,user,customer=null) => !!poll&&((!!user?.id&&poll.created_by===user.id)||(!!customer?.id&&poll.created_by===customer.id));
-const canSeeAudience = (poll,user,customer=null) => isManager(user)||(!!user?.id&&poll.created_by===user.id)||(!!customer?.id&&poll.created_by===customer.id)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
+const isPollOwner = (poll,user,customer=null,legacyStaffOwnerId=null) => !!poll&&((!!user?.id&&poll.created_by===user.id)||(!!customer?.id&&poll.created_by_customer===customer.id)||(!!legacyStaffOwnerId&&poll.created_by===legacyStaffOwnerId));
+const canSeeAudience = (poll,user,customer=null,legacyStaffOwnerId=null) => isManager(user)||isPollOwner(poll,user,customer,legacyStaffOwnerId)||poll.audience==='public'||(poll.audience==='student'&&user?.role==='student')||(poll.audience==='staff'&&STAFF_ROLES.includes(user?.role));
 const pollIsOpen = poll => poll.status==='open'&&(!poll.starts_at||Date.parse(poll.starts_at)<=Date.now())&&(!poll.ends_at||Date.parse(poll.ends_at)>=Date.now());
 const normGeo = value => String(value||'').trim().toLocaleLowerCase('en');
 const restrictedLevel = poll => (poll?.poll_type==='election'||poll?.poll_type==='formal_election')&&['county','constituency','ward','polling_station'].includes(String(poll?.election_level||''))?String(poll.election_level):'';
@@ -30,8 +30,8 @@ const voterMatchesPollArea = (poll,geo) => {
  return requiredGeoFields(level).every(key=>normGeo(geo?.[key])===normGeo(expected?.[key]));
 };
 
-async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null){
- const ownerId=user?.id||customer?.id||null;
+async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null,legacyStaffOwnerId=null){
+ const creator=isPollOwner(poll,user,customer,legacyStaffOwnerId);
  const options=parse(poll.options_json);
  let verified=null;
  try{verified=user?.email?await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND user_id=? AND email_hash=?').bind(poll.id,user.id,await hash(user.email.toLowerCase())).first():deviceHash?await db.prepare('SELECT id FROM institution_poll_verified_voters WHERE poll_id=? AND device_hash=?').bind(poll.id,deviceHash).first():null;}catch{verified=null;}
@@ -55,9 +55,9 @@ async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null){
  const comments=poll.allow_comments?await db.prepare("SELECT id,author_name,body,created_at FROM institution_poll_comments WHERE poll_id=? AND status='visible' ORDER BY created_at DESC LIMIT 30").bind(poll.id).all():{results:[]};
  let adminAssistedBallots=[];
  if(isManager(user)){try{const assisted=await db.prepare('SELECT b.id AS ballot_id,a.voter_name,a.selected_options_json,a.reason FROM institution_poll_ballots b INNER JOIN institution_poll_admin_vote_audit a ON a.ballot_id=b.id AND a.poll_id=b.poll_id WHERE b.poll_id=? ORDER BY a.rowid DESC LIMIT 300').bind(poll.id).all();adminAssistedBallots=(assisted.results||[]).map(x=>({ballotId:x.ballot_id,voterName:x.voter_name,options:parse(x.selected_options_json),reason:x.reason}));}catch{}}
- const suggestions=(isManager(user)||isPollOwner(poll,user,customer))?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
+ const suggestions=(isManager(user)||creator)?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
  return {
-  id:poll.id,question:poll.question,description:poll.description,audience:poll.audience||'public',category:poll.category||'community',type:poll.poll_type||'choice',canManagePoll:isManager(user),isPollCreator:!!ownerId&&poll.created_by===ownerId,electionTitle:poll.election_title||poll.question,electionLevel:poll.election_level||'',geography:parseObject(poll.geography_json),candidateProfiles:parse(poll.candidate_profiles_json),optionColors:Array.isArray(parseObject(poll.geography_json).optionColors)?parseObject(poll.geography_json).optionColors:[],finalResults:poll.final_results_json?parseObject(poll.final_results_json):null,provisionalResults:poll.results_generated_json?parseObject(poll.results_generated_json):null,liveResults:resultsVisible?liveResults:null,resultsGenerated:!!poll.results_generated_json,finalisedAt:poll.finalised_at||null,finalDeclarationNumber:poll.final_declaration_number||'',
+  id:poll.id,question:poll.question,description:poll.description,audience:poll.audience||'public',category:poll.category||'community',type:poll.poll_type||'choice',canManagePoll:isManager(user),isPollCreator:creator,electionTitle:poll.election_title||poll.question,electionLevel:poll.election_level||'',geography:parseObject(poll.geography_json),candidateProfiles:parse(poll.candidate_profiles_json),optionColors:Array.isArray(parseObject(poll.geography_json).optionColors)?parseObject(poll.geography_json).optionColors:[],finalResults:poll.final_results_json?parseObject(poll.final_results_json):null,provisionalResults:poll.results_generated_json?parseObject(poll.results_generated_json):null,liveResults:resultsVisible?liveResults:null,resultsGenerated:!!poll.results_generated_json,finalisedAt:poll.finalised_at||null,finalDeclarationNumber:poll.final_declaration_number||'',
   options,counts:resultsVisible?counts:[],total:resultsVisible?total+manualFigureCount:null,manualFigureCount:resultsVisible?manualFigureCount:0,percentages:resultsVisible?counts.map(n=>percentageBase?Math.round(n/percentageBase*100):0):[],
   resultsVisible,status:open?'open':poll.status==='open'?'closed':poll.status,voted,allowMultiple:!!poll.allow_multiple,
   maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',emailVerified:!!verified,requiresEmailVerification:poll.poll_type==='election'||poll.poll_type==='formal_election'||poll.voting_mode==='verified_email',allowSuggestions:!!poll.allow_suggestions,
@@ -68,19 +68,19 @@ async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null){
 }
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const user=customer?null:staffSession,manager=isManager(user),guest=await guestKey(request);
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const user=customer?null:staffSession,manager=isManager(user),guest=await guestKey(request);
  const rows=manager
   ?await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('pending','draft','open','closed') ORDER BY created_at DESC LIMIT 100").all()
-  :await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') OR created_by IN (?,?) ORDER BY created_at DESC LIMIT 100").bind(user?.id||'',customer?.id||'').all();
+  :await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') OR created_by IN (?,?) OR created_by_customer=? ORDER BY created_at DESC LIMIT 100").bind(user?.id||'',legacyStaffOwnerId||'',customer?.id||'').all();
  const deviceToken=cookieValue(request,deviceCookieName),deviceHash=deviceToken?await hash(deviceToken):null;
  const polls=[];
- for(const poll of rows.results||[]){if(!canSeeAudience(poll,user,customer))continue;polls.push(await shapePoll(env.DB,poll,user,guest,deviceHash,customer));}
+ for(const poll of rows.results||[]){if(!canSeeAudience(poll,user,customer,legacyStaffOwnerId))continue;polls.push(await shapePoll(env.DB,poll,user,guest,deviceHash,customer,legacyStaffOwnerId));}
  return json({polls,canManage:manager,canVoteAsGuest:true});
 }
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  if(!env.DB)return error('Polls are not configured.',503);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const user=customer?null:staffSession,ownerId=customer?.id||user?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const user=customer?null:staffSession,ownerId=user?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll request.');}
  if(body.action==='admin-record-vote'){
   if(!isManager(user))return error('Only an authorised administrator can record a vote.',403);
@@ -280,8 +280,8 @@ export async function onRequestPost({request,env}){
  }
  const id=uuid(),status='open';
  try{
-  await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by,category,poll_type,voting_mode,allow_suggestions,allow_comments,results_visibility,max_choices,election_title,election_level,geography_json,candidate_profiles_json,creation_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(id,question,description,JSON.stringify(options),audience,allowMultiple?1:0,1,status,starts,ends,ownerId,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),creationKey).run();
+  await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by,created_by_customer,category,poll_type,voting_mode,allow_suggestions,allow_comments,results_visibility,max_choices,election_title,election_level,geography_json,candidate_profiles_json,creation_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .bind(id,question,description,JSON.stringify(options),audience,allowMultiple?1:0,1,status,starts,ends,ownerId,customer?.id||null,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),creationKey).run();
  }catch(insertError){
   if(creationKey){
    const prior=await env.DB.prepare('SELECT id,status FROM institution_polls WHERE creation_key=?').bind(creationKey).first();
@@ -293,13 +293,13 @@ export async function onRequestPost({request,env}){
 }
 export async function onRequestPatch({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const actor=customer?null:staffSession,ownerId=customer?.id||actor?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const actor=customer?null:staffSession,ownerId=actor?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll update.');}
  const id=safeString(body.id,80);
  if(body.action==='edit-poll'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();
   if(!poll)return error('Poll not found.',404);
-  if(!isManager(actor)&&!isPollOwner(poll,actor,customer))return error('Only the poll creator or a Navstar administrator can edit this poll.',403);
+  if(!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can edit this poll.',403);
   const ballotCount=await env.DB.prepare('SELECT COUNT(*) AS total FROM institution_poll_ballots WHERE poll_id=?').bind(id).first();
   if(Number(ballotCount?.total||0)>0)return error('This poll already has recorded votes. Its question, options and candidate details are locked to protect the voting record.',409);
   const question=safeString(body.question,300),description=safeString(body.description,3000);
@@ -365,7 +365,7 @@ export async function onRequestPatch({request,env}){
   const result=await env.DB.prepare('UPDATE institution_poll_suggestions SET status=? WHERE id=?').bind(status,safeString(body.suggestionId,80)).run();
   return result.meta?.changes?json({saved:true}):error('Suggestion not found.',404);
  }
- const existing=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();if(!existing||(!isManager(actor)&&!isPollOwner(existing,actor,customer)))return error('Only the poll creator or a Navstar administrator can change this poll status.',403);
+ const existing=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();if(!existing||(!isManager(actor)&&!isPollOwner(existing,actor,customer,legacyStaffOwnerId)))return error('Only the poll creator or a Navstar administrator can change this poll status.',403);
  const status=safeString(body.status,20);
  if(!id||!['open','closed','draft'].includes(status))return error('Invalid poll status.');
  const result=await env.DB.prepare('UPDATE institution_polls SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,id).run();
@@ -374,7 +374,7 @@ export async function onRequestPatch({request,env}){
 }
 export async function onRequestDelete({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const actor=customer?null:staffSession,ownerId=customer?.id||actor?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const actor=customer?null:staffSession,ownerId=actor?.id||null;
  const id=safeString(new URL(request.url).searchParams.get('id'),80);
  if(!id)return error('Poll ID is required.');
  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();
