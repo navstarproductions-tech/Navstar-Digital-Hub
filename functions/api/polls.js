@@ -205,9 +205,22 @@ export async function onRequestPost({request,env}){
  const allowMultiple=!!body.allowMultiple,maxChoices=allowMultiple?Math.max(2,Math.min(10,Number(body.maxChoices)||options.length)):1;
  const votingMode=['public','account'].includes(body.votingMode)?body.votingMode:'public';
  const resultsVisibility=['always','after_vote','after_close'].includes(body.resultsVisibility)?body.resultsVisibility:'after_vote';
+ const creationKey=safeString(body.creationKey,80)||null;
+ if(creationKey){
+  const prior=await env.DB.prepare('SELECT id,status FROM institution_polls WHERE creation_key=?').bind(creationKey).first();
+  if(prior)return json({created:true,id:prior.id,status:prior.status||'open',duplicateRequest:true},200);
+ }
  const id=uuid(),status='open';
- await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by,category,poll_type,voting_mode,allow_suggestions,allow_comments,results_visibility,max_choices,election_title,election_level,geography_json,candidate_profiles_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
- .bind(id,question,description,JSON.stringify(options),audience,allowMultiple?1:0,1,status,starts,ends,user?.id||null,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles)).run();
+ try{
+  await env.DB.prepare('INSERT INTO institution_polls(id,question,description,options_json,audience,allow_multiple,anonymous,status,starts_at,ends_at,created_by,category,poll_type,voting_mode,allow_suggestions,allow_comments,results_visibility,max_choices,election_title,election_level,geography_json,candidate_profiles_json,creation_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .bind(id,question,description,JSON.stringify(options),audience,allowMultiple?1:0,1,status,starts,ends,user?.id||null,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),creationKey).run();
+ }catch(insertError){
+  if(creationKey){
+   const prior=await env.DB.prepare('SELECT id,status FROM institution_polls WHERE creation_key=?').bind(creationKey).first();
+   if(prior)return json({created:true,id:prior.id,status:prior.status||'open',duplicateRequest:true},200);
+  }
+  throw insertError;
+ }
  return json({created:true,id,status},201);
 }
 export async function onRequestPatch({request,env}){
