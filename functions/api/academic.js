@@ -454,9 +454,9 @@ export async function onRequestPost({request,env}){
     const access=await requireRole(request,env,adminRoles);if(access.response)return access.response;
     const selectedCourse=safeString(body.courseId,80);
     if(selectedCourse&&!(await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(selectedCourse).first()))return error('Selected course was not found.',404);
-    const result=selectedCourse
-      ?await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE course_id=? AND archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").bind(selectedCourse).run()
-      :await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").run();\n    await audit('exam_timetable_reset','exam_timetable',selectedCourse||'all');
+    const sql=`UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE ${selectedCourse?'course_id=? AND ':''}archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')`;
+    const result=selectedCourse?await env.DB.prepare(sql).bind(selectedCourse).run():await env.DB.prepare(sql).run();
+    await audit('exam_timetable_reset','exam_timetable',selectedCourse||'all');
     return json({reset:true,changes:result.meta?.changes||0,preserved:true});
   }
   if(action==='generate_exam_timetable'){
