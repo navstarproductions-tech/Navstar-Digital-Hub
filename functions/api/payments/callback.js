@@ -64,7 +64,14 @@ export async function onRequestPost({ request, env }) {
   }
 
   const paid = resultCode === 0;
-  const receipt = paid ? safeString(items.MpesaReceiptNumber, 32) : null;
+  // A declined, cancelled or timed-out STK prompt is not a financial transaction.
+  // Do not retain it in the payments ledger or mark the underlying order as failed;
+  // the customer may retry and only a confirmed Safaricom payment is recorded.
+  if (!paid) {
+    await env.DB.prepare('DELETE FROM payments WHERE id = ?').bind(payment.id).run();
+    return json({ ResultCode: 0, ResultDesc: 'Payment was not completed. No failed transaction was retained.' });
+  }
+  const receipt = safeString(items.MpesaReceiptNumber, 32);
   const internalReceipt = paid ? await nextReference(env.DB, 'PAY') : null;
   const resultDescription = safeString(callback.ResultDesc, 500) || (paid ? 'Payment confirmed by M-Pesa.' : 'Payment was not completed.');
   const transactionDate = items.TransactionDate ? String(items.TransactionDate) : null;
