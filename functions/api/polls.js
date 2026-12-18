@@ -100,35 +100,38 @@ export async function onRequestPost({request,env}){
   }
   return json({saved:true,message:'Assisted vote recorded and added to the audit trail.'},201);
  }
- if(body.action==='add-result-figure'){
-  const pollId=safeString(body.pollId,80),index=Number(body.optionIndex),count=Number(body.voteCount),source=safeString(body.source,180),reason=safeString(body.reason,500);
-  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
+ if(body.action==='add-result-figures'||body.action==='add-result-figure'){
+  const pollId=safeString(body.pollId,80),poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
   if(!poll)return error('Poll not found.',404);
   if(!user||(!isManager(user)&&poll.created_by!==user.id))return error('Only the poll creator or an authorised administrator can add result figures.',403);
   const options=parse(poll.options_json);
-  if(!Number.isInteger(index)||index<0||index>=options.length||!Number.isSafeInteger(count)||count<0||count>100000000)return error('Choose a valid option and enter a non-negative whole-number figure.');
-  if(source.length<2||reason.length<5)return error('Enter the polling station / source and explain why this figure is being added.');
-  await env.DB.prepare('INSERT INTO institution_poll_result_figures(id,poll_id,option_index,vote_count,source,reason,actor_id) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,index,count,source,reason,user.id).run();
-  await env.DB.prepare("INSERT INTO institution_poll_result_audit(id,poll_id,action,actor_id,snapshot_json,note) VALUES(?,?,'figure_added',?,?,?)").bind(uuid(),pollId,user.id,JSON.stringify({option:options[index],optionIndex:index,voteCount:count,source}),reason).run();
-  return json({saved:true,message:'Result figure added. It is shown separately from voter-submitted ballots and included in generated totals.'},201);
+  const figures=Array.isArray(body.figures)?body.figures:[{optionIndex:body.optionIndex,voteCount:body.voteCount}];
+  if(!figures.length||figures.length>100)return error('Enter at least one candidate figure.');
+  const entries=figures.map(x=>({optionIndex:Number(x.optionIndex),voteCount:Number(x.voteCount)}));
+  if(entries.some(x=>!Number.isInteger(x.optionIndex)||x.optionIndex<0||x.optionIndex>=options.length||!Number.isSafeInteger(x.voteCount)||x.voteCount<0||x.voteCount>100000000))return error('Enter a valid non-negative whole-number figure for each candidate.');
+  const statements=entries.filter(x=>x.voteCount>0).map(x=>env.DB.prepare('INSERT INTO institution_poll_result_figures(id,poll_id,option_index,vote_count,source,reason,actor_id) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,x.optionIndex,x.voteCount,'','',user.id));
+  if(statements.length)await env.DB.batch(statements);
+  return json({saved:true,message:'Candidate figures saved successfully.'},201);
  }
  if(body.action==='edit-admin-vote'){
-  if(!isManager(user))return error('Only an authorised administrator can edit recorded votes.',403);
-  const pollId=safeString(body.pollId,80),ballotId=safeString(body.ballotId,80),reason=safeString(body.reason,500);
+  const pollId=safeString(body.pollId,80),ballotId=safeString(body.ballotId,80);
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
   if(!poll)return error('Poll not found.',404);
+  if(!user||(!isManager(user)&&poll.created_by!==user.id))return error('Only the poll creator or an authorised administrator can edit assisted votes.',403);
   const audit=await env.DB.prepare('SELECT * FROM institution_poll_admin_vote_audit WHERE poll_id=? AND ballot_id=?').bind(pollId,ballotId).first();
   if(!audit)return error('Only administrator-assisted ballots can be edited here. Original voter-submitted ballots are locked.',403);
   const ballot=await env.DB.prepare('SELECT id,option_indexes FROM institution_poll_ballots WHERE id=? AND poll_id=?').bind(ballotId,pollId).first();
   if(!ballot)return error('Recorded ballot not found.',404);
   const options=parse(poll.options_json),selected=Array.isArray(body.options)?[...new Set(body.options.map(Number))]:[];
   const maxChoices=poll.allow_multiple?Math.max(1,Math.min(10,Number(poll.max_choices)||options.length)):1;
-  if(!reason||reason.length<5||!selected.length||selected.length>maxChoices||selected.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return error('Select valid option(s) and provide a reason of at least five characters.');
+  if(!selected.length||selected.length>maxChoices||selected.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return error('Select valid option(s) before saving.');
   const previous=String(ballot.option_indexes||'[]'),updated=JSON.stringify(selected);
-  await env.DB.prepare('INSERT INTO institution_poll_vote_edit_audit(id,poll_id,ballot_id,actor_id,previous_options_json,updated_options_json,reason) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,ballotId,user.id,previous,updated,reason).run();
-  await env.DB.prepare('UPDATE institution_poll_ballots SET option_indexes=? WHERE id=? AND poll_id=?').bind(updated,ballotId,pollId).run();
-  await env.DB.prepare('UPDATE institution_poll_admin_vote_audit SET selected_options_json=?,reason=? WHERE poll_id=? AND ballot_id=?').bind(updated,reason,pollId,ballotId).run();
-  return json({saved:true,message:'Assisted ballot updated. The previous and new selections are retained in the audit history.'});
+  await env.DB.batch([
+   env.DB.prepare('INSERT INTO institution_poll_vote_edit_audit(id,poll_id,ballot_id,actor_id,previous_options_json,updated_options_json,reason) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,ballotId,user.id,previous,updated,''),
+   env.DB.prepare('UPDATE institution_poll_ballots SET option_indexes=? WHERE id=? AND poll_id=?').bind(updated,ballotId,pollId),
+   env.DB.prepare('UPDATE institution_poll_admin_vote_audit SET selected_options_json=? WHERE poll_id=? AND ballot_id=?').bind(updated,pollId,ballotId)
+  ]);
+  return json({saved:true,message:'Assisted vote updated successfully. The previous selection remains in the audit history.'});
  }
  if(body.action==='request-email-verification'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
