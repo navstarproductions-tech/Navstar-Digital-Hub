@@ -139,7 +139,7 @@ export async function onRequestPut({ request, env }) {
       border_style:['double','single','none'].includes(item.border_style) ? item.border_style : 'double',
       orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',
       show_qr:item.show_qr !== false,show_signatures:item.show_signatures !== false,show_seal:item.show_seal !== false,
-      is_active:isActive,notes:String(item.notes || '').slice(0,1000),version:Math.max(1,Math.min(100000,Number(item.version)||1)),layout:String(item.layout || '').slice(0,20000),font_family:String(item.font_family || 'helvetica').slice(0,40),...artwork
+      is_active:isActive,notes:String(item.notes || '').slice(0,1000),version:Math.max(1,Math.min(100000,Number(item.version)||1)),layout:String(item.layout || '').slice(0,20000),font_family:['helvetica','times','courier'].includes(item.font_family) ? item.font_family : 'helvetica',...artwork
     });
   }
   const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
