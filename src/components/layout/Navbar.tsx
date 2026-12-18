@@ -30,7 +30,7 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isOpen]);
   const [ticker, setTicker] = useState({ enabled: true, messages: ['APP: +254797688576', 'EMAIL: NAVSTARDIGITALHUB@GMAIL.COM', 'LOCATE US: P.O BOX 546 - 50200, BUNGOMA (K)', 'PROFESSIONAL COMPUTER TRAINING • CYBER SERVICES • PRINTING & BRANDING • DIGITAL SOLUTIONS', 'ENROLL NOW'] });
-  useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message).toLocaleUpperCase()) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message)) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const brandName = 'NAVSTAR DIGITAL HUB';
