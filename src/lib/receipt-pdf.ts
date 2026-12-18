@@ -211,7 +211,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   const height=Math.max(isExamTimetable?15:8,...wrapped.map(lines=>lines.length*(isExamTimetable?4.2:3.6)+(isExamTimetable?6:4)));
   if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}
   if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');
-  d.setDrawColor(isExamTimetable?177:218,isExamTimetable?196:228,isExamTimetable?218:240).setLineWidth(isExamTimetable?0.35:0.2).rect(m,y,W-2*m,height);
+  d.setDrawColor(isExamTimetable?177:218,isExamTimetable?196:228,isExamTimetable?218:240).setLineWidth(isExamTimetable?0.35:0.2).rect(m,y,W-2*m,height,'S');
   let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica',isExamTimetable&&(i===0||i===2)?'bold':'normal').setFontSize(isExamTimetable?(i===0?8.5:7.8):7).setTextColor(isExamTimetable&&i===0?11:30,isExamTimetable&&i===0?48:48,isExamTimetable&&i===0?92:70);d.text(lines,x+(isExamTimetable?3:2),y+(isExamTimetable?5.5:5));x+=widths[i];if(isExamTimetable&&i<widths.length-1)d.line(x,y,x,y+height);});
   y+=height;
  });
