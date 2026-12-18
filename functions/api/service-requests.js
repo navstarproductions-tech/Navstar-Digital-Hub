@@ -1,4 +1,5 @@
 import { requireRole } from '../_shared/auth.js';
+import { getCustomerSession } from '../_shared/customer-auth.js';
 import { error, isSameOrigin, json, normalizePhone, readJson, safeString, uuid } from '../_shared/http.js';
 import { nextReference } from '../_shared/references.js';
 import { queueCustomerNotice } from '../_shared/notifications.js';
@@ -9,9 +10,10 @@ export async function onRequestPost(context) {
   if (!env.DB) return error('Service requests are not configured.', 503);
   let body;
   try { body = await readJson(request, 16000); } catch { return error('Invalid request body.'); }
-  const customerName = safeString(body.customerName, 120);
+  const customerSession = await getCustomerSession(request, env);
+  const customerName = customerSession ? safeString(customerSession.fullName, 120) : safeString(body.customerName, 120);
   const phone = normalizePhone(body.phone);
-  const email = safeString(body.email, 254).toLowerCase();
+  const email = customerSession ? safeString(customerSession.email, 254).toLowerCase() : safeString(body.email, 254).toLowerCase();
   if (email && (!email.includes('@') || email.startsWith('@') || email.endsWith('@'))) return error('Enter a valid email address.');
   if (customerName.length < 2 || !phone) return error('Enter your name and a valid M-Pesa phone number.');
 
