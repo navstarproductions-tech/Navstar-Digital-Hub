@@ -52,8 +52,8 @@ export async function onRequest(context) {
   html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/gi, '');
   html = html.replace(/<title>[^<]*<\/title>/i, '');
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '');
-  html = html.replace(/<meta\\s+(?:name|property)=["'](?:author|description|keywords|theme-color|apple-mobile-web-app-title)["'][^>]*>/gi, '');
-  html = html.replace(/<link\\s+rel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+(?:name|property)=["'](?:author|description|keywords|theme-color|apple-mobile-web-app-title)["'][^>]*>/gi, '');
+  html = html.replace(/<link\s+rel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '');
   const schema = '<script type="application/ld+json">' + JSON.stringify({ '@context':'https://schema.org', '@type':'WebSite', name:'Navstar Polls', url:origin+'/polls', description:'An independent digital portal for public elections, community polls and transparent results.' }) + '</script>';
   html = html.replace('</head>', '    ' + tags + '\n    ' + schema + '\n  </head>');
   const headers = new Headers(response.headers);
