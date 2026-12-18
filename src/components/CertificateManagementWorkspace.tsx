@@ -68,7 +68,10 @@ export function CertificateManagementWorkspace() {
   };
 
   const print=(certificate:Certificate)=>{
-    printNavstarCertificate(certificate,template,window.location.origin,()=>setNotice('Allow pop-ups to print the certificate.'));
+    const templateId=template.courseTemplates?.[certificate.courseId];
+    const courseTemplate=Array.isArray(template.templateLibrary)?template.templateLibrary.find((item:any)=>item.id===templateId):null;
+    const activeTemplate=courseTemplate?{...template,backgroundUrl:courseTemplate.url,orientation:courseTemplate.orientation}:template;
+    printNavstarCertificate(certificate,activeTemplate,window.location.origin,()=>setNotice('Allow pop-ups to print the certificate.'));
   };
 
   const available=graduates.filter(graduate=>!certificates.some(certificate=>certificate.userId===graduate.user_id&&certificate.courseId===graduate.course_id));
