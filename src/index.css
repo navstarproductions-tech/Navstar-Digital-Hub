@@ -1145,3 +1145,74 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
   main.navstar-pay-card-page > div, main.navstar-donations-card-page > section:first-child > div.container,
   main.navstar-donations-card-page form.navstar-donation-form-card { max-width:100% !important; }
 }
+
+
+/* Restore the small, simple payment-card footprint requested for Pay and Donate. */
+main.navstar-pay-card-page {
+  display:block !important; min-height:0 !important; height:auto !important;
+  padding:12px 8px 20px !important; background:#f3f6fb !important;
+}
+main.navstar-pay-card-page > div {
+  width:100% !important; max-width:320px !important; margin:0 auto !important;
+}
+main.navstar-pay-card-page > div > a { font-size:12px !important; }
+main.navstar-pay-card-page > div > div { margin-top:6px !important; }
+main.navstar-pay-card-page > div > div > section:last-child {
+  width:100% !important; max-width:320px !important; min-height:0 !important;
+  height:auto !important; padding:12px !important; border-radius:12px !important;
+  box-shadow:0 4px 14px rgba(15,23,42,.09) !important;
+}
+main.navstar-pay-card-page > div > div > section:last-child :is(h2) { font-size:15px !important; }
+main.navstar-pay-card-page > div > div > section:last-child :is(p,label) { font-size:12px !important; }
+main.navstar-pay-card-page > div > div > section:last-child form { gap:7px !important; }
+main.navstar-pay-card-page > div > div > section:last-child form > div { gap:4px !important; }
+main.navstar-pay-card-page :is(input,select) { height:34px !important; min-height:34px !important; font-size:12px !important; }
+main.navstar-pay-card-page form > button { height:36px !important; min-height:36px !important; font-size:12px !important; }
+
+main.navstar-donations-card-page {
+  display:block !important; min-height:0 !important; height:auto !important;
+  padding:12px 8px 20px !important; background:#f3f6fb !important;
+}
+main.navstar-donations-card-page > section:first-child {
+  display:block !important; min-height:0 !important; height:auto !important;
+  padding:0 !important; margin:0 !important; background:transparent !important;
+}
+main.navstar-donations-card-page > section:first-child > div.container {
+  display:flex !important; width:100% !important; max-width:320px !important;
+  padding:0 !important; margin:0 auto !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card {
+  width:100% !important; max-width:320px !important; min-height:0 !important;
+  height:auto !important; margin:0 !important; border-radius:12px !important;
+  box-shadow:0 4px 14px rgba(15,23,42,.09) !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card > div:first-child {
+  padding:10px 12px !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card > div:first-child span {
+  width:34px !important; height:34px !important; border-radius:9px !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card > div:first-child h2 {
+  font-size:15px !important; line-height:1.2 !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card > div:last-child {
+  display:flex !important; flex-direction:column !important; gap:7px !important;
+  padding:10px 12px 12px !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card > div:last-child > div {
+  display:flex !important; flex-direction:column !important; gap:4px !important; margin:0 !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card label { font-size:11px !important; }
+main.navstar-donations-card-page form.navstar-donation-form-card :is(input,select) {
+  width:100% !important; height:34px !important; min-height:34px !important;
+  padding:6px 9px !important; font-size:12px !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card button[type="submit"] {
+  height:36px !important; min-height:36px !important; font-size:12px !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card p { font-size:10px !important; line-height:1.35 !important; }
+main.navstar-donations-card-page > section:nth-child(2) { display:none !important; }
+@media(max-width:360px) {
+  main.navstar-pay-card-page > div, main.navstar-donations-card-page > section:first-child > div.container,
+  main.navstar-donations-card-page form.navstar-donation-form-card { max-width:100% !important; }
+}
