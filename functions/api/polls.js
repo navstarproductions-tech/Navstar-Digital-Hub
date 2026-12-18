@@ -41,14 +41,16 @@ async function shapePoll(db,poll,user,guest,deviceHash=null){
   for(const index of parse(row.option_indexes)){if(Number.isInteger(index)&&index>=0&&index<counts.length)counts[index]++;}
  }
  const total=(rows.results||[]).length;
- const percentageBase=poll.allow_multiple?counts.reduce((sum,n)=>sum+n,0):total;
+ let manualFigureCount=0;
+ try{const figures=await db.prepare('SELECT option_index,SUM(vote_count) AS votes FROM institution_poll_result_figures WHERE poll_id=? GROUP BY option_index').bind(poll.id).all();for(const f of figures.results||[]){const n=Number(f.votes)||0;if(Number.isInteger(f.option_index)&&f.option_index>=0&&f.option_index<counts.length){counts[f.option_index]+=n;manualFigureCount+=n;}}}catch{}
+ const percentageBase=poll.allow_multiple?counts.reduce((sum,n)=>sum+n,0):total+manualFigureCount;
  const now=Date.now(),open=pollIsOpen(poll);
  const resultsVisible=poll.audience==='public'||!!restrictedLevel(poll)||poll.results_visibility==='always'||voted||poll.status==='closed'||(poll.ends_at&&Date.parse(poll.ends_at)<now);
  const comments=poll.allow_comments?await db.prepare("SELECT id,author_name,body,created_at FROM institution_poll_comments WHERE poll_id=? AND status='visible' ORDER BY created_at DESC LIMIT 30").bind(poll.id).all():{results:[]};
  const suggestions=isManager(user)?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
  return {
   id:poll.id,question:poll.question,description:poll.description,audience:poll.audience||'public',category:poll.category||'community',type:poll.poll_type||'choice',canManagePoll:isManager(user)||(!!user?.id&&poll.created_by===user.id),electionTitle:poll.election_title||poll.question,electionLevel:poll.election_level||'',geography:parseObject(poll.geography_json),candidateProfiles:parse(poll.candidate_profiles_json),optionColors:Array.isArray(parseObject(poll.geography_json).optionColors)?parseObject(poll.geography_json).optionColors:[],finalResults:poll.final_results_json?parseObject(poll.final_results_json):null,provisionalResults:poll.results_generated_json?parseObject(poll.results_generated_json):null,resultsGenerated:!!poll.results_generated_json,finalisedAt:poll.finalised_at||null,finalDeclarationNumber:poll.final_declaration_number||'',
-  options,counts:resultsVisible?counts:[],total:resultsVisible?total:null,percentages:resultsVisible?counts.map(n=>percentageBase?Math.round(n/percentageBase*100):0):[],
+  options,counts:resultsVisible?counts:[],total:resultsVisible?total+manualFigureCount:null,manualFigureCount:resultsVisible?manualFigureCount:0,percentages:resultsVisible?counts.map(n=>percentageBase?Math.round(n/percentageBase*100):0):[],
   resultsVisible,status:open?'open':poll.status==='open'?'closed':poll.status,voted,allowMultiple:!!poll.allow_multiple,
   maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',emailVerified:!!verified,requiresEmailVerification:poll.poll_type==='election'||poll.poll_type==='formal_election'||poll.voting_mode==='verified_email',allowSuggestions:!!poll.allow_suggestions,
   allowComments:!!poll.allow_comments,resultsVisibility:poll.results_visibility||'after_vote',
@@ -95,6 +97,36 @@ export async function onRequestPost({request,env}){
    console.error('Admin-recorded poll ballot failed',e);return error('The assisted vote could not be saved. No vote was added.',500);
   }
   return json({saved:true,message:'Assisted vote recorded and added to the audit trail.'},201);
+ }
+ if(body.action==='add-result-figure'){
+  const pollId=safeString(body.pollId,80),index=Number(body.optionIndex),count=Number(body.voteCount),source=safeString(body.source,180),reason=safeString(body.reason,500);
+  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
+  if(!poll)return error('Poll not found.',404);
+  if(!user||(!isManager(user)&&poll.created_by!==user.id))return error('Only the poll creator or an authorised administrator can add result figures.',403);
+  const options=parse(poll.options_json);
+  if(!Number.isInteger(index)||index<0||index>=options.length||!Number.isSafeInteger(count)||count<0||count>100000000)return error('Choose a valid option and enter a non-negative whole-number figure.');
+  if(source.length<2||reason.length<5)return error('Enter the polling station / source and explain why this figure is being added.');
+  await env.DB.prepare('INSERT INTO institution_poll_result_figures(id,poll_id,option_index,vote_count,source,reason,actor_id) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,index,count,source,reason,user.id).run();
+  await env.DB.prepare("INSERT INTO institution_poll_result_audit(id,poll_id,action,actor_id,snapshot_json,note) VALUES(?,?,'figure_added',?,?,?)").bind(uuid(),pollId,user.id,JSON.stringify({option:options[index],optionIndex:index,voteCount:count,source}),reason).run();
+  return json({saved:true,message:'Result figure added. It is shown separately from voter-submitted ballots and included in generated totals.'},201);
+ }
+ if(body.action==='edit-admin-vote'){
+  if(!isManager(user))return error('Only an authorised administrator can edit recorded votes.',403);
+  const pollId=safeString(body.pollId,80),ballotId=safeString(body.ballotId,80),reason=safeString(body.reason,500);
+  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
+  if(!poll)return error('Poll not found.',404);
+  const audit=await env.DB.prepare('SELECT * FROM institution_poll_admin_vote_audit WHERE poll_id=? AND ballot_id=?').bind(pollId,ballotId).first();
+  if(!audit)return error('Only administrator-assisted ballots can be edited here. Original voter-submitted ballots are locked.',403);
+  const ballot=await env.DB.prepare('SELECT id,option_indexes FROM institution_poll_ballots WHERE id=? AND poll_id=?').bind(ballotId,pollId).first();
+  if(!ballot)return error('Recorded ballot not found.',404);
+  const options=parse(poll.options_json),selected=Array.isArray(body.options)?[...new Set(body.options.map(Number))]:[];
+  const maxChoices=poll.allow_multiple?Math.max(1,Math.min(10,Number(poll.max_choices)||options.length)):1;
+  if(!reason||reason.length<5||!selected.length||selected.length>maxChoices||selected.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return error('Select valid option(s) and provide a reason of at least five characters.');
+  const previous=String(ballot.option_indexes||'[]'),updated=JSON.stringify(selected);
+  await env.DB.prepare('INSERT INTO institution_poll_vote_edit_audit(id,poll_id,ballot_id,actor_id,previous_options_json,updated_options_json,reason) VALUES(?,?,?,?,?,?,?)').bind(uuid(),pollId,ballotId,user.id,previous,updated,reason).run();
+  await env.DB.prepare('UPDATE institution_poll_ballots SET option_indexes=? WHERE id=? AND poll_id=?').bind(updated,ballotId,pollId).run();
+  await env.DB.prepare('UPDATE institution_poll_admin_vote_audit SET selected_options_json=?,reason=? WHERE poll_id=? AND ballot_id=?').bind(updated,reason,pollId,ballotId).run();
+  return json({saved:true,message:'Assisted ballot updated. The previous and new selections are retained in the audit history.'});
  }
  if(body.action==='request-email-verification'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
