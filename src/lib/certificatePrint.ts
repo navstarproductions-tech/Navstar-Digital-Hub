@@ -28,6 +28,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const gradingRows=grades.map((g:any)=>'<tr><td>'+esc(g.remarks||g.classification||g.label||'—')+'</td><td>'+esc(g.grade||'—')+'</td><td>'+esc(g.min??g.minimum??'—')+'% - '+esc(g.max??g.maximum??'—')+'%</td></tr>').join('');
  const generated=new Date().toLocaleString('en-GB',{timeZone:'Africa/Nairobi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
  const primary=esc(t.primaryColor||'#19345f'),gold=esc(t.accentColor||'#b89548');
+ const frontBackground=t.backgroundUrl?'url("'+esc(t.backgroundUrl)+'") center/100% 100% no-repeat':'linear-gradient(135deg,rgba(255,255,247,.98),rgba(239,249,244,.96))';
  const contact='navstardigitalhub@gmail.com | +254 (0) 797 688 576 | +254 (0) 706 637 485 | NAVSTAR DIGITAL HUB, Bungoma, Kenya';
  const w=window.open('','_blank','width=1200,height=900');if(!w){onBlocked();return;}
  w.document.open();
@@ -36,7 +37,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  .page{width:297mm;height:210mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:8mm;background:#071b35}
  .page:last-child{page-break-after:auto;break-after:auto}
  .circuit{position:absolute;inset:0;background-color:#061a34;background-image:radial-gradient(circle at 12% 18%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 88% 22%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 20% 84%,#40d8ee 0 1px,transparent 2px),repeating-linear-gradient(135deg,transparent 0 18px,rgba(24,185,218,.2) 19px 20px,transparent 21px 34px),repeating-linear-gradient(45deg,transparent 0 30px,rgba(24,185,218,.13) 31px 32px,transparent 33px 52px)}
- .certificate{position:absolute;inset:9mm;border:3px solid #c6a45d;border-radius:12mm;background:linear-gradient(135deg,rgba(255,255,247,.98),rgba(239,249,244,.96));box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #d9c58d,inset 0 0 0 8px #fff;overflow:hidden}
+ .certificate{position:absolute;inset:9mm;border:3px solid #c6a45d;border-radius:12mm;background:${frontBackground};box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #d9c58d,inset 0 0 0 8px #fff;overflow:hidden}
  .certificate:before{content:"";position:absolute;inset:5mm;border:1px solid #b89b59;border-radius:8mm;pointer-events:none}
  .ornament{position:absolute;width:42mm;height:42mm;opacity:.9;color:#c6a45d}.ornament.tl{top:3mm;left:3mm}.ornament.tr{top:3mm;right:3mm;transform:scaleX(-1)}.ornament.bl{bottom:3mm;left:3mm;transform:scaleY(-1)}.ornament.br{bottom:3mm;right:3mm;transform:scale(-1)}
  .ornament svg{width:100%;height:100%}
