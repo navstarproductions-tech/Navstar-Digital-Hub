@@ -58,6 +58,8 @@ export async function onRequestGet({ request, env }) {
       (SELECT e.support_needs FROM enrollments e WHERE lower(e.email)=lower(u.email) ORDER BY e.created_at DESC LIMIT 1) AS supportNeeds,
       NULL AS enrollmentId, 0 AS pendingActivation
     FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+    WHERE u.id <> 'navstar-public-meeting-host'
+      AND lower(u.email) <> 'public-meeting-host@navstar.invalid'
     ORDER BY u.created_at DESC
   `).all();
   const missingAccounts = await env.DB.prepare(`
