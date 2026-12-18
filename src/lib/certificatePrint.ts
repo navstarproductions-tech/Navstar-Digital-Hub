@@ -27,6 +27,16 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const base44BodyHtml=base44Body?esc(base44Body).split(String.fromCharCode(10)).join('<br>'):'';
  const serial=esc(certificate.certificateNo);
  const certId=esc(certificateId);
+ const savedLayout=(()=>{try{return typeof t.layout==='string'?JSON.parse(t.layout):(t.layout||{});}catch{return {};}})();
+ const layout=savedLayout&&typeof savedLayout==='object'?savedLayout:{};
+ const layoutNum=(value:any,fallback:number)=>Number.isFinite(Number(value))?Number(value):fallback;
+ const mm=(value:any,fallback:number)=>layoutNum(value,fallback).toFixed(2)+'mm';
+ const layoutImage=(url:string,box:any,alt:string)=>url&&box?'<img class="layout-art" src="'+esc(url)+'" alt="'+esc(alt)+'" style="left:calc('+mm(box.x,0)+' - 9mm);top:calc('+mm(box.y,0)+' - 9mm);width:'+mm(box.w,32)+';height:'+mm(box.h,box.w||32)+';object-fit:contain">':'';
+ const positionedArtwork=layoutImage(t.badgeUrl||'',layout.badge,'Award badge')+layoutImage(t.logoUrl||'',layout.logo,'Navstar logo');
+ const serialLayout=layout.serial||null,certIdLayout=layout.certId||null;
+ const positionedSerial=serialLayout?'<div class="layout-meta" style="right:calc('+mm(297-layoutNum(serialLayout.rightX,246),51)+' - 9mm);top:calc('+mm(serialLayout.y,59)+' - 9mm)">SERIAL: '+serial+'</div>':'';
+ const positionedCertId=certIdLayout?'<div class="layout-meta certid-layout" style="left:calc('+mm(certIdLayout.x,143)+' - 9mm);right:calc('+mm(297-layoutNum(certIdLayout.rightX,250),47)+' - 9mm);top:calc('+mm(certIdLayout.y,191.2)+' - 9mm)">CERT ID: '+certId+'</div>':'';
+ const page1Watermark=layout.page1Watermark||{},page2Watermark=layout.page2Watermark||{};
  const packageNames=rows.map(r=>esc(r.title||r.moduleTitle||'')).filter(Boolean).join(', ');
  const resultsRows=rows.map((r:any)=>'<tr><td>'+esc(r.code||r.moduleCode||'—')+'</td><td>'+esc(r.title||r.moduleTitle||'—')+'</td><td>'+esc(r.classification||r.remarks||'—')+'</td><td>'+esc(r.grade||'—')+'</td></tr>').join('');
  const gradingRows=grades.map((g:any)=>'<tr><td>'+esc(g.remarks||g.classification||g.label||'—')+'</td><td>'+esc(g.grade||'—')+'</td><td>'+esc(g.min??g.minimum??'—')+'% - '+esc(g.max??g.maximum??'—')+'%</td></tr>').join('');
@@ -65,7 +75,10 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  .certificate:before{content:"";position:absolute;inset:5mm;border:1px solid #b89b59;border-radius:8mm;pointer-events:none}
  .ornament{position:absolute;width:42mm;height:42mm;opacity:.9;color:#c6a45d}.ornament.tl{top:3mm;left:3mm}.ornament.tr{top:3mm;right:3mm;transform:scaleX(-1)}.ornament.bl{bottom:3mm;left:3mm;transform:scaleY(-1)}.ornament.br{bottom:3mm;right:3mm;transform:scale(-1)}
  .ornament svg{width:100%;height:100%}
- .watermark{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:85mm;height:70mm;opacity:.075}
+ .layout-art{position:absolute;z-index:4;max-width:none;max-height:none;pointer-events:none}
+ .layout-meta{position:absolute;z-index:5;white-space:nowrap;font:bold 8pt Georgia,serif;color:#17243a}
+ .certid-layout{text-align:center}
+ .watermark{position:absolute;left:calc(50% + ${mm(page1Watermark.dx,0)});top:calc(54% + ${mm(page1Watermark.dy,0)});transform:translate(-50%,-50%);width:${mm(page1Watermark.w,70)};height:auto;opacity:${layoutNum(page1Watermark.opacity,.19)}}
  .inner{position:relative;z-index:2;height:100%;padding:9mm 25mm 7mm;text-align:center;display:flex;flex-direction:column;align-items:center}
  .headrow{width:100%;display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;min-height:25mm}
  .medal{width:25mm;height:25mm;border-radius:50%;margin:auto;background:radial-gradient(circle,#f7e4a7 0 48%,#b58c34 50% 57%,#8c2020 60% 66%,transparent 68%);position:relative;display:grid;place-items:center;color:#8a601c;font-size:18pt}
@@ -93,7 +106,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  <div class="ornament bl"><svg viewBox="0 0 160 160" fill="none" stroke="#b99854" stroke-width="4"><path d="M8 150C10 85 30 20 94 8c22-4 43 6 50 25-23-12-40-4-48 11 22-6 38 4 43 21-18-8-34-2-40 12 22-2 32 10 28 27-13-10-27-8-36 4-8 17-20 26-37 25 12-13 12-26 0-34-12 15-28 22-46 18 18-9 25-23 20-38-8 15-20 22-36 18 19-19 21-38 16-58Z"/><path d="M20 140c22-25 38-48 53-80M42 108c-4-20 2-34 19-43M58 82c18 2 28-7 34-22M31 127c-1-16-10-26-24-30M78 56c-1-17 7-29 21-37" stroke-width="2"/></svg></div>
  <div class="ornament br"><svg viewBox="0 0 160 160" fill="none" stroke="#b99854" stroke-width="4"><path d="M8 150C10 85 30 20 94 8c22-4 43 6 50 25-23-12-40-4-48 11 22-6 38 4 43 21-18-8-34-2-40 12 22-2 32 10 28 27-13-10-27-8-36 4-8 17-20 26-37 25 12-13 12-26 0-34-12 15-28 22-46 18 18-9 25-23 20-38-8 15-20 22-36 18 19-19 21-38 16-58Z"/><path d="M20 140c22-25 38-48 53-80M42 108c-4-20 2-34 19-43M58 82c18 2 28-7 34-22M31 127c-1-16-10-26-24-30M78 56c-1-17 7-29 21-37" stroke-width="2"/></svg></div>
  <svg class="watermark" viewBox="0 0 300 220" fill="#51677a"><rect x="55" y="20" width="190" height="125" rx="7"/><rect x="65" y="30" width="170" height="105" fill="#dbe5e9"/><path d="M25 155h250l-25 18H50zM130 175h40v14h-40zM105 190h90v8h-90z"/></svg>
- <div class="inner"><div class="headrow"><div>${badge}</div><div>${logo}<div class="serial">SERIAL: ${serial}</div></div><div><div class="brand">NAVSTAR DIGITAL HUB</div><div class="brand">HOME OF TECHNOCRATS</div></div></div>
+ <div class="inner">${positionedArtwork}${positionedSerial}${positionedCertId}<div class="headrow">${layout.badge||layout.logo||layout.serial?'<div></div><div></div><div><div class="brand">NAVSTAR DIGITAL HUB</div><div class="brand">HOME OF TECHNOCRATS</div></div>':'<div>'+badge+'</div><div>'+logo+'<div class="serial">SERIAL: '+serial+'</div></div><div><div class="brand">NAVSTAR DIGITAL HUB</div><div class="brand">HOME OF TECHNOCRATS</div></div>'}</div>
  <h1>${esc(t.heading||'Certificate')}</h1><div class="of">— ${esc(t.certificateType||'Completion')} —</div><p class="proud">${base44BodyHtml?'':'This is to proudly certify that'}</p><div class="student">${esc(name)}</div>
  <p class="bodycopy">${base44BodyHtml||('has successfully completed the course in <b>'+esc(course)+'</b>'+(rows.length?', covering the following packages:':'.'))}</p>
  ${rows.length?'<p class="packages">'+packageNames+'.</p>':''}
