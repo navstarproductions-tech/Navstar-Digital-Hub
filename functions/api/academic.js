@@ -267,7 +267,7 @@ export async function onRequestPost({request,env}){
     const points=Number(body.pointsAwarded),submittedMaximum=Number(body.maxPoints),feedback=safeString(body.feedback,2000);
     if(!['CAT','Practical','Final'].includes(category))return error('Choose CAT, Practical or Final marks.',400);
     const module=await env.DB.prepare("SELECT id,course_id FROM course_modules WHERE id=? AND status!='archived'").bind(moduleId).first();
-    if(!module||module.course_id!==courseId&&courseId||!(await requireCourse(env.DB,user,module.course_id)))return error('The selected module is not available for this graduate.',403);
+    if(!module||module.course_id!==courseId||!(await requireCourse(env.DB,user,module.course_id)))return error('The selected module is not available for this graduate.',403);
     const graduate=await env.DB.prepare("SELECT id FROM student_graduation_records WHERE user_id=? AND course_id=? AND status='graduated'").bind(studentId,module.course_id).first();
     if(!graduate)return error('Marks rectification is restricted to students recorded as Graduated in this course.',403);
     const policy=await getCentralMarksPolicy(env.DB),configuredMaximum=Number(policy.grading?.[category==='CAT'?'catOutOf':category==='Practical'?'practicalOutOf':'finalOutOf']);
