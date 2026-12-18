@@ -95,14 +95,14 @@ export function Navbar() {
             <span className="flex min-w-0 flex-col leading-tight"><span className="max-w-[210px] truncate text-[16px] font-black tracking-tight text-white sm:max-w-[260px] sm:text-[19px] 2xl:max-w-none 2xl:text-[22px]">{brandName}</span><span className="mt-1 font-serif text-[11px] font-semibold italic tracking-wide text-amber-200 sm:text-[13px]">Home of Technocrats</span></span>
           </Link>
 
-          <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
+          <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-1 px-1 2xl:gap-2">
             {primaryNavigation.filter(item => !['/ai', '/donations'].includes(item.to)).map((item) => item.to === '#admissions'
-              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 hover:bg-white/10 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
+              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-3 text-[14px] font-semibold text-blue-50 hover:bg-white/10 2xl:px-3 2xl:text-[15px]" aria-haspopup="dialog">{item.label}</button>
               : item.to === '/donations'
-                ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
+                ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-3 text-[14px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3 2xl:text-[15px]" aria-haspopup="dialog">{item.label}</button>
               : item.external
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
-                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{navigationIcon(item.label)}{item.label}</NavLink>)}
+                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-3 text-[14px] font-semibold transition-colors 2xl:px-3 2xl:text-[15px] ${isActive ? 'bg-amber-400 text-blue-950 shadow-md shadow-amber-400/30' : 'text-blue-50 hover:bg-white/10 hover:text-white'}`}>{navigationIcon(item.label)}{item.label}</NavLink>)}
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
