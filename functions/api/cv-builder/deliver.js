@@ -19,11 +19,11 @@ export async function onRequestPost({ request, env }) {
   for (const file of files) {
     const filename = String(file?.filename || '').replace(/[^a-zA-Z0-9._ -]/g, '').slice(0, 100);
     const content = String(file?.content || '');
-    if (!filename || !/\\.docx$/i.test(filename) || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) return error('Only a valid Microsoft Word CV attachment is accepted.');
+    const isWord = /\\.docx$/i.test(filename); const isPdf = /\\.pdf$/i.test(filename);\n    if (!filename || (!isWord && !isPdf) || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) return error('Only valid PDF or Microsoft Word CV attachments are accepted.');
     const bytes = Math.floor(content.length * 3 / 4);
     totalBytes += bytes;
     if (bytes > 4 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) return error('The CV attachment exceeds the email size limit.', 413);
-    attachments.push({ filename, content, content_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    attachments.push({ filename, content, content_type: isPdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
   const safeName = String(payment.customer_name || 'Customer').replace(/[<>]/g, '');
   const response = await fetch('https://api.resend.com/emails', {
@@ -33,8 +33,8 @@ export async function onRequestPost({ request, env }) {
       from: env.MAIL_FROM,
       to: [email],
       subject: 'Your completed Navstar CV — ' + (payment.display_ref || payment.id),
-      text: 'Hello ' + safeName + ',\\n\\nYour M-Pesa payment has been confirmed. Your completed Microsoft Word CV is attached. You can also download or print your selected PDF from the CV Builder.\\n\\nThank you for using Navstar Digital Hub.\\nHome of Technocrats.',
-      html: '<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#183153"><div style="padding:24px;background:#0b2d59;color:white"><h2 style="margin:0">NAVSTAR DIGITAL HUB</h2><p style="margin:6px 0 0;color:#f5ce72">HOME OF TECHNOCRATS</p></div><div style="padding:26px"><h2>Your CV is ready</h2><p>Hello ' + safeName + ',</p><p>Your M-Pesa payment has been confirmed. Your completed Microsoft Word CV is attached to this email.</p><p>You can also download or print your selected PDF from the CV Builder.</p><p>Thank you for choosing Navstar Digital Hub.</p></div></div>',
+      text: 'Hello ' + safeName + ',\\n\\nYour M-Pesa payment has been confirmed. Your completed CV file(s) are attached.\\n\\nThank you for using Navstar Digital Hub.\\nHome of Technocrats.',
+      html: '<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#183153"><div style="padding:24px;background:#0b2d59;color:white"><h2 style="margin:0">NAVSTAR DIGITAL HUB</h2><p style="margin:6px 0 0;color:#f5ce72">HOME OF TECHNOCRATS</p></div><div style="padding:26px"><h2>Your CV is ready</h2><p>Hello ' + safeName + ',</p><p>Your M-Pesa payment has been confirmed. Your completed CV file(s) are attached to this email.</p></p><p>Thank you for choosing Navstar Digital Hub.</p></div></div>',
       attachments
     })
   });
