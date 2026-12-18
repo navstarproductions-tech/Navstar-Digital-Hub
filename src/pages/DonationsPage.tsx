@@ -101,7 +101,7 @@ export function DonationsPage() {
   };
 
   return (
-    <main className="navstar-donations-card-page min-h-screen bg-slate-50 text-slate-900">
+    <main className="navstar-donations-card-page bg-slate-50 text-slate-900">
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-emerald-900 text-white">
         <div className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-emerald-400/20 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 -z-10 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
@@ -113,7 +113,7 @@ export function DonationsPage() {
             <div className="mt-8 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 text-sm leading-6 text-blue-50 backdrop-blur-sm"><HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" /><p>Every contribution matters. Thank you for standing with our learning and technology community. <span className="font-bold text-white">HOME OF TECHNOCRATS.</span></p></div>
             <p className="mt-6 text-xs font-semibold uppercase tracking-[.22em] text-emerald-200">Learn • Create • Innovate • Empower</p>
           </div>
-          <form onSubmit={startDonation} className="overflow-hidden rounded-3xl border border-white/30 bg-white p-0 text-slate-900 shadow-2xl shadow-black/25">
+          <form onSubmit={startDonation} className="navstar-donation-form-card overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-lg">
             <div className="bg-gradient-to-r from-blue-950 via-blue-800 to-emerald-800 px-6 py-5 text-white sm:px-7">
               <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><HeartHandshake className="h-6 w-6 text-amber-300" /></span><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-emerald-200">Navstar community</p><h2 className="mt-0.5 text-xl font-extrabold">Make a contribution</h2></div></div>
               <p className="mt-3 text-sm leading-6 text-blue-100">Enter your details and choose the amount you wish to contribute.</p>
@@ -124,7 +124,7 @@ export function DonationsPage() {
                 <div className="space-y-2"><Label htmlFor="contribution-type" className="font-bold text-slate-800">Payment type</Label><select id="contribution-type" value={contributionType} onChange={event => setContributionType(event.target.value as 'donation' | 'contribution')} className="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"><option value="donation">Donation</option><option value="contribution">Contribution</option></select></div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="donation-amount" className="font-bold text-slate-800">Or enter your own amount (KSh)</Label>
+                <Label htmlFor="donation-amount" className="font-bold text-slate-800">Amount (KSh)</Label>
                 <Input id="donation-amount" className="!h-13 !border-2 !border-slate-400 !bg-white !px-4 !text-lg !font-bold !text-slate-950 placeholder:!text-slate-500 shadow-sm focus-visible:!border-blue-700 focus-visible:!bg-white focus-visible:!ring-2 focus-visible:!ring-blue-200" type="number" min="1" max="150000" value={amount} onChange={(event) => setAmount(event.target.value === '' ? 0 : Number(event.target.value))} required />
                 <p className="text-xs text-slate-500">Minimum KSh 1 • Maximum KSh 150,000</p>
               </div>
