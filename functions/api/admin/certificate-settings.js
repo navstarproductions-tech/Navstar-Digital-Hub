@@ -90,7 +90,11 @@ export async function onRequestPut({ request, env }) {
       fastTrackStartedAt: String(value.fastTrackStartedAt || '').slice(0, 40),
       fastTrackEvidence: String(value.fastTrackEvidence || '').slice(0, 120),
       fastTrackDetail: String(value.fastTrackDetail || '').slice(0, 1000),
-      fastTrackedBy: String(value.fastTrackedBy || '').slice(0, 120)
+      fastTrackedBy: String(value.fastTrackedBy || '').slice(0, 120),
+      deliveredAt: String(value.deliveredAt || '').slice(0, 40),
+      deliveredBy: String(value.deliveredBy || '').slice(0, 120),
+      deliveryMethod: ['manual','envelope_qr'].includes(value.deliveryMethod) ? value.deliveryMethod : '',
+      deliveredCertificateNo: String(value.deliveredCertificateNo || '').slice(0, 80)
     };
   }
   settings.orientation = input.orientation === 'portrait' ? 'portrait' : 'landscape';
