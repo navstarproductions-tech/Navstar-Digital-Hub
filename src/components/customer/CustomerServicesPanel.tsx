@@ -42,7 +42,7 @@ export function CustomerServicesPanel(){
  const add=async(service:Service)=>{setMessage('');try{await saveCartAction('add',{service,quantity:1,instructions:''},1);}catch(e){setMessage(e instanceof Error?e.message:'Could not add this service.');}};
  const update=async(line:CartLine,patch:Partial<CartLine>)=>{const next={...line,...patch};setCart(old=>old.map(x=>x.service.id===line.service.id?next:x));try{await saveCartAction('update',next,next.quantity);}catch(e){setMessage(e instanceof Error?e.message:'Could not update your cart.');await loadCart();}};
  const remove=async(line:CartLine)=>{try{const r=await fetch('/api/customer/cart',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',itemType:'service',itemId:line.service.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not remove this item.');await loadCart();}catch(e){setMessage(e instanceof Error?e.message:'Could not remove this item.');}};
- const clearCart=async()=>{const r=await fetch('/api/customer/cart',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'clear'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not clear your cart.');setCart([]);};
+ const clearCart=async()=>{const r=await fetch('/api/customer/cart',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'clear',itemType:'service'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not clear your cart.');setCart([]);};
  const checkout=async()=>{
   setBusy(true);setMessage('Preparing your order…');setOrderRef('');
   try{
@@ -52,7 +52,7 @@ export function CustomerServicesPanel(){
    if(!/^(?:\\+?254|0)?[17]\\d{8}$/.test(normalized))throw new Error('Enter a valid Kenyan M-Pesa phone number.');
    const response=await fetch('/api/service-requests',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:normalized,customerNotes,items:cart.map(line=>({serviceId:line.service.id,code:line.service.reference,quantity:line.quantity,instructions:line.instructions}))})});
    const order=await response.json();if(!response.ok||!order.id)throw new Error(order.error||'Your order could not be registered.');
-   setOrderRef(order.reference||order.id);setMessage('Order '+(order.reference||order.id)+' created. Requesting your M-Pesa prompt…');
+   setOrderRef(order.reference||order.id);setActiveView('orders');setMessage('Order '+(order.reference||order.id)+' created. Requesting your M-Pesa prompt…');
    const payResponse=await fetch('/api/payments/stk-push',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'service',reference:order.id,phone:normalized})});
    const payment=await payResponse.json();if(!payResponse.ok||!payment.id)throw new Error(payment.error||'Order saved, but the M-Pesa prompt could not start. Your order reference is '+(order.reference||order.id)+'.');
    setMessage('M-Pesa prompt sent. Check your phone and enter your PIN only on the official Safaricom prompt.');
