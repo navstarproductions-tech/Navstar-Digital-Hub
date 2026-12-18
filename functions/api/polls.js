@@ -307,17 +307,19 @@ export async function onRequestPatch({request,env}){
   if(question.length<5||options.length<2||options.length>12||new Set(options.map(x=>x.toLowerCase())).size!==options.length)return error('Enter a question and 2–12 unique options.');
   const submittedType=['choice','survey','election','referendum','nomination','ranked_choice'].includes(body.pollType)?body.pollType:'choice';
   const pollType=hasBallots?(poll.poll_type||'choice'):submittedType;
-  const electionTitle=hasBallots?(poll.election_title||poll.question):(safeString(body.electionTitle,180)||safeString(body.officialName,180)||question);
-  const electionLevel=hasBallots?(poll.election_level||''):(['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:'');
+  // Election identity and candidate biographies are descriptive records, not ballot selections.
+  // They remain editable after voting begins; only the question and option list stay locked.
+  const electionTitle=safeString(body.electionTitle,180)||safeString(body.officialName,180)||poll.election_title||question;
+  const electionLevel=['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:(poll.election_level||'');
   const submittedCandidates=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
-  const candidateProfiles=hasBallots?parse(poll.candidate_profiles_json):submittedCandidates;
-  if(pollType==='election'&&(!electionTitle||!electionLevel||candidateProfiles.length!==options.length||candidateProfiles.some((c,i)=>!c.name||c.name!==options[i])))return error('Complete the official election name, voting level and each candidate profile.');
+  const candidateProfiles=submittedCandidates.length?submittedCandidates:parse(poll.candidate_profiles_json);
+  if(pollType==='election'&&(!electionTitle||!electionLevel||candidateProfiles.length!==options.length||candidateProfiles.some((c,i)=>!c.name||c.name.trim().toLowerCase()!==options[i].trim().toLowerCase())))return error('Complete the official election name, voting level and each candidate profile. Ensure every candidate name matches its ballot option.');
   for(const c of candidateProfiles){if(c.photoUrl&&!(c.photoUrl.startsWith('https://')||c.photoUrl.startsWith('/api/polls/candidate-photo/')))return error('Upload a candidate photograph or use a secure HTTPS image link.');}
   const submittedGeography=body.geography&&typeof body.geography==='object'?body.geography:{};
-  const geography=hasBallots?parseObject(poll.geography_json):submittedGeography;
+  const geography=Object.keys(submittedGeography).length?submittedGeography:parseObject(poll.geography_json);
   if(pollType==='election'&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
   const colors=Array.isArray(body.optionColors)?body.optionColors.slice(0,12).map(c=>/^#[0-9a-f]{6}$/i.test(String(c))?String(c):'#2563eb'):[];
-  if(!hasBallots)geography.optionColors=colors;
+  if(colors.length)geography.optionColors=colors;
   const starts=body.startsAt?safeString(body.startsAt,40):null,ends=body.endsAt?safeString(body.endsAt,40):null;
   if(starts&&!Number.isFinite(Date.parse(starts)))return error('Invalid poll start date.');
   if(ends&&(!Number.isFinite(Date.parse(ends))||(starts&&Date.parse(ends)<=Date.parse(starts))))return error('Poll end must follow its start.');
