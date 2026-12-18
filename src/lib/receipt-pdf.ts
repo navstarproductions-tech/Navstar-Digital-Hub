@@ -194,7 +194,8 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+27,12);
   d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+27,18);
   d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya',m+27,24);
-  d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text(title,W/2,39,{align:'center'});\n  if(subtitle)d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text(d.splitTextToSize(subtitle,W-2*m).slice(0,2),W/2,45,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text(title,W/2,39,{align:'center'});
+  if(subtitle)d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text(d.splitTextToSize(subtitle,W-2*m).slice(0,2),W/2,45,{align:'center'});
   d.setFont('helvetica','normal').setFontSize(7).setTextColor(96,120,142).text('Official system register · Generated '+new Intl.DateTimeFormat('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}).format(new Date())+' EAT',W/2,subtitle?52:45,{align:'center'});
   addLogoWatermark(d,logo,C);
  };
