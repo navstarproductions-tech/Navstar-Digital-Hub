@@ -2,8 +2,8 @@ import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, safeString, uuid } from '../../_shared/http.js';
 import { getStorageSettings,storageConfig,validateUploadInput,verifyR2Object } from '../../_shared/storage.js';
 
-const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
-const maxBytes = 5 * 1024 * 1024;
+const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']);
+const maxBytes = 25 * 1024 * 1024;
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return error('Media database is not configured.', 503);
@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
   if (access.response) return access.response;
   const form = await request.formData();
   const file = form.get('file');
-  if (!(file instanceof File) || !allowedTypes.has(file.type) || file.size < 1 || file.size > maxBytes) return error('Upload a PNG, JPEG, WebP, or AVIF image up to 5 MB.');
+  if (!(file instanceof File) || !allowedTypes.has(file.type) || file.size < 1 || file.size > maxBytes) return error('Upload a PNG, JPEG, WebP or AVIF image (5 MB), or a PowerPoint PPTX file (25 MB).');
   const altText = safeString(form.get('altText'), 160);
   const table = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='stored_files'").first().catch(()=>null);
   let centralReady=Boolean(env.NAVSTAR_STORAGE&&table);
