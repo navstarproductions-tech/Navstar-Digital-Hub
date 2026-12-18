@@ -31,7 +31,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const renderDesign=()=>{
   const design=t.design;if(!design||!Array.isArray(design.elements))return '';
   const W=design.orientation==='portrait'?794:1123,H=design.orientation==='portrait'?1123:794;
-  const replace=(value:string)=>value.replace(/{{\\s*(studentName|courseTitle|certificateNo|issueDate)\\s*}}/g,(_m,key)=>({studentName:String(name),courseTitle:String(course),certificateNo:String(certificate.certificateNo),issueDate:String(issued)}[key]||''));
+  const replace=(value:string)=>value.replace(/\\{\\{\\s*(studentName|courseTitle|certificateNo|issueDate)\\s*\\}\\}/g,(_m,key)=>({studentName:String(name),courseTitle:String(course),certificateNo:String(certificate.certificateNo),issueDate:String(issued)}[key]||''));
   const nodes=design.elements.map((el:any)=>{
    const x=Number(el.x)||0,y=Number(el.y)||0,w=Math.max(1,Number(el.w)||100),h=Math.max(1,Number(el.h)||40);
    if(el.kind==='text')return '<text x="'+(el.align==='left'?x:el.align==='right'?x+w:x+w/2)+'" y="'+(y+(Number(el.fontSize)||22))+'" text-anchor="'+(el.align||'center')+'" font-family="'+esc(el.fontFamily||'Georgia,serif')+'" font-size="'+(Number(el.fontSize)||22)+'" font-weight="'+(el.bold?'700':'400')+'" fill="'+esc(el.color||'#17243a')+'">'+esc(replace(String(el.text||'')))+'</text>';
