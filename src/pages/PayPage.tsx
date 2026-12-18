@@ -40,11 +40,19 @@ export function PayPage() {
 
   const submit=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
+    let verifiedCustomerName=customerName.trim();
+    if(!customerSignedIn){
+      try{
+        const sessionResponse=await fetch('/api/customer/me',{credentials:'same-origin',cache:'no-store'});
+        const sessionData=sessionResponse.ok?await sessionResponse.json() as {customer?:{fullName?:string}}:null;
+        if(sessionData?.customer?.fullName){verifiedCustomerName=sessionData.customer.fullName;setCustomerName(verifiedCustomerName);setCustomerSignedIn(true);}
+      }catch{/* Guest checkout can still enter a name manually. */}
+    }
     const value=Number(amount);
-    if(!customerName.trim()||!phone.trim()||!description.trim()||!Number.isSafeInteger(value)||value<1||value>150000){setMessage('Enter your name, valid M-Pesa phone, description and amount (KSh 1–150,000).');return;}
+    if(!verifiedCustomerName||!phone.trim()||!description.trim()||!Number.isSafeInteger(value)||value<1||value>150000){setMessage('Enter a valid M-Pesa phone, description and amount (KSh 1–150,000).');return;}
     setLoading(true);setPayment(null);setMessage('Contacting Safaricom…');
     try{
-      const requestResponse=await fetch('/api/service-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manualPayment:true,customerName,phone,amount:value,description})});
+      const requestResponse=await fetch('/api/service-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manualPayment:true,customerName:verifiedCustomerName,phone,amount:value,description})});
       const requestData=await requestResponse.json() as {id?:string;reference?:string;error?:string};
       if(!requestResponse.ok||!requestData.id)throw new Error(requestData.error||'Could not register your payment.');
       const promptResponse=await fetch('/api/payments/stk-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'service',reference:requestData.id,phone})});
