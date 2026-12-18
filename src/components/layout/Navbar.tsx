@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, ShoppingCart, UserRound, LogOut } from 'lucide-react';
+import { Menu, X, ShoppingCart, UserRound, LogOut, Home, GraduationCap, Grid3X3, Users, Mail, BarChart3, Music2 } from 'lucide-react';
 import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { DonationsPage } from '@/pages/DonationsPage';
 import { useEffect, useState } from 'react';
@@ -72,6 +72,19 @@ export function Navbar() {
   }, []);
 
   const closeMenu = () => { setIsOpen(false); };
+  const navigationIcon = (label: string) => {
+    const iconClass = 'h-4 w-4 shrink-0';
+    switch (label) {
+      case 'Home': return <Home className={iconClass} />;
+      case 'Courses': return <GraduationCap className={iconClass} />;
+      case 'Services': return <Grid3X3 className={iconClass} />;
+      case 'Campus Life': return <Users className={iconClass} />;
+      case 'Admission Letters': return <Mail className={iconClass} />;
+      case 'Analytics': return <BarChart3 className={iconClass} />;
+      case 'Music': return <Music2 className={iconClass} />;
+      default: return null;
+    }
+  };
 
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b border-amber-300/70 bg-gradient-to-r from-[#2447ad] via-[#315bd0] to-[#2447ad] text-white shadow-lg shadow-blue-950/20">
@@ -89,7 +102,7 @@ export function Navbar() {
                 ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
               : item.external
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
-                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{navigationIcon(item.label)}{item.label}</NavLink>)}
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
