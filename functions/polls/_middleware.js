@@ -7,7 +7,7 @@ export async function onRequest(context) {
 
   const url = new URL(context.request.url);
   const origin = url.origin;
-  const pollId = (url.searchParams.get('poll') || '').slice(0, 80);
+  const pathMatch = url.pathname.match(/^\\/polls\\/([^/]+)\\/?$/);\n  let pollId = '';\n  try { pollId = decodeURIComponent(pathMatch?.[1] || url.searchParams.get('poll') || '').slice(0, 80); } catch { pollId = ''; }
   let title = 'Navstar Polls | Elections, Polls & Results';
   let description = 'An independent digital portal for public elections, community polls and transparent results.';
   if (pollId && context.env.DB) {
@@ -24,7 +24,7 @@ export async function onRequest(context) {
     }
   }
 
-  const canonical = origin + '/polls' + (pollId ? '?poll=' + encodeURIComponent(pollId) : '');
+  const canonical = origin + '/polls' + (pollId ? '/' + encodeURIComponent(pollId) : '');
   const logo = origin + '/navstar-polls-mark.svg';
   const tags = [
     '<meta property="og:type" content="website">',
