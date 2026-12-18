@@ -301,31 +301,35 @@ export async function onRequestPatch({request,env}){
   if(!poll)return error('Poll not found.',404);
   if(!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can edit this poll.',403);
   const ballotCount=await env.DB.prepare('SELECT COUNT(*) AS total FROM institution_poll_ballots WHERE poll_id=?').bind(id).first();
-  if(Number(ballotCount?.total||0)>0)return error('This poll already has recorded votes. Its question, options and candidate details are locked to protect the voting record.',409);
-  const question=safeString(body.question,300),description=safeString(body.description,3000);
-  const options=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
+  const hasBallots=Number(ballotCount?.total||0)>0;
+  const submittedQuestion=safeString(body.question,300),submittedOptions=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
+  const question=hasBallots?poll.question:submittedQuestion,options=hasBallots?parse(poll.options_json):submittedOptions;
   if(question.length<5||options.length<2||options.length>12||new Set(options.map(x=>x.toLowerCase())).size!==options.length)return error('Enter a question and 2–12 unique options.');
-  const pollType=['choice','survey','election','referendum','nomination','ranked_choice'].includes(body.pollType)?body.pollType:'choice';
-  const electionTitle=safeString(body.electionTitle,180)||safeString(body.officialName,180)||question;
-  const electionLevel=['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:'';
-  const candidateProfiles=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
+  const submittedType=['choice','survey','election','referendum','nomination','ranked_choice'].includes(body.pollType)?body.pollType:'choice';
+  const pollType=hasBallots?(poll.poll_type||'choice'):submittedType;
+  const electionTitle=hasBallots?(poll.election_title||poll.question):(safeString(body.electionTitle,180)||safeString(body.officialName,180)||question);
+  const electionLevel=hasBallots?(poll.election_level||''):(['national','county','constituency','ward','polling_station','institution','organisation','custom'].includes(body.electionLevel)?body.electionLevel:'');
+  const submittedCandidates=Array.isArray(body.candidateProfiles)?body.candidateProfiles.slice(0,30).map(c=>({name:safeString(c?.name,120),photoUrl:safeString(c?.photoUrl,600),party:safeString(c?.party,120),position:safeString(c?.position,120),biography:safeString(c?.biography,1200),manifesto:safeString(c?.manifesto,2000)})):[];
+  const candidateProfiles=hasBallots?parse(poll.candidate_profiles_json):submittedCandidates;
   if(pollType==='election'&&(!electionTitle||!electionLevel||candidateProfiles.length!==options.length||candidateProfiles.some((c,i)=>!c.name||c.name!==options[i])))return error('Complete the official election name, voting level and each candidate profile.');
   for(const c of candidateProfiles){if(c.photoUrl&&!(c.photoUrl.startsWith('https://')||c.photoUrl.startsWith('/api/polls/candidate-photo/')))return error('Upload a candidate photograph or use a secure HTTPS image link.');}
-  const geography=body.geography&&typeof body.geography==='object'?body.geography:{};
+  const submittedGeography=body.geography&&typeof body.geography==='object'?body.geography:{};
+  const geography=hasBallots?parseObject(poll.geography_json):submittedGeography;
   if(pollType==='election'&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
   const colors=Array.isArray(body.optionColors)?body.optionColors.slice(0,12).map(c=>/^#[0-9a-f]{6}$/i.test(String(c))?String(c):'#2563eb'):[];
-  geography.optionColors=colors;
+  if(!hasBallots)geography.optionColors=colors;
   const starts=body.startsAt?safeString(body.startsAt,40):null,ends=body.endsAt?safeString(body.endsAt,40):null;
   if(starts&&!Number.isFinite(Date.parse(starts)))return error('Invalid poll start date.');
   if(ends&&(!Number.isFinite(Date.parse(ends))||(starts&&Date.parse(ends)<=Date.parse(starts))))return error('Poll end must follow its start.');
-  const audience=['public','student','staff'].includes(body.audience)?body.audience:'public';
+  const submittedAudience=['public','student','staff'].includes(body.audience)?body.audience:'public';
+  const audience=hasBallots?(poll.audience||'public'):submittedAudience;
   const category=['community','campus','services','courses','events','technology','general'].includes(body.category)?body.category:'community';
-  const allowMultiple=!!body.allowMultiple,maxChoices=allowMultiple?Math.max(2,Math.min(10,Number(body.maxChoices)||options.length)):1;
-  const votingMode=['public','account'].includes(body.votingMode)?body.votingMode:'public';
+  const allowMultiple=hasBallots?!!poll.allow_multiple:!!body.allowMultiple,maxChoices=hasBallots?(Number(poll.max_choices)||1):(allowMultiple?Math.max(2,Math.min(10,Number(body.maxChoices)||options.length)):1);
+  const votingMode=hasBallots?(poll.voting_mode||'public'):(['public','account'].includes(body.votingMode)?body.votingMode:'public');
   const resultsVisibility=['always','after_vote','after_close'].includes(body.resultsVisibility)?body.resultsVisibility:'after_vote';
   await env.DB.prepare('UPDATE institution_polls SET question=?,description=?,options_json=?,audience=?,allow_multiple=?,starts_at=?,ends_at=?,category=?,poll_type=?,voting_mode=?,allow_suggestions=?,allow_comments=?,results_visibility=?,max_choices=?,election_title=?,election_level=?,geography_json=?,candidate_profiles_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
    .bind(question,description,JSON.stringify(options),audience,allowMultiple?1:0,starts,ends,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),id).run();
-  return json({saved:true,id,message:'Poll changes saved successfully.'});
+  return json({saved:true,id,message:hasBallots?'Safe poll settings saved. Ballot-defining details remain unchanged because votes have already been recorded.':'Poll changes saved successfully.'});
  }
  if(['generate-results','finalise-results'].includes(body.action)){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();if(!poll)return error('Poll not found.',404);
