@@ -48,8 +48,8 @@ export function CustomerServicesPanel(){
   try{
    if(!cart.length)throw new Error('Add at least one service before checkout.');
    if(unpriced.length)throw new Error('Your cart contains quotation-only services: '+unpriced.map(x=>x.service.name).join(', ')+'. Please request a quotation before online payment.');
-   const normalized=phone.replace(/[\\s-]/g,'');
-   if(!/^(?:\\+?254|0)?[17]\\d{8}$/.test(normalized))throw new Error('Enter a valid Kenyan M-Pesa phone number.');
+   const normalized=phone.replace(/[\s-]/g,'');
+   if(!/^(?:\+?254|0)?[17]\d{8}$/.test(normalized))throw new Error('Enter a valid Kenyan M-Pesa phone number.');
    const response=await fetch('/api/service-requests',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:normalized,customerNotes,items:cart.map(line=>({serviceId:line.service.id,code:line.service.reference,quantity:line.quantity,instructions:line.instructions}))})});
    const order=await response.json();if(!response.ok||!order.id)throw new Error(order.error||'Your order could not be registered.');
    setOrderRef(order.reference||order.id);setActiveView('orders');setMessage('Order '+(order.reference||order.id)+' created. Requesting your M-Pesa prompt…');
