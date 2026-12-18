@@ -5,7 +5,7 @@ import { validateUploadInput,getStorageSettings } from '../../_shared/storage.js
 const imageTypes=new Set(['image/jpeg','image/png','image/webp','image/avif']);
 const isManager=user=>!!user&&['admin','principal'].includes(user.role);
 
-const publicDefaults={portalName:'Navstar Polls',tagline:'Elections · Polls · Results',description:'A modern space for public elections, community polls and transparent results. Open a shared election directly, explore other published contests and view results without creating an account.',websiteUrl:'https://navstardigitalhub.co.ke',contactEmail:'navstardigitalhub@gmail.com',contactPhone:'0797 688576 / 0706 637 485'};
+const publicDefaults={portalName:'Navstar Polls',tagline:'Elections · Polls · Results',description:'A modern space for public elections, community polls and transparent results. Open a shared election directly, explore other published contests and view results without creating an account.',websiteUrl:'',contactEmail:'navstardigitalhub@gmail.com',contactPhone:'0797 688576 / 0706 637 485'};
 const publicKeys={portalName:'portal_name',tagline:'portal_tagline',description:'portal_description',websiteUrl:'website_url',contactEmail:'contact_email',contactPhone:'contact_phone'};
 const safeText=(value,max)=>String(value??'').trim().slice(0,max);
 async function readBranding(db){
