@@ -53,8 +53,20 @@ export function DonationsPage() {
 
   const startDonation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    let verifiedPayerName = payerName.trim();
+    if (!customerSignedIn) {
+      try {
+        const sessionResponse = await fetch('/api/customer/me', { credentials: 'same-origin', cache: 'no-store' });
+        const sessionData = sessionResponse.ok ? await sessionResponse.json() : null;
+        if (sessionData?.customer?.fullName) {
+          verifiedPayerName = String(sessionData.customer.fullName).trim();
+          setPayerName(verifiedPayerName);
+          setCustomerSignedIn(true);
+        }
+      } catch { /* Guests can enter their name manually. */ }
+    }
     const normalizedPhone = phone.replace(/[\s-]/g, '');
-    if (payerName.trim().length < 2) { setMessage('Enter your full name before continuing.'); return; }
+    if (verifiedPayerName.length < 2) { setMessage('Enter your full name before continuing.'); return; }
     if (!/^(?:\+?254|0)?[17]\d{8}$/.test(normalizedPhone)) { setMessage('Enter a valid Kenyan mobile number.'); return; }
     if (!Number.isInteger(amount) || amount < 1 || amount > 150000) { setMessage('Enter a valid donation amount between KSh 1 and KSh 150,000.'); return; }
 
