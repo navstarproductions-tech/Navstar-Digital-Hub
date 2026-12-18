@@ -19,7 +19,7 @@ export async function onRequestGet({ request, env }) {
     LEFT JOIN user_profiles p ON p.user_id=u.id JOIN courses co ON co.id=c.course_id
     ORDER BY c.issued_at DESC LIMIT 500
   `).all();
-  return json({ certificates:(rows.results||[]).map(row=>{let snapshot={};try{snapshot=JSON.parse(row.snapshotJson||'{}')}catch{}return {...row,snapshot};}) });
+  return json({ certificates:(rows.results||[]).map(row=>{let snapshot={};try{snapshot=JSON.parse(row.snapshotJson||'{}')}catch{}const year=String(snapshot.issuedAt||row.issuedAt||'').slice(0,4)||String(new Date().getFullYear());const certificateId=String(snapshot.certificateId||('NDH-CERT-'+year+'-'+String(row.id||'').replace(/-/g,'').slice(0,12).toUpperCase()));return {...row,certificateId,snapshot:{...snapshot,certificateId}};}) });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -67,8 +67,11 @@ export async function onRequestPost({ request, env }) {
   const certificateNo = 'NDH/'+year+'/'+String(sequence.last_number).padStart(5,'0');
   const publicToken = token();
   const issuedAt = new Date().toISOString();
+  const id = uuid();
+  const certificateId = 'NDH-CERT-'+year+'-'+String(id).replace(/-/g,'').slice(0,12).toUpperCase();
   let academicSnapshot={};try{academicSnapshot=JSON.parse(eligible.report_card_snapshot||'{}')}catch{}
   const snapshot = {
+    certificateId,
     certificateNo,studentName:eligible.name,studentId:eligible.student_id||'',
     courseTitle:eligible.course_title,courseCode:eligible.course_code||'',
     admissionNumber:eligible.admission_number||'',graduationDate:eligible.completed_at||'',
@@ -79,7 +82,6 @@ export async function onRequestPost({ request, env }) {
     issuedAt,issuer:'Navstar Digital Hub',motto:'HOME OF TECHNOCRATS',
     statement:'has successfully completed the stated course at Navstar Digital Hub.'
   };
-  const id = uuid();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO student_certificates(id,user_id,course_id,certificate_no,public_token,snapshot_json,issued_by,issued_at) VALUES(?,?,?,?,?,?,?,?)')
       .bind(id,studentId,courseId,certificateNo,publicToken,JSON.stringify(snapshot),access.user.id,issuedAt),
@@ -88,7 +90,7 @@ export async function onRequestPost({ request, env }) {
     env.DB.prepare('INSERT INTO notifications(id,user_id,title,message) VALUES(?,?,?,?)')
       .bind(uuid(),studentId,'Course completion certificate issued','Your Navstar Digital Hub completion certificate '+certificateNo+' is ready. Open your student portal or use the public verification link shared by Administration.')
   ]);
-  return json({ issued:true,id,certificateNo,publicToken,verificationUrl:'/verify-certificate/'+encodeURIComponent(publicToken),snapshot },201);
+  return json({ issued:true,id,certificateNo,certificateId,publicToken,verificationUrl:'/verify-certificate/'+encodeURIComponent(publicToken),snapshot },201);
 }
 
 export async function onRequestPatch({ request, env }) {
