@@ -3,10 +3,6 @@ export async function onRequest({ request, next }) {
   const isApi = url.pathname.startsWith('/api/');
   const requestId = crypto.randomUUID();
   const siteEntryCookie = (request.headers.get('Cookie') || '').split(';').some(part => part.trim().startsWith('navstar_site_entry='));
-  if (url.pathname === '/polls' && !siteEntryCookie) {
-    const returnQuery = url.searchParams.get('poll') ? '?openPoll=' + encodeURIComponent(url.searchParams.get('poll').slice(0, 80)) : '';
-    return Response.redirect(new URL('/' + returnQuery, url.origin).toString(), 302);
-  }
   try {
     const response = await next();
     if (!isApi) {
