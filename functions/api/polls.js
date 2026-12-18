@@ -377,9 +377,9 @@ export async function onRequestDelete({request,env}){
  const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);if(customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase())await env.DB.prepare('UPDATE institution_polls SET created_by=? WHERE created_by=?').bind(customer.id,staffSession.id).run();const actor=customer?null:staffSession,ownerId=customer?.id||actor?.id||null;
  const id=safeString(new URL(request.url).searchParams.get('id'),80);
  if(!id)return error('Poll ID is required.');
- const poll=await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(id).first();
+ const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();
  if(!poll)return error('Poll not found.',404);
- if(!isManager(actor))return error('Only an authorised Navstar administrator can delete polls.',403);
+ if(!isManager(actor)&&!isPollOwner(poll,actor,customer))return error('Only the poll creator or a Navstar administrator can delete this poll.',403);
  await env.DB.prepare("UPDATE institution_polls SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
  return json({deleted:true,message:'Poll removed from public listings. Existing records are retained securely.'});
 }
