@@ -28,7 +28,7 @@ export function Navbar() {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isOpen]);
-  const [ticker, setTicker] = useState({ enabled: true, messages: ['WELCOME TO NAVSTAR DIGITAL HUB — HOME OF TECHNOCRATS', 'PROFESSIONAL COMPUTER TRAINING • CYBER SERVICES • PRINTING & BRANDING • DIGITAL SOLUTIONS', 'CALL US: 0797 688576 / 0706 637485', 'EMAIL: NAVSTARDIGITALHUB@GMAIL.COM'] });
+  const [ticker, setTicker] = useState({ enabled: true, messages: ['APP: +254797688576', 'EMAIL: NAVSTARDIGITALHUB@GMAIL.COM', 'LOCATE US: P.O BOX 546 - 50200, BUNGOMA (K)', 'PROFESSIONAL COMPUTER TRAINING • CYBER SERVICES • PRINTING & BRANDING • DIGITAL SOLUTIONS', 'ENROLL NOW'] });
   useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message).toLocaleUpperCase()) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
@@ -74,16 +74,16 @@ export function Navbar() {
   const closeMenu = () => { setIsOpen(false); };
 
   return (
-    <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b-2 border-green-500 bg-[#1d4ed8] text-white shadow-sm">
+    <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b border-amber-300/70 bg-gradient-to-r from-[#2447ad] via-[#315bd0] to-[#2447ad] text-white shadow-lg shadow-blue-950/20">
       <div className="w-full px-2 sm:px-3 lg:px-4 2xl:px-6">
         <div className="flex min-h-16 w-full items-center justify-between gap-2 xl:gap-3">
-          <Link to="/" className="flex min-w-0 shrink items-center gap-2 xl:gap-2.5" aria-label="NAVSTAR DIGITAL HUB home">
-            <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-10 w-[4.5rem] shrink-0 rounded-md object-contain" />
-            <span className="flex min-w-0 flex-col leading-tight"><span className="max-w-[112px] truncate text-[11px] font-black tracking-tight text-white sm:max-w-[170px] sm:text-xs 2xl:max-w-none 2xl:text-sm">{brandName}</span><span className="mt-0.5 text-[10px] font-semibold italic tracking-wide text-emerald-300 sm:text-[11px]">Home of Technocrats</span></span>
+          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-3 xl:gap-3.5" aria-label="NAVSTAR DIGITAL HUB home">
+            <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-12 w-16 shrink-0 rounded-md bg-white/95 object-contain p-0.5" />
+            <span className="flex min-w-0 flex-col leading-tight"><span className="max-w-[210px] truncate text-[16px] font-black tracking-tight text-white sm:max-w-[260px] sm:text-[19px] 2xl:max-w-none 2xl:text-[22px]">{brandName}</span><span className="mt-1 font-serif text-[11px] font-semibold italic tracking-wide text-amber-200 sm:text-[13px]">Home of Technocrats</span></span>
           </Link>
 
           <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
-            {primaryNavigation.map((item) => item.to === '#admissions'
+            {primaryNavigation.filter(item => !['/ai', '/donations'].includes(item.to)).map((item) => item.to === '#admissions'
               ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 hover:bg-white/10 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
               : item.to === '/donations'
                 ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
@@ -93,10 +93,10 @@ export function Navbar() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
-            <Link to="/login?role=student" className="hidden xl:inline-flex whitespace-nowrap rounded-lg border border-emerald-400/60 px-2.5 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/15">Student Gateway</Link>
-            {signedInUser ? <div className="hidden md:flex max-w-[190px] items-center gap-2 rounded-xl border border-amber-300/70 bg-white/10 px-3 py-2 text-xs font-bold text-white" title={signedInUser.name}><UserRound className="h-4 w-4 shrink-0 text-amber-300"/><span className="truncate">Hi, {signedInUser.name}</span></div> : <Button asChild size="sm" className="hidden sm:inline-flex rounded-xl border border-amber-300 bg-amber-300 px-3 font-extrabold text-blue-950 shadow-md shadow-amber-400/20 hover:bg-amber-200"><Link to="/account"><UserRound className="mr-1.5 h-4 w-4"/>Log in / Sign up</Link></Button>}
-            <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-green-400/70 bg-green-500/15 text-white shadow-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-blue-950">
-              <ShoppingCart className="h-5 w-5" />
+            <Link to="/login?role=student" className="hidden xl:inline-flex whitespace-nowrap rounded-xl border border-slate-950 bg-slate-950 px-4 py-2.5 text-[13px] font-bold text-white shadow-md transition hover:bg-slate-800 2xl:text-sm">Student Gateway</Link>
+            {signedInUser ? <div className="hidden md:flex max-w-[190px] items-center gap-2 rounded-xl border border-amber-300/70 bg-white/10 px-3 py-2 text-xs font-bold text-white" title={signedInUser.name}><UserRound className="h-4 w-4 shrink-0 text-amber-300"/><span className="truncate">Hi, {signedInUser.name}</span></div> : <Button asChild size="sm" className="hidden sm:inline-flex rounded-xl border border-emerald-400/60 bg-gradient-to-r from-[#0875b9] to-[#16a34a] px-4 py-2.5 font-extrabold text-white shadow-md hover:brightness-110"><Link to="/account"><UserRound className="mr-1.5 h-4 w-4"/>Log in / Sign up</Link></Button>}
+            <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/10 hover:text-amber-300">
+              <ShoppingCart className="h-6 w-6" />
             </Link>
             {signedInUser && <Button size="sm" variant="ghost" className="hidden xl:inline-flex rounded-xl text-white hover:bg-white/10 hover:text-amber-300" onClick={signOut}><LogOut className="mr-1.5 h-4 w-4"/>Log out</Button>}
             <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 xl:hidden">
@@ -123,7 +123,7 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-      {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/50 bg-gradient-to-r from-[#1d4ed8] via-[#1e40af] to-[#1d4ed8] text-white" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message.toLocaleUpperCase()}</span></span>)}</div></div></div>}
+      {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/40 bg-[#050b1d] text-slate-100" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message.toLocaleUpperCase()}</span></span>)}</div></div></div>}
       <AdmissionsLookupModal open={admissionsOpen} onClose={() => setAdmissionsOpen(false)} />
       <AnimatePresence>
         {donateOpen && (
