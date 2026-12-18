@@ -81,7 +81,7 @@ export async function onRequestPut({ request, env }) {
     const backgroundUrl = String(item?.backgroundUrl || url).trim();
     const presentationUrl = String(item?.presentationUrl || '').trim();
     const presentationName = String(item?.presentationName || '').trim().slice(0,180);
-    if (!id || !name || ((!backgroundUrl || !backgroundUrl.startsWith('/api/media/')) && (!presentationUrl || !presentationUrl.startsWith('/api/media/'))) || (backgroundUrl && (!backgroundUrl.startsWith('/api/media/') || backgroundUrl.length > 300)) || (presentationUrl && (!presentationUrl.startsWith('/api/media/') || presentationUrl.length > 300))) return error('Each library item needs a Navstar-managed PowerPoint file or background image.');
+    if (!id || !name || ((!backgroundUrl || !backgroundUrl.startsWith('/api/media/')) && (!presentationUrl || !presentationUrl.startsWith('/api/media/')) && !(item?.design && Array.isArray(item.design.elements))) || (backgroundUrl && (!backgroundUrl.startsWith('/api/media/') || backgroundUrl.length > 300)) || (presentationUrl && (!presentationUrl.startsWith('/api/media/') || presentationUrl.length > 300))) return error('Each library item needs a Navstar-managed PowerPoint file or background image.');
     const design = item.design && typeof item.design === 'object' && Array.isArray(item.design.elements) ? item.design : null;
     if (design && (design.elements.length > 250 || JSON.stringify(design).length > 750000)) return error('A saved certificate design is too large.');
     settings.templateLibrary.push({id,name,url:backgroundUrl||presentationUrl,backgroundUrl,presentationUrl,presentationName,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',...(design ? {design} : {})});
