@@ -123,12 +123,6 @@ export function DonationsPage() {
                 <div className="space-y-2"><Label htmlFor="contribution-name" className="font-bold text-slate-800">Full name</Label><Input id="contribution-name" autoComplete="name" placeholder="Enter your full name" value={payerName} onChange={event => setPayerName(event.target.value)} required minLength={2} /></div>
                 <div className="space-y-2"><Label htmlFor="contribution-type" className="font-bold text-slate-800">Payment type</Label><select id="contribution-type" value={contributionType} onChange={event => setContributionType(event.target.value as 'donation' | 'contribution')} className="h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"><option value="donation">Donation</option><option value="contribution">Contribution</option></select></div>
               </div>
-              <fieldset>
-                <legend className="text-sm font-bold text-slate-800">Choose amount (KSh)</legend>
-                <div className="mt-3 grid grid-cols-5 gap-2">
-                  {amounts.map((option) => <button key={option} type="button" onClick={() => setAmount(option)} aria-pressed={amount === option} className={(amount === option ? 'border-blue-800 bg-blue-800 text-white shadow-md shadow-blue-900/20' : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-emerald-600 hover:bg-emerald-50') + ' min-h-11 rounded-xl border-2 px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2'}>{option.toLocaleString()}</button>)}
-                </div>
-              </fieldset>
               <div className="space-y-2">
                 <Label htmlFor="donation-amount" className="font-bold text-slate-800">Or enter your own amount (KSh)</Label>
                 <Input id="donation-amount" className="!h-13 !border-2 !border-slate-400 !bg-white !px-4 !text-lg !font-bold !text-slate-950 placeholder:!text-slate-500 shadow-sm focus-visible:!border-blue-700 focus-visible:!bg-white focus-visible:!ring-2 focus-visible:!ring-blue-200" type="number" min="1" max="150000" value={amount} onChange={(event) => setAmount(event.target.value === '' ? 0 : Number(event.target.value))} required />
