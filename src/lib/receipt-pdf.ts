@@ -133,7 +133,7 @@ export async function downloadReceiptHtmlPdf(html:string,filename:string):Promis
 
 
 /** Branded selectable-text PDF for system-generated papers, timetables and other downloads. */
-export async function downloadNavstarTextPdf(title:string,contentLines:string[],filename:string,office:'general'|'exams'|'admissions'='general'):Promise<void>{
+export async function downloadNavstarTextPdf(title:string,contentLines:string[],filename:string,office:'general'|'exams'|'admissions'='general',cover?:{examTitle:string;courseTitle?:string;moduleTitle?:string;moduleCode?:string;type?:string;duration:number;maxPoints:number;passMark?:number;startsAt?:string;venue?:string}):Promise<void>{
  const C=await getPdf(),d=new C({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  const W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=12,logo=await dataUrl('/Navstar_Official_Logo.jpg');
  const header=()=>{
@@ -145,6 +145,28 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
   d.setFont('helvetica','bold').setFontSize(11).setTextColor(11,67,135).text(title,W/2,42,{align:'center'});
   addLogoWatermark(d,logo,C);
  };
+ if(cover){
+  d.setFillColor(5,25,57).rect(0,0,W,H,'F');d.setFillColor(11,67,135).rect(0,0,7,H,'F');d.setFillColor(229,184,75).rect(7,0,1.5,H,'F');
+  d.setFillColor(229,184,75).rect(18,18,W-36,1.2,'F');d.setFillColor(229,184,75).rect(18,H-19,W-36,1.2,'F');
+  addLogo(d,logo,W/2-18,32,36,36);
+  d.setFont('helvetica','bold').setFontSize(17).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',W/2,82,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(9).setTextColor(255,211,111).text('HOME OF TECHNOCRATS',W/2,90,{align:'center'});
+  d.setDrawColor(229,184,75).setLineWidth(0.5).line(W/2-34,99,W/2+34,99);
+  d.setFont('helvetica','bold').setFontSize(15).setTextColor(255,255,255).text('OFFICIAL EXAMINATION',W/2,119,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(11).setTextColor(255,211,111).text('QUESTION PAPER',W/2,128,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255);
+  const examLines=d.splitTextToSize(ascii(cover.examTitle),W-44);d.text(examLines,W/2,148,{align:'center'});
+  const metaY=166+Math.max(0,examLines.length-1)*6;
+  const details=[['COURSE',cover.courseTitle||'—'],['MODULE',(cover.moduleCode?cover.moduleCode+' · ':'')+(cover.moduleTitle||'—')],['EXAMINATION MODE',cover.venue||'MLMS'],['DURATION',(cover.duration||60)+' MINUTES'],['TOTAL MARKS',String(cover.maxPoints||100)],['PASS MARK',cover.passMark===undefined?'As configured':String(cover.passMark)],['SCHEDULED',cover.startsAt?new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'full',timeStyle:'short'}).format(new Date(cover.startsAt))+' EAT':'As scheduled']];
+  let cy=metaY;details.forEach(([label,value],idx)=>{d.setFillColor(idx%2?12:17,43,79).roundedRect(25,cy-5,W-50,12,2,2,'F');d.setFont('helvetica','bold').setFontSize(8.5).setTextColor(255,211,111).text(label,31,cy+2);d.setFont('helvetica','normal').setTextColor(255,255,255).text(d.splitTextToSize(ascii(value),W-104).slice(0,2),82,cy+2);cy+=14;});
+  cy+=9;d.setDrawColor(229,184,75).line(25,cy,W-25,cy);cy+=12;
+  d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('CANDIDATE NAME: __________________________________________',25,cy);cy+=12;
+  d.text('ADMISSION NUMBER: _______________________________________',25,cy);cy+=17;
+  d.setFont('helvetica','italic').setFontSize(8).setTextColor(255,211,111).text('Excellence · Integrity · Innovation',W/2,cy,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(220,232,247).text('P.O. BOX 546-50200 BUNGOMA (K) · 0797 688 576 · 0706 637 485',W/2,H-27,{align:'center'});
+  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(220,232,247).text('navstardigitalhub@gmail.com',W/2,H-23,{align:'center'});
+  d.addPage();
+ }
  header();let y=54;
  for(const raw of contentLines){
   const value=String(raw??'');
