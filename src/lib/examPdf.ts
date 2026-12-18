@@ -14,10 +14,10 @@ lines.push(mode==='marking-scheme'?'END OF MARKING SCHEME':'END OF QUESTION PAPE
 export async function downloadTimetablePdf(rows:{title:string;courseTitle?:string;moduleTitle?:string;moduleCode?:string;venue?:string;startsAt:string;endsAt?:string|null;duration?:number}[]):Promise<void>{
  const sorted=[...rows].sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
  const day=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long'});
- const date=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric'});
+ const date=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'long',year:'numeric'});
  const time=(value:string)=>new Date(value).toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
- const keys=[...new Map(sorted.map(row=>[row.moduleCode||row.moduleTitle||row.title,(row.moduleCode||'—')+'  —  '+(row.moduleTitle||row.title)])).values()];
- let prior='';let dayNo=0;const data=sorted.map(row=>{const key=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.startsAt));const first=key!==prior;if(first){dayNo++;prior=key;}return [first?'DAY '+dayNo+'\n'+day(row.startsAt)+'\n'+date(row.startsAt):'',time(row.startsAt)+' – '+(row.endsAt?time(row.endsAt):'—'),row.moduleCode||'—',row.venue||'LMS'];});
+ const keys=[...new Map(sorted.map(row=>[row.moduleCode||row.moduleTitle||row.title,(row.moduleCode||'Code not assigned')+' ||| '+(row.moduleTitle||'Module title not available')])).values()];
+ let prior='';let dayNo=0;const data=sorted.map(row=>{const key=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.startsAt));const first=key!==prior;if(first){dayNo++;prior=key;}return [first?'DAY '+dayNo+'\\n'+day(row.startsAt)+'\\n'+date(row.startsAt):'',time(row.startsAt)+' – '+(row.endsAt?time(row.endsAt):'—'),row.moduleCode||'Code not assigned',row.moduleTitle||'Module title not available',row.venue||'LMS'];});
  const courseNames=[...new Set(sorted.map(row=>row.courseTitle).filter(Boolean))];
- await downloadNavstarTablePdf('EXAMINATIONS TIMETABLE',['DAY / DATE','TIME (EAT)','MODULE CODE','VENUE'],data,'navstar-examinations-timetable.pdf',keys,courseNames.join(' · '));
+ await downloadNavstarTablePdf('EXAMINATIONS TIMETABLE',['DAY / DATE','TIME (EAT)','MODULE CODE','MODULE TITLE','VENUE'],data,'navstar-examinations-timetable.pdf',keys,courseNames.join(' · '));
 }
