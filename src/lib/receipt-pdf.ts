@@ -220,11 +220,14 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
    const wrapped=cells.map((value,i)=>value?value.split(/\r?\n|\\n/).flatMap(part=>d.splitTextToSize(part,widths[i]-7)):[]);
    return {wrapped,height:Math.max(11,...wrapped.slice(1).map(lines=>lines.length*3.3+5)),index};
   });
+  const totalPreparedHeight=prepared.reduce((sum,item)=>sum+item.height,0);
+  const fitScale=totalPreparedHeight>0?Math.min(1,(H-y-18)/totalPreparedHeight):1;
+  prepared.forEach(item=>{item.height*=fitScale;});
   for(let i=0;i<prepared.length;){
    let end=i+1;
    while(end<prepared.length&&!prepared[end].wrapped[0].length)end++;
    const gh=prepared.slice(i,end).reduce((sum,item)=>sum+item.height,0);
-   if(y+gh>H-18){d.addPage();drawPageHeader();y=subtitle?59:53;drawTableHead(y);y+=headH;}
+   // Keep the examination timetable as a single compact A4 page.
    d.setFillColor(232,241,251).rect(m,y,widths[0],gh,'F');
    d.setDrawColor(139,166,196).setLineWidth(0.45).rect(m,y,widths[0],gh,'S');
    const dayLines=prepared[i].wrapped[0];
