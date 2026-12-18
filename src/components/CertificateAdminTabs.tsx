@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { CertificateManagementWorkspace } from '@/components/CertificateManagementWorkspace';
 import { CertificateTemplateStudio } from '@/components/CertificateTemplateStudio';
 
-type AcademicRecord = { user_id: string; course_id: string; student_name?: string; course_title: string; status: string; completed_at?: string | null };
+type AcademicRecord = { user_id: string; course_id: string; student_name?: string; course_title: string; status: string; completed_at?: string | null; processing_approved?: boolean; report_card_number?: string; approved_at?: string | null; approved_by?: string; fast_track_requested?: boolean; fast_track_started_at?: string | null; fast_track_evidence?: string; fast_track_detail?: string; fast_tracked_by?: string };
 type Learner = { id: string; name: string; email: string; course_id: string; course_title: string };
 type Certificate = { id: string; certificateNo: string; publicToken: string; status: string; issuedAt: string; studentName: string; studentId?: string; courseTitle: string };
 type AcademicData = { graduation: AcademicRecord[]; learners: Learner[]; reportCards: any[]; assessmentResults: any[]; examRuntimeAttempts: any[]; courses: any[] };
@@ -71,6 +71,50 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
     finally { setBusy(''); }
   };
 
+  const reportCardFor = (record:AcademicRecord) => academic.reportCards.find((row:any)=>row.user_id===record.user_id&&row.course_id===record.course_id&&row.status==='published'&&row.report_card_no)?.report_card_no || record.report_card_number || '';
+  const serialDueAt = (record:AcademicRecord) => {
+    if(record.fast_track_requested&&record.fast_track_started_at)return Date.parse(record.fast_track_started_at)+10*60*1000;
+    const start=Date.parse(record.completed_at||'');
+    return Number.isFinite(start)?start+Math.max(0,Number(settings.serialProcessingDays)||0)*86400000:NaN;
+  };
+  const pendingSerialApproval = graduated.filter(record=>!record.processing_approved);
+  const processingSerials = graduated.filter(record=>record.processing_approved&&!certificates.some(c=>c.id&&c.status&&c.studentName===record.student_name&&c.courseTitle===record.course_title));
+  const dueSerials = processingSerials.filter(record=>Number.isFinite(serialDueAt(record))&&Date.now()>=serialDueAt(record));
+  const approveSerialProcessing = async(record:AcademicRecord) => {
+    setBusy(record.user_id+'|'+record.course_id);setError('');setNotice('');
+    try{
+      const response=await fetch('/api/academic',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'approve_graduate_serial_processing',studentId:record.user_id,courseId:record.course_id})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||'Graduate processing approval failed.');
+      setNotice(record.student_name+' approved for serial processing. Report card '+result.reportCardNo+' confirmed.');await load();
+    }catch(e){setError(e instanceof Error?e.message:'Graduate processing approval failed.');}finally{setBusy('');}
+  };
+  const fastTrackSerialProcessing = async(record:AcademicRecord) => {
+    const choices=['Job / Employment Application','Visa / Embassy Application','Scholarship Application Deadline','Further Studies Admission','Lost or Urgent Replacement','Employer / Institution Request','Other (explain below)'];
+    const evidence=window.prompt('Select supporting evidence by entering its exact name:\n'+choices.join('\n'));
+    if(!evidence)return;
+    if(!choices.includes(evidence)){setError('Choose one of the listed fast-track evidence reasons.');return;}
+    const detail=evidence==='Other (explain below)'?window.prompt('Explain the supporting evidence or reference:')||'':'';
+    if(evidence==='Other (explain below)'&&!detail.trim()){setError('Evidence details are required when Other is selected.');return;}
+    setBusy(record.user_id+'|'+record.course_id);setError('');setNotice('');
+    try{
+      const response=await fetch('/api/academic',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'fast_track_graduate_serial_processing',studentId:record.user_id,courseId:record.course_id,evidence,detail})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||'Fast-track request failed.');
+      setNotice(record.student_name+' fast-tracked. Serial processing will be due 10 minutes after approval.');await load();
+    }catch(e){setError(e instanceof Error?e.message:'Fast-track request failed.');}finally{setBusy('');}
+  };
+  const processDueSerials = async() => {
+    if(!dueSerials.length){setNotice('No approved graduate has reached the processing due time yet.');return;}
+    setBusy('process-due');setError('');setNotice('');let done=0;const failures:string[]=[];
+    for(const record of dueSerials){
+      try{
+        const response=await fetch('/api/admin/certificates',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId:record.user_id,courseId:record.course_id})});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||'Certificate processing failed.');
+        done++;
+      }catch(e){failures.push((record.student_name||record.user_id)+': '+(e instanceof Error?e.message:'failed'));}
+    }
+    setNotice(done+' certificate serial(s) processed.'+(failures.length?' '+failures.length+' record(s) need review.':''));if(failures.length)setError(failures.join(' · '));await load();setBusy('');
+  };
+
   const saveSettings = async () => {
     setBusy('settings');setError('');setNotice('');
     try {
@@ -130,9 +174,13 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
     </>}
 
     {selectedTab==='Graduate Serial Processing'&&<>
-      <Header heading="Graduate Serial Processing" description="Review permanent certificate serial allocation for graduates. Serial numbers are assigned atomically when a certificate is issued and are never regenerated by this screen."/>
-      <div className={panel}><div className="grid gap-3 sm:grid-cols-3"><div><p className={muted}>Graduated learners</p><p className="text-2xl font-black">{graduated.length}</p></div><div><p className={muted}>Serials allocated</p><p className="text-2xl font-black">{certificates.length}</p></div><div><p className={muted}>Awaiting certificate</p><p className="text-2xl font-black">{Math.max(0,graduated.length-certificates.length)}</p></div></div></div>
-      {certificates.length?<div className="overflow-x-auto rounded-xl border"><table className="min-w-full text-sm"><thead className="bg-slate-50 text-xs uppercase"><tr><th className="p-3 text-left">Permanent serial</th><th className="p-3 text-left">Graduate</th><th className="p-3 text-left">Course</th><th className="p-3 text-left">Allocated</th><th className="p-3 text-left">Status</th></tr></thead><tbody>{certificates.map(c=><tr key={c.id} className="border-t"><td className="p-3 font-mono font-bold">{c.certificateNo}</td><td className="p-3">{c.studentName}</td><td className="p-3">{c.courseTitle}</td><td className="p-3">{new Date(c.issuedAt).toLocaleDateString('en-KE')}</td><td className="p-3">{c.status}</td></tr>)}</tbody></table></div>:<Empty>No graduate serials have been allocated. Serial numbers are created during certificate issuance.</Empty>}
+      <Header heading="Graduate Serial Processing" description="Merit-gated processing: approve only after a published report card is available, observe the configured waiting period, or fast-track with documented evidence. Permanent certificate serials are generated only when the approved record becomes due."/>
+      <div className={panel}><div className="grid gap-3 sm:grid-cols-4"><div><p className={muted}>Graduated learners</p><p className="text-2xl font-black">{graduated.length}</p></div><div><p className={muted}>Awaiting approval</p><p className="text-2xl font-black">{pendingSerialApproval.length}</p></div><div><p className={muted}>In processing</p><p className="text-2xl font-black">{processingSerials.length}</p></div><div><p className={muted}>Due now</p><p className="text-2xl font-black">{dueSerials.length}</p></div></div><p className={muted+' mt-3'}>Default processing period: {Number(settings.serialProcessingDays)||0} day(s) from graduation. Fast-track records become due 10 minutes after fast-track approval.</p></div>
+      <section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">Step 1 · Approval queue</h3><p className={muted}>Every graduate needs a published report card number before approval.</p></div><Button size="sm" variant="outline" disabled={loading} onClick={()=>void load()}>Refresh</Button></div>
+      {pendingSerialApproval.length?<div className="mt-3 divide-y">{pendingSerialApproval.map(record=><div key={record.user_id+'|'+record.course_id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{record.student_name}</p><p className={muted}>{record.course_title} · Graduated {record.completed_at?new Date(record.completed_at).toLocaleDateString('en-KE'):'—'}</p><p className="text-xs text-slate-500">Report card: {reportCardFor(record)||'Not published'}</p></div><Button size="sm" disabled={!!busy||!reportCardFor(record)} onClick={()=>void approveSerialProcessing(record)}>{busy===record.user_id+'|'+record.course_id?'Approving…':'Approve for processing'}</Button></div>)}</div>:<Empty>No graduates are awaiting processing approval.</Empty>}</section>
+      <section className={panel}><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">Step 2 · Processing queue</h3><p className={muted}>Approved records count down to their due date. Fast-track requests require supporting evidence.</p></div><Button disabled={!!busy||!dueSerials.length} onClick={()=>void processDueSerials()}>{busy==='process-due'?'Processing…':'Process due graduates ('+dueSerials.length+')'}</Button></div>
+      {processingSerials.length?<div className="mt-3 divide-y">{processingSerials.map(record=>{const due=serialDueAt(record),isDue=Number.isFinite(due)&&Date.now()>=due;return <div key={record.user_id+'|'+record.course_id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{record.student_name}</p><span className={isDue?'rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800':'rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800'}>{isDue?'Due for processing':'Processing'}</span>{record.fast_track_requested&&<span className="rounded-full bg-purple-50 px-2 py-1 text-xs font-bold text-purple-800">Fast-tracked</span>}</div><p className={muted}>{record.course_title} · Report card {reportCardFor(record)||'—'}</p><p className="text-xs text-slate-500">Due: {Number.isFinite(due)?new Date(due).toLocaleString('en-KE'):'Date unavailable'}{record.approved_by?' · Approved by '+record.approved_by:''}</p>{record.fast_track_requested&&<p className="text-xs text-purple-700">Evidence: {record.fast_track_evidence}{record.fast_track_detail?' — '+record.fast_track_detail:''} · by {record.fast_tracked_by||'Admin'}</p>}</div><Button size="sm" variant="outline" disabled={!!busy} onClick={()=>void fastTrackSerialProcessing(record)}>Fast-track (10 min)</Button></div>})}</div>:<Empty>No graduates are currently in serial processing.</Empty>}</section>
+      <section className={panel}><h3 className="font-bold">Step 3 · Issued permanent serials</h3>{certificates.length?<div className="mt-3 overflow-x-auto rounded-xl border"><table className="min-w-full text-sm"><thead className="bg-slate-50 text-xs uppercase"><tr><th className="p-3 text-left">Permanent serial</th><th className="p-3 text-left">Graduate</th><th className="p-3 text-left">Course</th><th className="p-3 text-left">Allocated</th><th className="p-3 text-left">Status</th></tr></thead><tbody>{certificates.map(c=><tr key={c.id} className="border-t"><td className="p-3 font-mono font-bold">{c.certificateNo}</td><td className="p-3">{c.studentName}</td><td className="p-3">{c.courseTitle}</td><td className="p-3">{new Date(c.issuedAt).toLocaleDateString('en-KE')}</td><td className="p-3">{c.status}</td></tr>)}</tbody></table></div>:<Empty>No graduate serials have been allocated yet.</Empty>}</section>
     </>}
 
     {selectedTab==='Document Access Control'&&<>
