@@ -123,7 +123,9 @@ export async function onRequestPut({ request, env }) {
     const artwork = {};
     for (const key of ['background_url','background2_url','badge_url','logo_url','seal_url']) {
       const value = String(item?.[key] || '').trim();
-      if (value && (!value.startsWith('/api/media/') || value.length > 300)) return error('Certificate artwork must use a Navstar-managed media URL.');
+      const isNavstarMedia = value.startsWith('/api/media/') && value.length <= 300;
+      const isImportedBase44Asset = value.startsWith('https://base44.app/api/apps/693621b68f6c4ba305ab4330/files/mp/public/693621b68f6c4ba305ab4330/') || value.startsWith('https://media.base44.com/images/public/693621b68f6c4ba305ab4330/');
+      if (value && !isNavstarMedia && !isImportedBase44Asset) return error('Certificate artwork must use Navstar-managed media or an approved original Base44 artwork URL.');
       artwork[key] = value;
     }
     const primary = String(item.primary_color || '#1e3a5f'), accent = String(item.accent_color || '#b48c32');
@@ -137,7 +139,7 @@ export async function onRequestPut({ request, env }) {
       border_style:['double','single','none'].includes(item.border_style) ? item.border_style : 'double',
       orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',
       show_qr:item.show_qr !== false,show_signatures:item.show_signatures !== false,show_seal:item.show_seal !== false,
-      is_active:isActive,notes:String(item.notes || '').slice(0,1000),version:Math.max(1,Math.min(100000,Number(item.version)||1)),...artwork
+      is_active:isActive,notes:String(item.notes || '').slice(0,1000),version:Math.max(1,Math.min(100000,Number(item.version)||1)),layout:String(item.layout || '').slice(0,20000),font_family:String(item.font_family || 'helvetica').slice(0,40),...artwork
     });
   }
   const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
