@@ -11,39 +11,70 @@ type Poll={id:string;question:string;description:string;audience:string;category
 const inputClass='mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 const labelClass='block text-sm font-bold text-slate-700';
 
-function downloadResultsJpeg(poll:Poll,snapshot:any,classification:string,format='portrait'){
+async function downloadResultsJpeg(poll:Poll,snapshot:any,classification:string,format='portrait'){
  const options=Array.isArray(snapshot?.options)?snapshot.options:[],areas=Object.entries(snapshot?.geographicBreakdown||{}) as Array<[string,any]>;
  const total=Number(snapshot?.totalVotes)||0,validSelections=options.reduce((sum,o)=>sum+(Number(o.votes)||0),0),spoilt=Number(snapshot?.spoiltVotes)||0;
- const leader=[...options].sort((a,b)=>(Number(b.votes)||0)-(Number(a.votes)||0))[0],runner=[...options].sort((a,b)=>(Number(b.votes)||0)-(Number(a.votes)||0))[1];
+ const ranked=[...options].sort((a,b)=>(Number(b.votes)||0)-(Number(a.votes)||0)),leader=ranked[0],runner=ranked[1];
  const margin=leader?Math.max(0,(Number(leader.votes)||0)-(Number(runner?.votes)||0)):0;
- const width=1600,rowH=74,areaH=areas.reduce((n,[,a])=>n+72+(Array.isArray(a.counts)?a.counts.length:0)*30,0);
- const height=Math.max(1120,560+options.length*rowH+areaH+220);
- const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const dimensions=format==='landscape'?{width:2000,height:1200}:format==='square'?{width:1600,height:1600}:{width:1400,height:2000};
+ const canvas=document.createElement('canvas');canvas.width=dimensions.width;canvas.height=dimensions.height;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- const rounded=(x:number,y:number,w:number,h:number,r:number)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};
- ctx.fillStyle='#f3f6fb';ctx.fillRect(0,0,width,height);
- const grad=ctx.createLinearGradient(0,0,width,380);grad.addColorStop(0,'#071a35');grad.addColorStop(.65,'#123d70');grad.addColorStop(1,'#087b70');ctx.fillStyle=grad;ctx.fillRect(0,0,width,380);
- ctx.fillStyle='#fbbf24';ctx.font='bold 24px Arial';ctx.fillText('NAVSTAR POLLS  |  OFFICIAL RESULTS',84,76);
- ctx.fillStyle='#ffffff';ctx.font='bold 48px Arial';ctx.fillText(String(snapshot?.title||poll.electionTitle||poll.question).slice(0,55),84,154);
- ctx.font='24px Arial';ctx.fillStyle='#dbeafe';ctx.fillText(classification+' RESULTS  •  '+new Date(snapshot?.generatedAt||Date.now()).toLocaleString(),84,204);
- ctx.fillText([poll.geography?.seat,poll.geography?.ward,poll.geography?.constituency,poll.geography?.county].filter(Boolean).join(' · ')||'Election / Poll',84,250);
- const cards=[['TOTAL BALLOTS',total.toLocaleString()],['VALID SELECTIONS',validSelections.toLocaleString()],['LEADING OPTION',leader?.name||'—'],['LEAD MARGIN',margin.toLocaleString()]];
- cards.forEach((c,i)=>{const x=84+i*365;rounded(x,292,340,126,18);ctx.fillStyle='rgba(255,255,255,.13)';ctx.fill();ctx.fillStyle='#bfdbfe';ctx.font='bold 18px Arial';ctx.fillText(c[0],x+22,330);ctx.fillStyle='#fff';ctx.font='bold 30px Arial';ctx.fillText(String(c[1]).slice(0,20),x+22,378)});
- let y=486;ctx.fillStyle='#0f172a';ctx.font='bold 32px Arial';ctx.fillText('RESULTS BY OPTION',84,y);y+=32;
- options.forEach((o:any,i:number)=>{y+=30;const pct=Number(o.percentage)||0,votes=Number(o.votes)||0;ctx.fillStyle='#1e293b';ctx.font='bold 22px Arial';ctx.fillText(String(o.name),84,y+22);ctx.textAlign='right';ctx.fillText(votes.toLocaleString()+' votes  •  '+pct.toFixed(2)+'%',1516,y+22);ctx.textAlign='left';rounded(84,y+38,1432,18,9);ctx.fillStyle='#dbe3ef';ctx.fill();rounded(84,y+38,1432*Math.max(0,Math.min(100,pct))/100,18,9);ctx.fillStyle=['#2563eb','#059669','#d97706','#7c3aed','#db2777','#0891b2'][i%6];ctx.fill();y+=rowH-10});
- y+=28;ctx.fillStyle='#0f172a';ctx.font='bold 30px Arial';ctx.fillText('STATISTICAL ANALYSIS',84,y);y+=46;
- ctx.fillStyle='#334155';ctx.font='20px Arial';
- const analysis=[leader?'Leading option: '+leader.name:'No leading option',leader?'Lead over second option: '+margin.toLocaleString()+' votes':'',total?'Average votes per option: '+(validSelections/Math.max(1,options.length)).toFixed(2):'No ballots recorded', 'Individual recorded ballots: '+Number(snapshot?.actualBallots??total).toLocaleString(), 'Aggregate figures entered by administrators: '+Number(snapshot?.manuallyEnteredFigures||0).toLocaleString(),spoilt?'Spoilt / invalid ballots: '+spoilt:'Spoilt / invalid ballots: Not separately recorded', 'Geographic responses: '+areas.length+' reported area(s)'];
- analysis.filter(Boolean).forEach(t=>{ctx.fillText('• '+t,100,y);y+=34});
- if(areas.length){y+=24;ctx.fillStyle='#0f172a';ctx.font='bold 30px Arial';ctx.fillText('GEOGRAPHIC BREAKDOWN',84,y);y+=28;areas.forEach(([area,data])=>{y+=26;ctx.fillStyle='#0f172a';ctx.font='bold 21px Arial';ctx.fillText(String(area).slice(0,95)+'  •  '+(Number(data?.votes)||0)+' ballots',100,y);y+=30;ctx.fillStyle='#475569';ctx.font='18px Arial';(data?.counts||[]).forEach((n:number,i:number)=>{ctx.fillText(String(options[i]?.name||'Option '+(i+1))+': '+Number(n||0).toLocaleString()+' votes',128,y);y+=27})})}
- y=Math.min(height-70,y+35);ctx.fillStyle='#64748b';ctx.font='16px Arial';ctx.fillText('Generated by Navstar Polls. Geographic information is based on voter-submitted locations and is not official polling-station certification.',84,y);
- ctx.fillText('Declaration: '+String(snapshot?.declarationNumber||poll.finalDeclarationNumber||'Not assigned')+'   |   '+classification,84,y+28);
- const dimensions=format==='landscape'?{width:1600,height:900}:format==='square'?{width:1400,height:1400}:{width:1200,height:1800};
- const output=document.createElement('canvas');output.width=dimensions.width;output.height=dimensions.height;
- const out=output.getContext('2d');if(!out)return;out.fillStyle='#f3f6fb';out.fillRect(0,0,output.width,output.height);
- const scale=Math.min(output.width/canvas.width,output.height/canvas.height),dw=canvas.width*scale,dh=canvas.height*scale;
- out.drawImage(canvas,(output.width-dw)/2,(output.height-dh)/2,dw,dh);
- const link=document.createElement('a');link.download='navstar-polls-'+String(poll.id).slice(0,8)+'-'+classification.toLowerCase()+'-'+format+'.jpg';link.href=output.toDataURL('image/jpeg',.94);link.click();
+ const W=canvas.width,H=canvas.height,navy='#071a35',blue='#123d70',emerald='#087b70',gold='#fbbf24',ink='#14243a',muted='#64748b',paper='#f4f7fb';
+ const palette=['#2563eb','#059669','#d97706','#7c3aed','#db2777','#0891b2','#475569','#65a30d'];
+ const round=(x:number,y:number,w:number,h:number,r=22)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};
+ const card=(x:number,y:number,w:number,h:number)=>{round(x,y,w,h,22);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#e4eaf2';ctx.lineWidth=2;ctx.stroke()};
+ const text=(value:any,x:number,y:number,size=22,color=ink,weight='400',align:CanvasTextAlign='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial';ctx.textAlign=align;ctx.fillText(String(value??''),x,y)};
+ const wrap=(value:string,x:number,y:number,maxWidth:number,lineHeight:number,size=18,color=muted,weight='400',maxLines=3)=>{ctx.font=weight+' '+size+'px Arial';ctx.fillStyle=color;ctx.textAlign='left';let line='',count=0;for(const word of String(value||'').split(/\s+/)){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y+count*lineHeight);count++;line=word;if(count>=maxLines-1)break;}else line=test;}if(line&&count<maxLines)ctx.fillText(line,x,y+count*lineHeight);};
+ const money=(n:number)=>Number(n||0).toLocaleString('en-KE');
+ const title=String(snapshot?.title||poll.electionTitle||poll.question||'Election Results');
+ const place=[poll.geography?.seat,poll.geography?.ward,poll.geography?.constituency,poll.geography?.county].filter(Boolean).join('  •  ')||'Election / Poll';
+ const generated=new Date(snapshot?.generatedAt||Date.now()).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
+ ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+ // Brand-led photographic header: the image is a backdrop, never a screenshot of the portal.
+ const bg=new Image();bg.src='/navstar-admin-hero.webp';
+ try{await new Promise<void>((resolve)=>{if(bg.complete&&bg.naturalWidth){resolve();return;}bg.onload=()=>resolve();bg.onerror=()=>resolve();setTimeout(resolve,1800)});}catch{}
+ const headerH=format==='landscape'?340:format==='square'?390:430;
+ if(bg.complete&&bg.naturalWidth){const scale=Math.max(W/bg.width,headerH/bg.height),dw=bg.width*scale,dh=bg.height*scale;ctx.save();ctx.beginPath();ctx.rect(0,0,W,headerH);ctx.clip();ctx.drawImage(bg,(W-dw)/2,(headerH-dh)/2,dw,dh);ctx.restore();}
+ else {const g=ctx.createLinearGradient(0,0,W,headerH);g.addColorStop(0,navy);g.addColorStop(.62,blue);g.addColorStop(1,emerald);ctx.fillStyle=g;ctx.fillRect(0,0,W,headerH);}
+ ctx.fillStyle='rgba(4,18,39,.78)';ctx.fillRect(0,0,W,headerH);
+ ctx.fillStyle=gold;ctx.fillRect(0,0,W,12);
+ text('NAVSTAR POLLS',72,82,27,'#f8d36b','bold');
+ text('OFFICIAL ELECTION & POLL RESULTS',72,126,17,'#dbeafe','bold');
+ const titleSize=format==='landscape'?54:format==='square'?48:52;
+ wrap(title,72,headerH>400?210:195,W-144, titleSize+13,titleSize,'#ffffff','bold',2);
+ text(classification+' RESULTS',72,headerH-94,22,'#f8d36b','bold');
+ wrap(place,72,headerH-54,W-144,26,19,'#e5efff','400',2);
+ text('GENERATED  '+generated,W-72,headerH-54,16,'#e5efff','bold','right');
+ const pad=64,gap=22,contentTop=headerH+34;
+ const statH=format==='landscape'?142:150,statW=(W-pad*2-gap*3)/4;
+ const stats=[['TOTAL BALLOTS',money(total)],['VALID SELECTIONS',money(validSelections)],['LEADING OPTION',String(leader?.name||'—')],['LEAD MARGIN',money(margin)]];
+ stats.forEach((s,i)=>{const x=pad+i*(statW+gap);card(x,contentTop,statW,statH);text(s[0],x+22,contentTop+42,15,muted,'bold');wrap(s[1],x+22,contentTop+91,statW-44,31,format==='landscape'?27:25,ink,'bold',2);});
+ const section=(label:string,x:number,y:number)=>{text(label,x,y,25,navy,'bold');ctx.fillStyle=gold;ctx.fillRect(x,y+13,54,5);};
+ const barRow=(o:any,i:number,x:number,y:number,w:number,rowHeight:number)=>{const pct=Math.max(0,Math.min(100,Number(o.percentage)||0));const votes=Number(o.votes)||0;text(String(o.name||'Option '+(i+1)),x,y+24,19,ink,'bold');text(money(votes)+' votes  ·  '+pct.toFixed(1)+'%',x+w,y+24,17,muted,'bold','right');round(x,y+38,w,rowHeight-48,8);ctx.fillStyle='#e8eef6';ctx.fill();if(pct>0){round(x,y+38,w*pct/100,rowHeight-48,8);ctx.fillStyle=palette[i%palette.length];ctx.fill();}};
+ const drawPie=(cx:number,cy:number,r:number)=>{let a=-Math.PI/2;const sum=options.reduce((n,o)=>n+(Number(o.votes)||0),0);if(!sum){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#e2e8f0';ctx.fill();return;}options.forEach((o:any,i:number)=>{const v=Number(o.votes)||0,delta=v/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+delta);ctx.closePath();ctx.fillStyle=palette[i%palette.length];ctx.fill();a+=delta;});ctx.beginPath();ctx.arc(cx,cy,r*.48,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();text('VOTE',cx,cy-3,14,muted,'bold','center');text('SHARE',cx,cy+20,14,muted,'bold','center');};
+ if(format==='landscape'){
+  const y=contentTop+statH+36,leftX=pad,leftW=930,rightX=leftX+leftW+gap,rightW=W-pad-rightX;
+  const resultsH=430;card(leftX,y,leftW,resultsH);section('RESULTS BY CANDIDATE / OPTION',leftX+30,y+48);const rowH=Math.min(72,(resultsH-100)/Math.max(1,options.length));options.forEach((o:any,i:number)=>barRow(o,i,leftX+32,y+90+i*rowH,leftW-64,rowH));
+  card(rightX,y,rightW,resultsH);section('VOTE SHARE',rightX+28,y+48);drawPie(rightX+rightW/2,y+218,112);let ly=y+365;options.slice(0,7).forEach((o:any,i:number)=>{ctx.fillStyle=palette[i%palette.length];ctx.fillRect(rightX+30,ly-13,14,14);text(String(o.name||'Option '+(i+1)).slice(0,25)+'  '+(Number(o.percentage)||0).toFixed(1)+'%',rightX+54,ly,15,ink,'bold');ly+=27;});
+  const bottomY=y+resultsH+gap;const geoH=245,analysisH=245;card(leftX,bottomY,leftW,geoH);section('GEOGRAPHIC BREAKDOWN',leftX+30,bottomY+46);areas.slice(0,5).forEach(([area,data],i)=>{const xx=leftX+32+(i%3)*285,yy=bottomY+95+Math.floor(i/3)*72;text(String(area).slice(0,30),xx,yy,17,ink,'bold');text(money(Number(data?.votes)||0)+' ballots',xx,yy+27,15,muted);});
+  card(rightX,bottomY,rightW,geoH);section('KEY FINDINGS',rightX+28,bottomY+46);wrap(leader?'Leading: '+leader.name:'No leading option',rightX+30,bottomY+94,rightW-60,26,17,ink,'bold',2);wrap('Lead over second option: '+money(margin)+' votes',rightX+30,bottomY+136,rightW-60,25,16,muted,'400',2);wrap('Recorded ballots: '+money(Number(snapshot?.actualBallots??total))+'  ·  Spoilt / invalid: '+(spoilt?money(spoilt):'Not separately recorded'),rightX+30,bottomY+177,rightW-60,24,15,muted,'400',3);
+  card(leftX,bottomY+geoH+gap,W-pad*2,analysisH);section('STATISTICAL NOTES & DECLARATION',leftX+30,bottomY+geoH+gap+46);wrap('Average votes per option: '+(validSelections/Math.max(1,options.length)).toFixed(2)+'  ·  Geographic areas reported: '+areas.length+'  ·  Aggregate figures entered: '+money(Number(snapshot?.manuallyEnteredFigures)||0),leftX+32,bottomY+geoH+gap+95,W-pad*2-64,26,17,muted,'400',2);text('DECLARATION  '+String(snapshot?.declarationNumber||poll.finalDeclarationNumber||'Not assigned'),leftX+32,bottomY+geoH+gap+165,17,navy,'bold');
+ }else{
+  const y=contentTop+statH+34,fullW=W-pad*2;
+  if(format==='portrait'){
+   const chartH=options.length*76+105;card(pad,y,fullW,chartH);section('RESULTS BY CANDIDATE / OPTION',pad+30,y+48);options.forEach((o:any,i:number)=>barRow(o,i,pad+32,y+88+i*76,fullW-64,68));
+   let next=y+chartH+gap;const pieH=430;card(pad,next,fullW,pieH);section('VOTE SHARE ANALYSIS',pad+30,next+48);drawPie(W/2,next+230,132);let legendY=next+395;options.slice(0,6).forEach((o:any,i:number)=>{ctx.fillStyle=palette[i%palette.length];ctx.fillRect(pad+40,legendY-14,15,15);text(String(o.name||'Option '+(i+1)).slice(0,34)+'  ·  '+(Number(o.percentage)||0).toFixed(1)+'%',pad+68,legendY,17,ink,'bold');legendY+=25;});
+   next+=pieH+gap;const geoH=Math.max(210,Math.min(360,areas.length*55+95));card(pad,next,fullW,geoH);section('GEOGRAPHIC BREAKDOWN',pad+30,next+48);areas.slice(0,4).forEach(([area,data],i)=>{const yy=next+94+i*48;text(String(area).slice(0,45),pad+34,yy,17,ink,'bold');text(money(Number(data?.votes)||0)+' ballots',W-pad-34,yy,16,muted,'bold','right');});
+   next+=geoH+gap;card(pad,next,fullW,260);section('STATISTICAL ANALYSIS & DECLARATION',pad+30,next+48);wrap((leader?'Leading option: '+leader.name+'. ':'')+'Lead over second option: '+money(margin)+' votes. Average votes per option: '+(validSelections/Math.max(1,options.length)).toFixed(2)+'.',pad+34,next+96,fullW-68,28,18,ink,'400',3);wrap('Recorded ballots: '+money(Number(snapshot?.actualBallots??total))+' · Aggregate figures: '+money(Number(snapshot?.manuallyEnteredFigures)||0)+' · Spoilt / invalid ballots: '+(spoilt?money(spoilt):'not separately recorded')+'.',pad+34,next+185,fullW-68,26,16,muted,'400',3);text('DECLARATION  '+String(snapshot?.declarationNumber||poll.finalDeclarationNumber||'Not assigned'),pad+34,next+235,16,navy,'bold');
+  }else{
+   const colGap=gap,colW=(fullW-colGap)/2,topH=options.length*68+100;card(pad,y,colW,topH);section('CANDIDATE RESULTS',pad+26,y+48);options.forEach((o:any,i:number)=>barRow(o,i,pad+28,y+88+i*68,colW-56,62));
+   card(pad+colW+colGap,y,colW,topH);section('VOTE SHARE',pad+colW+colGap+26,y+48);drawPie(pad+colW+colGap+colW/2,y+220,112);options.slice(0,6).forEach((o:any,i:number)=>{const yy=y+365+i*26;ctx.fillStyle=palette[i%palette.length];ctx.fillRect(pad+colW+colGap+28,yy-13,13,13);text(String(o.name||'Option '+(i+1)).slice(0,25)+' '+(Number(o.percentage)||0).toFixed(1)+'%',pad+colW+colGap+50,yy,14,ink,'bold');});
+   const next=y+topH+gap;card(pad,next,fullW,270);section('GEOGRAPHIC PERFORMANCE',pad+28,next+48);areas.slice(0,5).forEach(([area,data],i)=>{const xx=pad+30+(i%2)*(colW+colGap),yy=next+100+Math.floor(i/2)*68;text(String(area).slice(0,35),xx,yy,17,ink,'bold');text(money(Number(data?.votes)||0)+' ballots',xx,yy+27,15,muted);});
+   const bottom=next+270+gap;card(pad,bottom,fullW,245);section('INSIGHTS & DECLARATION',pad+28,bottom+48);wrap((leader?'Leading: '+leader.name+'. ':'')+'Lead margin: '+money(margin)+' votes. Average votes per option: '+(validSelections/Math.max(1,options.length)).toFixed(2)+'.',pad+32,bottom+98,fullW-64,26,17,ink,'400',3);wrap('Ballots: '+money(total)+' · Valid selections: '+money(validSelections)+' · Spoilt / invalid: '+(spoilt?money(spoilt):'not separately recorded')+' · Areas: '+areas.length+'.',pad+32,bottom+174,fullW-64,25,15,muted,'400',3);text('DECLARATION  '+String(snapshot?.declarationNumber||poll.finalDeclarationNumber||'Not assigned'),pad+32,bottom+222,15,navy,'bold');
+  }
+ }
+ const footerY=H-46;ctx.fillStyle=navy;ctx.fillRect(0,footerY,W,footerY===H?0:46);text('NAVSTAR DIGITAL HUB  ·  HOME OF TECHNOCRATS',pad,H-17,15,'#ffffff','bold');text('Generated results graphic  |  '+classification,W-pad,H-17,14,'#dbeafe','400','right');
+ const link=document.createElement('a');link.download='navstar-polls-'+String(poll.id).slice(0,8)+'-'+classification.toLowerCase()+'-'+format+'.jpg';link.href=canvas.toDataURL('image/jpeg',.96);link.click();
 }
 
 export function PollsPage(){
