@@ -17,7 +17,6 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Music', to: '/music' },
-  { label: 'Navstar Polls', to: '/polls' },
   { label: 'Donate', to: '/donations' },
 ];
 
