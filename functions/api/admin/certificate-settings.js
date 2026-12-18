@@ -26,7 +26,9 @@ const defaults = {
   showIssueDate: true,
   showStudentId: true,
   footerText: 'Verify this certificate using the official Navstar Digital Hub verification link.',
-  graduationRequirements: DEFAULT_GRADUATION_REQUIREMENTS
+  graduationRequirements: DEFAULT_GRADUATION_REQUIREMENTS,
+  serialProcessingDays: 0,
+  graduateSerialProcessing: {}
 };
 
 export async function onRequestGet({ request, env }) {
@@ -71,6 +73,26 @@ export async function onRequestPut({ request, env }) {
   }
   for (const item of DEFAULT_GRADUATION_REQUIREMENTS) if (item.locked && !unique.has(item.key)) unique.set(item.key,{...item});
   settings.graduationRequirements = Array.from(unique.values());
+  const serialDays = Number(input.serialProcessingDays ?? defaults.serialProcessingDays);
+  if (!Number.isInteger(serialDays) || serialDays < 0 || serialDays > 3650) return error('The graduate serial processing period must be a whole number between 0 and 3650 days.');
+  settings.serialProcessingDays = serialDays;
+  const serialRecords = input.graduateSerialProcessing && typeof input.graduateSerialProcessing === 'object' && !Array.isArray(input.graduateSerialProcessing) ? input.graduateSerialProcessing : {};
+  settings.graduateSerialProcessing = {};
+  for (const [key, value] of Object.entries(serialRecords).slice(0, 1000)) {
+    const recordKey = String(key).slice(0, 170);
+    if (!recordKey || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+    settings.graduateSerialProcessing[recordKey] = {
+      processingApproved: value.processingApproved === true,
+      reportCardNo: String(value.reportCardNo || '').slice(0, 80),
+      approvedAt: String(value.approvedAt || '').slice(0, 40),
+      approvedBy: String(value.approvedBy || '').slice(0, 120),
+      fastTrackRequested: value.fastTrackRequested === true,
+      fastTrackStartedAt: String(value.fastTrackStartedAt || '').slice(0, 40),
+      fastTrackEvidence: String(value.fastTrackEvidence || '').slice(0, 120),
+      fastTrackDetail: String(value.fastTrackDetail || '').slice(0, 1000),
+      fastTrackedBy: String(value.fastTrackedBy || '').slice(0, 120)
+    };
+  }
   settings.orientation = input.orientation === 'portrait' ? 'portrait' : 'landscape';
   const library = Array.isArray(input.templateLibrary) ? input.templateLibrary.slice(0,100) : [];
   settings.templateLibrary = [];
