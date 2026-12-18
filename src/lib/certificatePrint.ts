@@ -28,7 +28,24 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const gradingRows=grades.map((g:any)=>'<tr><td>'+esc(g.remarks||g.classification||g.label||'—')+'</td><td>'+esc(g.grade||'—')+'</td><td>'+esc(g.min??g.minimum??'—')+'% - '+esc(g.max??g.maximum??'—')+'%</td></tr>').join('');
  const generated=new Date().toLocaleString('en-GB',{timeZone:'Africa/Nairobi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
  const primary=esc(t.primaryColor||'#19345f'),gold=esc(t.accentColor||'#b89548');
- const frontBackground=t.backgroundUrl?'url("'+esc(t.backgroundUrl)+'") center/100% 100% no-repeat':'linear-gradient(135deg,rgba(255,255,247,.98),rgba(239,249,244,.96))';
+ const renderDesign=()=>{
+  const design=t.design;if(!design||!Array.isArray(design.elements))return '';
+  const W=design.orientation==='portrait'?794:1123,H=design.orientation==='portrait'?1123:794;
+  const replace=(value:string)=>value.replace(/{{\\s*(studentName|courseTitle|certificateNo|issueDate)\\s*}}/g,(_m,key)=>({studentName:String(name),courseTitle:String(course),certificateNo:String(certificate.certificateNo),issueDate:String(issued)}[key]||''));
+  const nodes=design.elements.map((el:any)=>{
+   const x=Number(el.x)||0,y=Number(el.y)||0,w=Math.max(1,Number(el.w)||100),h=Math.max(1,Number(el.h)||40);
+   if(el.kind==='text')return '<text x="'+(el.align==='left'?x:el.align==='right'?x+w:x+w/2)+'" y="'+(y+(Number(el.fontSize)||22))+'" text-anchor="'+(el.align||'center')+'" font-family="'+esc(el.fontFamily||'Georgia,serif')+'" font-size="'+(Number(el.fontSize)||22)+'" font-weight="'+(el.bold?'700':'400')+'" fill="'+esc(el.color||'#17243a')+'">'+esc(replace(String(el.text||'')))+'</text>';
+   if(el.kind==='rect')return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+esc(el.fill||'none')+'" stroke="'+esc(el.stroke||'#b89548')+'" stroke-width="'+(Number(el.strokeWidth)||2)+'"/>';
+   if(el.kind==='ellipse')return '<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+(w/2)+'" ry="'+(h/2)+'" fill="'+esc(el.fill||'none')+'" stroke="'+esc(el.stroke||'#b89548')+'" stroke-width="'+(Number(el.strokeWidth)||2)+'"/>';
+   if(el.kind==='line')return '<line x1="'+x+'" y1="'+(y+h/2)+'" x2="'+(x+w)+'" y2="'+(y+h/2)+'" stroke="'+esc(el.stroke||'#17243a')+'" stroke-width="'+(Number(el.strokeWidth)||3)+'"/>';
+   if(el.kind==='image'&&el.src)return '<image href="'+esc(el.src)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';
+   return '';
+  }).join('');
+  const bg=design.background||t.backgroundUrl||'#fffdf5';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="'+esc(bg)+'"/><rect x="5" y="5" width="'+(W-10)+'" height="'+(H-10)+'" fill="none" stroke="'+esc(t.accentColor||'#b89548')+'" stroke-width="8"/>'+nodes+'</svg>';
+  return 'url("data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)+'") center/100% 100% no-repeat';
+ };
+ const frontBackground=renderDesign()|| (t.backgroundUrl?'url("'+esc(t.backgroundUrl)+'") center/100% 100% no-repeat':'linear-gradient(135deg,rgba(255,255,247,.98),rgba(239,249,244,.96))');
  const contact='navstardigitalhub@gmail.com | +254 (0) 797 688 576 | +254 (0) 706 637 485 | NAVSTAR DIGITAL HUB, Bungoma, Kenya';
  const w=window.open('','_blank','width=1200,height=900');if(!w){onBlocked();return;}
  w.document.open();
