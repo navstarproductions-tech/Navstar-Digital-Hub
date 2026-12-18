@@ -228,17 +228,25 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
    while(end<prepared.length&&!prepared[end].wrapped[0].length)end++;
    const gh=prepared.slice(i,end).reduce((sum,item)=>sum+item.height,0);
    // Keep the examination timetable as a single compact A4 page.
-   d.setFillColor(232,241,251).rect(m,y,widths[0],gh,'F');
-   d.setDrawColor(139,166,196).setLineWidth(0.45).rect(m,y,widths[0],gh,'S');
+   d.setFillColor(8,47,97).rect(m,y,widths[0],gh,'F');
+   d.setDrawColor(255,255,255).setLineWidth(0.55).rect(m,y,widths[0],gh,'S');
    const dayLines=prepared[i].wrapped[0];
    if(dayLines.length){
-    const lineGap=3.4;
-    const startY=y+(gh-dayLines.length*lineGap)/2+2.8;
+    // Give each new examination day a clear, prominent hierarchy.
+    const lineGap=4.5;
+    const blockHeight=dayLines.length*lineGap;
+    const startY=y+(gh-blockHeight)/2+3.1;
     dayLines.forEach((line,index)=>{
-     d.setFont('helvetica',index===0||index===1?'bold':'normal')
-      .setFontSize(index===0?7:index===1?6.9:6.2)
-      .setTextColor(index===0?8:index===1?11:94,index===0?82:index===1?48:110,index===0?126:index===1?92:126)
-      .text(line,m+3,startY+index*lineGap);
+     if(index===0){
+      d.setFont('times','bold').setFontSize(10.5).setTextColor(255,221,131)
+       .text(line,m+3,startY+index*lineGap);
+     }else if(index===1){
+      d.setFont('times','bold').setFontSize(10).setTextColor(255,255,255)
+       .text(line,m+3,startY+index*lineGap);
+     }else{
+      d.setFont('helvetica','bold').setFontSize(8.2).setTextColor(255,255,255)
+       .text(line,m+3,startY+index*lineGap);
+     }
     });
    }
    let ry=y;
