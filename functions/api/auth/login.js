@@ -9,11 +9,12 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try { body = await readJson(request, 4096); } catch { return error('Invalid request body.'); }
-  const email = safeString(body.email, 254).toLowerCase();
+  const loginIdentifier = safeString(body.email, 254).trim();
+  const email = loginIdentifier.toLowerCase();
   const password = String(body.password ?? '');
   const requestedRole = safeString(body.role, 24);
-  if (!email.includes('@') || password.length < 6 || password.length > 200 || !roles.includes(requestedRole)) {
-    return error('Enter a valid email and password for the selected portal.', 400);
+  if ((!email.includes('@') && requestedRole !== 'student') || !loginIdentifier || password.length < 6 || password.length > 200 || !roles.includes(requestedRole)) {
+    return error(requestedRole === 'student' ? 'Enter your admission number or registered email and password.' : 'Enter a valid staff email and password for the selected portal.', 400);
   }
 
   const emailHash = await sha256(email);
@@ -33,16 +34,16 @@ export async function onRequestPost({ request, env }) {
       users.password_hash, users.password_salt, users.must_change_password
     FROM users
     LEFT JOIN user_profiles ON user_profiles.user_id = users.id
-    WHERE lower(trim(users.email)) = ? AND users.status = 'active'
+    WHERE (lower(trim(users.email)) = ? OR (users.role='student' AND EXISTS (SELECT 1 FROM enrollments e WHERE lower(trim(e.email))=lower(trim(users.email)) AND upper(trim(e.admission_number))=upper(?)))) AND users.status = 'active'
     LIMIT 1
-  `).bind(email).first();
+  `).bind(email,loginIdentifier).first();
 
   // Verify credentials before reporting a portal mismatch. Student is the canonical
   // base role, so an outdated profile-role value cannot lock a genuine student out.
   const passwordValid = user && await verifyPassword(password, user.password_salt, user.password_hash);
   if (!passwordValid) {
     await env.DB.prepare('INSERT INTO login_attempts (id, email_hash, ip_hash) VALUES (?, ?, ?)').bind(uuid(), emailHash, ipHash).run();
-    return error('The email or password is incorrect. If you recently reset your password, use the new password and the email registered on your Navstar account.', 401);
+    return error('The admission number/email or password is incorrect. If you recently reset your password, use the new password and your registered account identifier.', 401);
   }
   if (user.role !== requestedRole) {
     return error(`Your credentials are valid, but this account is registered for the ${user.role} portal. Please select that portal to continue.`, 403);
