@@ -1,7 +1,7 @@
 import { applyNavstarRubberStamp, fetchStampDesign, type NavstarStampDesign } from './rubberStamp';
 type PdfDoc = {
  setFillColor(r:number,g:number,b:number):PdfDoc; setDrawColor(r:number,g:number,b:number):PdfDoc; setTextColor(r:number,g:number,b:number):PdfDoc;
- setFont(name:string,style?:string):PdfDoc; setFontSize(n:number):PdfDoc; rect(x:number,y:number,w:number,h:number,style:string):PdfDoc;
+ setFont(name:string,style?:string):PdfDoc; setFontSize(n:number):PdfDoc; setLineWidth(n:number):PdfDoc; rect(x:number,y:number,w:number,h:number,style:string):PdfDoc;
  roundedRect(x:number,y:number,w:number,h:number,rx:number,ry:number,style:string):PdfDoc; ellipse(x:number,y:number,rx:number,ry:number,style:string):PdfDoc; line(x1:number,y1:number,x2:number,y2:number):PdfDoc;
  text(value:string|string[],x:number,y:number,opts?:Record<string,unknown>):PdfDoc; splitTextToSize(value:string,width:number):string[];
  addImage(data:string,format:string,x:number,y:number,w:number,h:number):PdfDoc; addPage():PdfDoc; save(name:string):Promise<void>|void;
@@ -13,6 +13,7 @@ let loader:Promise<PdfCtor>|null=null;
 const sources=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
 function loadOne(src:string):Promise<PdfCtor>{return new Promise((resolve,reject)=>{const s=document.createElement('script');const t=window.setTimeout(()=>{s.remove();reject(new Error('PDF library timed out'));},10000);s.src=src;s.async=true;s.onload=()=>{window.clearTimeout(t);const C=window.jspdf?.jsPDF;C?resolve(C):reject(new Error('PDF library failed to initialise'));};s.onerror=()=>{window.clearTimeout(t);s.remove();reject(new Error('PDF source unavailable'));};document.head.appendChild(s);});}
 function getPdf():Promise<PdfCtor>{if(window.jspdf?.jsPDF)return Promise.resolve(window.jspdf.jsPDF);if(!loader)loader=(async()=>{let error:unknown;for(const src of sources){try{return await loadOne(src);}catch(e){error=e;}}throw error instanceof Error?error:new Error('PDF generator unavailable');})().catch(e=>{loader=null;throw e;});return loader;}
+function ascii(value:unknown):string{return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[^\x20-\x7E]/g,' ');}
 function txt(el:Element|null):string{return(el?.textContent||'').replace(/\s+/g,' ').trim();}
 function el(root:ParentNode,selectors:string):Element|null{return root.querySelector(selectors);}
 async function dataUrl(url?:string|null):Promise<string|null>{if(!url)return null;try{const r=await fetch(new URL(url,location.origin).href,{mode:'cors'});if(!r.ok)return null;const b=await r.blob();return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(typeof f.result==='string'?f.result:null);f.onerror=()=>res(null);f.readAsDataURL(b);});}catch{return null;}}
@@ -157,7 +158,7 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
   d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255);
   const examLines=d.splitTextToSize(ascii(cover.examTitle),W-44);d.text(examLines,W/2,148,{align:'center'});
   const metaY=150+Math.max(0,examLines.length-1)*5;
-  const details=[['COURSE',cover.courseTitle||'—'],['MODULE',(cover.moduleCode?cover.moduleCode+' · ':'')+(cover.moduleTitle||'—')],['EXAMINATION MODE',cover.venue||'MLMS'],['DURATION',(cover.duration||60)+' MINUTES'],['TOTAL MARKS',String(cover.maxPoints||100)],['PASS MARK',cover.passMark===undefined?'As configured':String(cover.passMark)],['SCHEDULED',cover.startsAt?new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'full',timeStyle:'short'}).format(new Date(cover.startsAt))+' EAT':'As scheduled']];
+  const details=[['COURSE',cover.courseTitle||'—'],['MODULE',(cover.moduleCode?cover.moduleCode+' · ':'')+(cover.moduleTitle||'—')],['EXAMINATION MODE',cover.venue||'LMS'],['DURATION',(cover.duration||60)+' MINUTES'],['TOTAL MARKS',String(cover.maxPoints||100)],['PASS MARK',cover.passMark===undefined?'As configured':String(cover.passMark)],['SCHEDULED',cover.startsAt?new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'full',timeStyle:'short'}).format(new Date(cover.startsAt))+' EAT':'As scheduled']];
   let cy=metaY;details.forEach(([label,value],idx)=>{d.setFillColor(idx%2?12:17,43,79).roundedRect(25,cy-4,W-50,9.5,1.5,1.5,'F');d.setFont('helvetica','bold').setFontSize(7.5).setTextColor(255,211,111).text(label,31,cy+1.5);d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(255,255,255).text(d.splitTextToSize(ascii(value),W-104).slice(0,1),82,cy+1.5);cy+=10.5;});
   cy+=5;d.setDrawColor(229,184,75).line(25,cy,W-25,cy);cy+=10;
   d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('CANDIDATE NAME: __________________________________________',25,cy);cy+=10;
@@ -219,7 +220,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   y+=8;d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text('MODULE KEY · CODES AND TITLES',m,y);y+=6;
   if(isExamTimetable){
    const keyCodeW=42,keyTitleW=W-2*m-keyCodeW;
-   d.setFillColor(230,239,249).rect(m,y,W-2*m,7,'F');d.setDrawColor(177,196,218).rect(m,y,W-2*m,7);
+   d.setFillColor(230,239,249).rect(m,y,W-2*m,7,'F');d.setDrawColor(177,196,218).rect(m,y,W-2*m,7,'S');
    d.setFont('helvetica','bold').setFontSize(7).setTextColor(11,48,92).text('MODULE CODE',m+3,y+4.8);
    d.text('MODULE TITLE',m+keyCodeW+3,y+4.8);d.line(m+keyCodeW,y,m+keyCodeW,y+7);y+=7;
    footerLines.forEach((line,index)=>{
@@ -228,7 +229,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
     const height=Math.max(8,Math.max(codeLines.length,titleLines.length)*4+4);
     if(y+height>H-14){d.addPage();drawPageHeader();y=53;}
     if(index%2===0)d.setFillColor(247,250,253).rect(m,y,W-2*m,height,'F');
-    d.setDrawColor(177,196,218).rect(m,y,W-2*m,height);d.line(m+keyCodeW,y,m+keyCodeW,y+height);
+    d.setDrawColor(177,196,218).rect(m,y,W-2*m,height,'S');d.line(m+keyCodeW,y,m+keyCodeW,y+height);
     d.setFont('helvetica','bold').setFontSize(7.5).setTextColor(8,82,112).text(codeLines,m+3,y+5);
     d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(30,48,70).text(titleLines,m+keyCodeW+3,y+5);y+=height;
    });
