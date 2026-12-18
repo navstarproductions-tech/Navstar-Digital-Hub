@@ -531,7 +531,7 @@ body { overflow-x: clip; }
 .navstar-ticker-star { color:#f5c542; font-size:1.05rem; text-shadow:0 0 7px rgba(245,197,66,.9),0 0 16px rgba(245,197,66,.45); }
 .navstar-ticker-item:nth-child(4n+2) { color:#a7f3d0; text-shadow:0 0 12px rgba(16,185,129,.22); }
 .navstar-ticker-item:nth-child(4n+3) { color:#fde68a; }
-.navstar-ticker-shell:hover .navstar-ticker-track { animation-play-state:paused; }
+
 @keyframes navstar-ticker-rtl { from { transform:translate3d(0,0,0); } to { transform:translate3d(-50%,0,0); } }
 @media (prefers-reduced-motion: reduce) { .navstar-ticker-track { animation-duration:24s; } }
 
@@ -1244,13 +1244,6 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
 }
 
 
-/* Pause the scrolling announcement immediately while the pointer is over it,
-   and while keyboard focus is inside the ticker. */
-.navstar-ticker-shell:is(:hover, :focus-within) .navstar-ticker-track {
-  animation-play-state: paused !important;
-}
-
-
 /* Public header announcement strip: compact dark reference treatment. */
 .navstar-ticker-copy { gap:2rem; padding:.62rem 1.25rem; }
 .navstar-ticker-item {
@@ -1284,3 +1277,8 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
   .navstar-ticker-item { font-size:13px; }
   .navstar-ticker-copy { gap:1.5rem; padding:.55rem .85rem; }
 }
+
+/* Keep the announcement ticker moving continuously, including on hover and keyboard focus. */
+.navstar-ticker-shell .navstar-ticker-track,
+.navstar-ticker-shell:hover .navstar-ticker-track,
+.navstar-ticker-shell:focus-within .navstar-ticker-track { animation-play-state: running !important; }
