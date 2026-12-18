@@ -364,7 +364,7 @@ export async function onRequestPatch({request,env}){
   const result=await env.DB.prepare('UPDATE institution_poll_suggestions SET status=? WHERE id=?').bind(status,safeString(body.suggestionId,80)).run();
   return result.meta?.changes?json({saved:true}):error('Suggestion not found.',404);
  }
- const existing=await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(id).first();if(!existing||!ownerId||(!isManager(actor)&&existing.created_by!==ownerId))return error('Only the poll creator or an administrator can change poll status.',403);
+ const existing=await env.DB.prepare('SELECT id FROM institution_polls WHERE id=?').bind(id).first();if(!existing||!isManager(actor))return error('Only an authorised Navstar administrator can change poll status.',403);
  const status=safeString(body.status,20);
  if(!id||!['open','closed','draft'].includes(status))return error('Invalid poll status.');
  const result=await env.DB.prepare('UPDATE institution_polls SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,id).run();
