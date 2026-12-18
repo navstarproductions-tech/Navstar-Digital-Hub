@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CertificateManagementWorkspace } from '@/components/CertificateManagementWorkspace';
-import { CertificateTemplateStudio } from '@/components/CertificateTemplateStudio';
+import { CertificateTemplateWorkspace } from '@/components/CertificateTemplateWorkspace';
 
 type AcademicRecord = { user_id: string; course_id: string; student_name?: string; course_title: string; status: string; completed_at?: string | null; processing_approved?: boolean; report_card_number?: string; approved_at?: string | null; approved_by?: string; fast_track_requested?: boolean; fast_track_started_at?: string | null; fast_track_evidence?: string; fast_track_detail?: string; fast_tracked_by?: string };
 type Learner = { id: string; name: string; email: string; course_id: string; course_title: string };
@@ -157,7 +157,7 @@ export function CertificateAdminTabs({ selectedTab }: { selectedTab: string }) {
   const RecordsTable = ({rows,action}:{rows:AcademicRecord[];action?:'eligible'|'graduated'}) => <div className="overflow-x-auto rounded-xl border border-slate-200"><table className="min-w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Course</th><th className="p-3">Status</th><th className="p-3">Completion date</th>{action&&<th className="p-3">Action</th>}</tr></thead><tbody>{rows.map(r=><tr key={r.user_id+'|'+r.course_id} className="border-t"><td className="p-3 font-semibold text-slate-900">{r.student_name||r.user_id}</td><td className="p-3">{r.course_title}</td><td className="p-3"><span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">{r.status}</span></td><td className="p-3">{r.completed_at?new Date(r.completed_at).toLocaleDateString('en-KE'):'—'}</td>{action&&<td className="p-3"><Button size="sm" disabled={!!busy} onClick={()=>void setStatus(r,action)}>{busy===r.user_id+'|'+r.course_id?'Saving…':action==='eligible'?'Promote to Complete':'Complete → Graduate'}</Button></td>}</tr>)}</tbody></table></div>;
 
   if(selectedTab==='Certificate Management') return <CertificateManagementWorkspace/>;
-  if(selectedTab==='Certificate Templates') return <CertificateTemplateStudio/>;
+  if(selectedTab==='Certificate Templates') return <CertificateTemplateWorkspace/>;
 
   return <div className="space-y-5 text-slate-900">
     {error&&<p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
