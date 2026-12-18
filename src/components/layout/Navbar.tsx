@@ -128,8 +128,8 @@ export function Navbar() {
       <AnimatePresence>
         {donateOpen && (
           <motion.div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setDonateOpen(false); }}>
-            <motion.div role="dialog" aria-modal="true" aria-label="Donate to Navstar Digital Hub" className="relative max-h-[92svh] w-full max-w-[460px] overflow-y-auto rounded-2xl bg-slate-50 shadow-2xl" initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} transition={{ duration: 0.18 }}>
-              <button type="button" onClick={() => setDonateOpen(false)} aria-label="Close donation form" className="sticky top-2 z-10 ml-auto mr-2 mt-2 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            <motion.div role="dialog" aria-modal="true" aria-label="Donate to Navstar Digital Hub" className="relative max-h-[92svh] w-full max-w-[440px] overflow-y-auto bg-transparent" initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} transition={{ duration: 0.18 }}>
+              <button type="button" onClick={() => setDonateOpen(false)} aria-label="Close donation form" className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-blue-950/90 text-white shadow-md hover:bg-blue-900"><X className="h-4 w-4" /></button>
               <DonationsPage />
             </motion.div>
           </motion.div>
