@@ -15,7 +15,8 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const overall=esc(snapshot.academicSummary?.classification||snapshot.academicSummary?.overallClassification||snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||'');
  const grade=esc(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||'');
  const verifyUrl=origin+'/verify-certificate/'+encodeURIComponent(certificate.publicToken);
- const qr='<img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=2&data='+encodeURIComponent(verifyUrl)+'" alt="Scan to verify certificate">';
+ const issued=date(certificate.issuedAt);
+ const qr=t.showQR===false?'':'<img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=2&data='+encodeURIComponent(verifyUrl)+'" alt="Scan to verify certificate">';
  const logo='<img class="logo" src="'+esc(t.logoUrl||'/Navstar_Official_Logo.jpg')+'" alt="Navstar Digital Hub logo">';
  const badge=t.badgeUrl?'<img class="badge" src="'+esc(t.badgeUrl)+'" alt="Award badge">':'<div class="medal"><span>★</span></div>';
  const seal=t.sealUrl?'<img class="seal" src="'+esc(t.sealUrl)+'" alt="Official seal">':'<div class="seal seal-fallback">NAVSTAR<br><b>OFFICIAL SEAL</b></div>';
@@ -23,7 +24,6 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const base44Values:Record<string,string>={'{{Student_Name}}':String(name),'{{Admission_No}}':String(snapshot.admissionNumber||certificate.studentId||''),'{{Course}}':String(course),'{{Grade}}':String(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||snapshot.academicSummary?.classification||''),'{{Issue_Date}}':String(issued),'{{Certificate_ID}}':String(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo),'{{Serial_Number}}':String(certificate.certificateNo),'{{Completion_Date}}':String(snapshot.completionDate||issued),'{{Intake}}':String(snapshot.intakeLabel||snapshot.intake||''),'{{National_ID}}':String(snapshot.nationalId||''),'{{Course_Duration}}':String(snapshot.courseDuration||'')};
  const base44Body=String(t.bodyText||'').replace(/{{\\s*(Student_Name|Admission_No|Course|Grade|Issue_Date|Certificate_ID|Serial_Number|Completion_Date|Intake|National_ID|Course_Duration)\\s*}}/g,(match,key)=>base44Values['{{'+key+'}}']||'');
  const base44BodyHtml=base44Body?esc(base44Body).replace(/\\r?\\n/g,'<br>'):'';
- const issued=date(certificate.issuedAt);
  const serial=esc(certificate.certificateNo);
  const certId=esc(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo);
  const packageNames=rows.map(r=>esc(r.title||r.moduleTitle||'')).filter(Boolean).join(', ');
@@ -91,12 +91,12 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  <div class="ornament br"><svg viewBox="0 0 160 160" fill="none" stroke="#b99854" stroke-width="4"><path d="M8 150C10 85 30 20 94 8c22-4 43 6 50 25-23-12-40-4-48 11 22-6 38 4 43 21-18-8-34-2-40 12 22-2 32 10 28 27-13-10-27-8-36 4-8 17-20 26-37 25 12-13 12-26 0-34-12 15-28 22-46 18 18-9 25-23 20-38-8 15-20 22-36 18 19-19 21-38 16-58Z"/><path d="M20 140c22-25 38-48 53-80M42 108c-4-20 2-34 19-43M58 82c18 2 28-7 34-22M31 127c-1-16-10-26-24-30M78 56c-1-17 7-29 21-37" stroke-width="2"/></svg></div>
  <svg class="watermark" viewBox="0 0 300 220" fill="#51677a"><rect x="55" y="20" width="190" height="125" rx="7"/><rect x="65" y="30" width="170" height="105" fill="#dbe5e9"/><path d="M25 155h250l-25 18H50zM130 175h40v14h-40zM105 190h90v8h-90z"/></svg>
  <div class="inner"><div class="headrow"><div>${badge}</div><div>${logo}<div class="serial">SERIAL: ${serial}</div></div><div><div class="brand">NAVSTAR DIGITAL HUB</div><div class="brand">HOME OF TECHNOCRATS</div></div></div>
- <h1>${esc(t.heading||'Certificate')}</h1><div class="of">— Of Completion —</div><p class="proud">This is to proudly certify that</p><div class="student">${esc(name)}</div>
- <p class="bodycopy">has successfully completed the course in <b>${esc(course)}</b>${rows.length?', covering the following packages:':'.'}</p>
+ <h1>${esc(t.heading||'Certificate')}</h1><div class="of">— ${esc(t.certificateType||'Completion')} —</div><p class="proud">${base44BodyHtml?'':'This is to proudly certify that'}</p><div class="student">${esc(name)}</div>
+ <p class="bodycopy">${base44BodyHtml||('has successfully completed the course in <b>'+esc(course)+'</b>'+(rows.length?', covering the following packages:':'.'))}</p>
  ${rows.length?'<p class="packages">'+packageNames+'.</p>':''}
  <div class="award">The candidate has demonstrated competence and achieved a Grade of <b>${overall||'—'} ${grade?'('+grade+')':''}</b> and is hereby awarded this Craft Certificate in recognition of outstanding performance and dedication to digital literacy.</div>
  <div class="awarded">Awarded on: &nbsp;<b>${issued}</b></div>
- <div class="signature-row"><div class="sign"><strong>ADMINISTRATOR</strong>${signature}<div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: ${issued}</small></div><div class="rightmeta">${qr}<div class="certid">CERT ID: ${certId}</div></div><div class="sign right"><strong>PRINCIPAL</strong><div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: ${issued}</small></div></div>
+ <div class="signature-row">${t.showSignatures===false?'':'<div class="sign"><strong>ADMINISTRATOR</strong>'+signature+'<div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}<div class="rightmeta">${qr}<div class="certid">CERT ID: ${certId}</div></div>${t.showSignatures===false?'':'<div class="sign right"><strong>PRINCIPAL</strong><div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}</div>
  </div></div></section>
  <section class="page back"><div class="backhead"><h2>VERIFIED RESULTS</h2><small>DATE GENERATED: ${esc(generated)} (Africa/Nairobi)<br>Results verified against the institution grading system</small></div>
  <svg class="backwater" viewBox="0 0 300 220" fill="#52677a"><rect x="55" y="20" width="190" height="125" rx="7"/><rect x="65" y="30" width="170" height="105" fill="#dbe5e9"/><path d="M25 155h250l-25 18H50zM130 175h40v14h-40zM105 190h90v8h-90z"/></svg>
