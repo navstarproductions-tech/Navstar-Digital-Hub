@@ -1216,3 +1216,29 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
   main.navstar-pay-card-page > div, main.navstar-donations-card-page > section:first-child > div.container,
   main.navstar-donations-card-page form.navstar-donation-form-card { max-width:100% !important; }
 }
+
+
+/* Donation popup: the form itself is the single card; no card nested inside another. */
+main.navstar-donations-card-page {
+  display:block !important; width:100% !important; max-width:100% !important;
+  min-height:0 !important; height:auto !important; margin:0 !important;
+  padding:0 !important; background:transparent !important;
+}
+main.navstar-donations-card-page > section:first-child {
+  display:block !important; width:100% !important; max-width:100% !important;
+  min-height:0 !important; height:auto !important; margin:0 !important;
+  padding:0 !important; background:transparent !important;
+}
+main.navstar-donations-card-page > section:first-child > div.container {
+  display:block !important; width:100% !important; max-width:420px !important;
+  margin:0 auto !important; padding:0 !important;
+}
+main.navstar-donations-card-page form.navstar-donation-form-card {
+  width:100% !important; max-width:420px !important; min-height:0 !important;
+  height:auto !important; margin:0 !important; border-radius:16px !important;
+}
+main.navstar-donations-card-page > section:nth-child(2) { display:none !important; }
+@media(max-width:480px) {
+  main.navstar-donations-card-page > section:first-child > div.container,
+  main.navstar-donations-card-page form.navstar-donation-form-card { max-width:100% !important; }
+}
