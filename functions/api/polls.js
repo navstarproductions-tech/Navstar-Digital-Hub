@@ -324,7 +324,7 @@ export async function onRequestPatch({request,env}){
    const matched={...storedMatch,...submittedMatch};
    return {
     name:option,
-    photoUrl:safeString(matched.photoUrl||matched.photo_url||matched.photoURL,600),
+    photoUrl:safeString(submittedMatch.photoUrl||submittedMatch.photo_url||submittedMatch.photoURL||storedMatch.photoUrl||storedMatch.photo_url||storedMatch.photoURL,600),
     party:safeString(matched.party,120),
     position:safeString(matched.position,120),
     biography:safeString(matched.biography,1200),
