@@ -136,7 +136,7 @@ export function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-      {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/40 bg-[#050b1d] text-slate-100" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message.toLocaleUpperCase()}</span></span>)}</div></div></div>}
+      {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/40 bg-[#050b1d] text-slate-100" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message}</span></span>)}</div></div></div>}
       <AdmissionsLookupModal open={admissionsOpen} onClose={() => setAdmissionsOpen(false)} />
       <AnimatePresence>
         {donateOpen && (
