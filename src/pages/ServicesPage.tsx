@@ -94,7 +94,7 @@ export function ServicesPage() {
     { title: 'Digital Marketing', description: 'Online visibility and digital promotion.', icon: ArrowRight, tint: 'emerald' },
   ];
   const cartCount = count;
-  return <main className="min-h-screen bg-[#050b1b] pb-24 text-white">
+  return <main className="navstar-services-page bg-[#050b1b] pb-16 text-white">
     <section className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
