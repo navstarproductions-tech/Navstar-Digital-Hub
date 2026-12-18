@@ -37,7 +37,6 @@ export function LoginPage() {
   const [staffId, setStaffId] = useState('');
   const [staffNationalId, setStaffNationalId] = useState('');
   const [staffPreview, setStaffPreview] = useState<StaffPreview | null>(null);
-  const [useEmailLogin, setUseEmailLogin] = useState(false);
   const [scanState, setScanState] = useState<'idle' | 'scanning' | 'found' | 'notFound'>('idle');
   const [celebrating, setCelebrating] = useState(false);
   const [brandingSettings, setBrandingSettings] = useState<Record<string,string>>({});
@@ -71,21 +70,6 @@ export function LoginPage() {
       if (!response.ok || !result.user) throw new Error(result.error ?? 'Sign-in could not be completed. Check your details or contact Navstar.');
       try { localStorage.setItem('navstar:lastRole', result.user.role); } catch { /* Optional routing preference only. */ }
       navigate(result.user.mustChangePassword ? '/change-password' : destination('/student-portal'), { replace: true });
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Sign-in could not be completed.'); }
-    finally { setLoading(false); }
-  };
-
-  const signInWithEmail = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    setLoading(true); setStatus('');
-    try {
-      const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role, email: formData.get('email'), password: formData.get('password') }) });
-      const result = await readApiResponse<{ error?: string; user?: { role: string; mustChangePassword: boolean } }>(response);
-      if (!result.user) throw new Error(result.error || 'Sign-in could not be completed.');
-      try { localStorage.setItem('navstar:lastRole', result.user.role); } catch { /* Optional routing preference only. */ }
-      const fallback = result.user.role === 'admin' ? '/admin' : result.user.role === 'student' ? '/student-portal' : `/portals/${result.user.role}`;
-      navigate(result.user.mustChangePassword ? '/change-password' : destination(fallback), { replace: true });
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Sign-in could not be completed.'); }
     finally { setLoading(false); }
   };
@@ -267,12 +251,12 @@ export function LoginPage() {
           <p className="mt-1 text-xs leading-5 text-slate-300">Enter your details to access the selected portal.</p>
           {!isStaff ? (
             <form onSubmit={signInStudent} className="mt-3 space-y-2.5">
-              <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Student email address</Label><Input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm text-white placeholder:text-slate-500" /></div>
+              <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Admission number or email address</Label><Input id="email" name="email" type="text" autoComplete="username" placeholder="Admission number or you@example.com" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm text-white placeholder:text-slate-500" /></div>
               <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-sm text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
               <Button type="submit" disabled={loading} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 text-sm font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
               <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
             </form>
-          ) : useEmailLogin ? (
+          ) : !staffPreview ? (
             <form onSubmit={signInWithEmail} className="mt-2.5 space-y-2.5">
               <div className="space-y-2"><Label htmlFor="staff-email" className="font-bold text-slate-200">Registered email address</Label><Input id="staff-email" name="email" type="email" autoComplete="username" required placeholder="staff@example.com" className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
               <div className="space-y-2"><Label htmlFor="staff-password" className="font-bold text-slate-200">Password</Label><Input id="staff-password" name="password" type="password" autoComplete="current-password" required placeholder="Enter your password" className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
@@ -285,7 +269,6 @@ export function LoginPage() {
               <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/5 p-4 text-sm leading-6 text-slate-300">Enter your official Staff ID. Navstar will validate the staff register, display your matched profile and masked contact details, then request your National ID.</div>
               <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-slate-200">Staff ID</Label><Input id="staffId" value={staffId} onChange={event => setStaffId(event.target.value.toUpperCase())} autoComplete="off" placeholder={role === 'admin' ? 'AD12345' : role === 'finance' ? 'FN12345' : role === 'principal' ? 'PR12345' : role === 'tutor' ? 'TU12345' : 'AM12345'} required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
               <Button type="submit" disabled={loading || !staffId.trim()} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Searching staff register…</> : 'Validate Staff ID'}</Button>
-              <button type="button" onClick={() => { setUseEmailLogin(true); setStatus(''); }} className="w-full text-xs font-semibold text-cyan-300 hover:text-white">Forgot Staff ID? Sign in using email and password</button>
             </form>
           ) : (
             <form onSubmit={verifyStaff} className="mt-3 space-y-2.5">
