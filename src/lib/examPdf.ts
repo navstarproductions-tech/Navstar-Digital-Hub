@@ -17,6 +17,7 @@ export async function downloadTimetablePdf(rows:{title:string;courseTitle?:strin
  const date=(value:string)=>new Date(value).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric'});
  const time=(value:string)=>new Date(value).toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
  const keys=[...new Map(sorted.map(row=>[row.moduleCode||row.moduleTitle||row.title,(row.moduleCode||'—')+'  —  '+(row.moduleTitle||row.title)])).values()];
- let prior='';let dayNo=0;const data=sorted.map(row=>{const key=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.startsAt));const first=key!==prior;if(first){dayNo++;prior=key;}return [first?'DAY '+dayNo+'\\n'+day(row.startsAt)+'\\n'+date(row.startsAt):'',time(row.startsAt)+' – '+(row.endsAt?time(row.endsAt):'—'),row.moduleCode||'—',row.venue||'LMS'];});\n const courseNames=[...new Set(sorted.map(row=>row.courseTitle).filter(Boolean))];
+ let prior='';let dayNo=0;const data=sorted.map(row=>{const key=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.startsAt));const first=key!==prior;if(first){dayNo++;prior=key;}return [first?'DAY '+dayNo+'\\n'+day(row.startsAt)+'\\n'+date(row.startsAt):'',time(row.startsAt)+' – '+(row.endsAt?time(row.endsAt):'—'),row.moduleCode||'—',row.venue||'LMS'];});
+ const courseNames=[...new Set(sorted.map(row=>row.courseTitle).filter(Boolean))];
  await downloadNavstarTablePdf('EXAMINATIONS TIMETABLE',['DAY / DATE','TIME (EAT)','MODULE CODE','VENUE'],data,'navstar-examinations-timetable.pdf',keys,courseNames.join(' · '));
 }
