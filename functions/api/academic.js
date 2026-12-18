@@ -660,6 +660,20 @@ export async function onRequestPost({request,env}){
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'graduate_serial_processing_fast_tracked', 'graduation', key).run();
     return json({saved:true,fastTrackStartedAt:records[key].fastTrackStartedAt,reportCardNo:reportCard.report_card_no});
   }
+  if(action==='confirm_graduate_certificate_delivery'){
+    const access=await requireRole(request,env,['admin']);if(access.response)return access.response;
+    const certificateId=safeString(body.certificateId,80),method=safeString(body.method,20)||'manual';
+    if(!['manual','envelope_qr'].includes(method))return error('Choose a valid certificate delivery method.');
+    const certificate=await env.DB.prepare('SELECT id,user_id,course_id,certificate_no FROM student_certificates WHERE id=? AND status=\'issued\'').bind(certificateId).first();
+    if(!certificate)return error('An issued certificate record is required before confirming delivery.',404);
+    const row=await env.DB.prepare('SELECT settings_json FROM certificate_settings WHERE id=1').first();let config={};try{config=JSON.parse(row?.settings_json||'{}')}catch{}
+    const records=config.graduateSerialProcessing||{},key=certificate.user_id+'|'+certificate.course_id,previous=records[key]||{};
+    records[key]={...previous,deliveredAt:new Date().toISOString(),deliveredBy:user.name||user.email||'Admin',deliveryMethod:method,deliveredCertificateNo:certificate.certificate_no};
+    config.graduateSerialProcessing=records;
+    await env.DB.prepare("INSERT INTO certificate_settings(id,settings_json,updated_by,updated_at) VALUES(1,?,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET settings_json=excluded.settings_json,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(config),user.id).run();
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(uuid(),user.id,'graduate_certificate_delivery_confirmed','student_certificate',certificateId).run();
+    return json({saved:true,deliveredAt:records[key].deliveredAt,method});
+  }
   if(action==='set_graduation_status'){
     const access=await requireRole(request,env,['admin']);if(access.response)return access.response;
     const studentId=safeString(body.studentId,80),status=safeString(body.status,20);
