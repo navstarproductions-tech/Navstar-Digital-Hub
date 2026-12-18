@@ -145,7 +145,18 @@ export function DonationsPage() {
           <p className="mt-5 text-sm font-extrabold text-emerald-800">NAVSTAR DIGITAL HUB — HOME OF TECHNOCRATS</p>
         </div>
       </section>
-      {paymentStage !== 'idle' && (
+      {paymentStage === 'processing' ? (
+        <div className="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-5 bg-slate-950/75 p-6 text-center text-white backdrop-blur-sm" role="status" aria-live="polite">
+          <div className="relative flex h-24 w-24 items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-[7px] border-white/20 border-t-amber-300 border-r-emerald-300 animate-spin" />
+            <Smartphone className="h-9 w-9 text-white" />
+          </div>
+          <div className="max-w-xs">
+            <h2 className="text-xl font-extrabold">Processing your donation</h2>
+            <p className="mt-2 text-sm leading-6 text-blue-100">Check your phone for the M-Pesa prompt and enter your PIN only on the official Safaricom screen.</p>
+          </div>
+        </div>
+      ) : (paymentStage !== 'idle' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
           <section role="dialog" aria-modal="true" aria-labelledby="donation-status-title" className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-white/30 bg-white text-center shadow-2xl">
             <div className={'px-6 pb-7 pt-8 text-white ' + (paymentStage === 'success' ? 'bg-gradient-to-br from-emerald-700 to-emerald-500' : paymentStage === 'error' ? 'bg-gradient-to-br from-rose-800 to-rose-600' : 'bg-gradient-to-br from-blue-950 via-blue-800 to-emerald-800')}>
@@ -166,7 +177,7 @@ export function DonationsPage() {
             {paymentStage !== 'processing' && <button type="button" aria-label="Close donation status" onClick={() => setPaymentStage('idle')} className="absolute right-3 top-3 rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25"><X className="h-4 w-4" /></button>}
           </section>
         </div>
-      )}
+      ))}
     </main>
   );
 }
