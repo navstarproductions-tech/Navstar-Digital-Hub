@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Menu, X, ShoppingCart, UserRound, LogOut } from 'lucide-react';
 import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
+import { DonationsPage } from '@/pages/DonationsPage';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -30,6 +31,7 @@ export function Navbar() {
   const [ticker, setTicker] = useState({ enabled: true, messages: ['WELCOME TO NAVSTAR DIGITAL HUB — HOME OF TECHNOCRATS', 'PROFESSIONAL COMPUTER TRAINING • CYBER SERVICES • PRINTING & BRANDING • DIGITAL SOLUTIONS', 'CALL US: 0797 688576 / 0706 637485', 'EMAIL: NAVSTARDIGITALHUB@GMAIL.COM'] });
   useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message).toLocaleUpperCase()) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
+  const [donateOpen, setDonateOpen] = useState(false);
   const brandName = 'NAVSTAR DIGITAL HUB';
   const [signedInUser, setSignedInUser] = useState<{ name: string; role?: string } | null>(null);
   const navigate = useNavigate();
@@ -83,6 +85,8 @@ export function Navbar() {
           <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 2xl:gap-1">
             {primaryNavigation.map((item) => item.to === '#admissions'
               ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 hover:bg-white/10 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
+              : item.to === '/donations'
+                ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3" aria-haspopup="dialog">{item.label}</button>
               : item.external
                 ? <a key={item.to} href={item.to} className="whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white 2xl:px-3">{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors 2xl:px-3 ${isActive ? 'bg-amber-300 text-blue-950 shadow-md shadow-amber-400/20' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
@@ -110,7 +114,7 @@ export function Navbar() {
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {[...primaryNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
+              {[...primaryNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '/donations' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonateOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
               {signedInUser ? <div className="rounded-xl border border-amber-300/50 bg-white/10 px-3 py-3 text-sm font-bold text-white sm:col-span-2">Hi, {signedInUser.name}</div> : <Link to="/account" className="rounded-xl bg-amber-300 px-3 py-3 text-sm font-extrabold text-blue-950" onClick={closeMenu}>Log in / Sign up</Link>}
               <Link to="/login?role=student" className="rounded-xl border border-emerald-400/60 px-3 py-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/15" onClick={closeMenu}>Student Gateway</Link>
               <Link to="/services#service-cart" className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 hover:bg-white/10" onClick={closeMenu}>Your orders / Cart</Link>
@@ -121,6 +125,16 @@ export function Navbar() {
       </AnimatePresence>
       {ticker.enabled && ticker.messages.length > 0 && <div className="navstar-ticker-shell border-b border-amber-300/40 bg-gradient-to-r from-[#020817] via-[#0b2450] to-[#020817] text-white" aria-label="Navstar announcements"><div className="navstar-ticker-track"><div className="navstar-ticker-copy">{[...ticker.messages, ...ticker.messages].map((message, index) => <span key={index} className="navstar-ticker-item"><span className="navstar-ticker-star">✦</span><span>{message.toLocaleUpperCase()}</span></span>)}</div></div></div>}
       <AdmissionsLookupModal open={admissionsOpen} onClose={() => setAdmissionsOpen(false)} />
+      <AnimatePresence>
+        {donateOpen && (
+          <motion.div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setDonateOpen(false); }}>
+            <motion.div role="dialog" aria-modal="true" aria-label="Donate to Navstar Digital Hub" className="relative max-h-[92svh] w-full max-w-[460px] overflow-y-auto rounded-2xl bg-slate-50 shadow-2xl" initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} transition={{ duration: 0.18 }}>
+              <button type="button" onClick={() => setDonateOpen(false)} aria-label="Close donation form" className="sticky top-2 z-10 ml-auto mr-2 mt-2 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md hover:bg-slate-100"><X className="h-4 w-4" /></button>
+              <DonationsPage />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 }
