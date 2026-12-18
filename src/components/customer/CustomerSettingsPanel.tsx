@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Mail, Phone, ShieldCheck, Save, KeyRound } from 'lucide-react';
+import { Mail, Phone, ShieldCheck, Save } from 'lucide-react';
 
 type Customer={fullName:string;email:string;phone?:string|null;profile?:Record<string,string>};
 export function CustomerSettingsPanel(){
