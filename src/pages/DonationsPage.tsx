@@ -7,7 +7,6 @@ import { formatEATDateTime } from '@/lib/datetime';
 import { downloadReceiptHtmlPdf } from '@/lib/receipt-pdf';
 import { mpesaFeedback } from '@/lib/mpesa-feedback';
 
-const amounts = [1, 10, 20, 30, 40, 50, 100, 200, 500, 1000];
 
 type DonationResponse = { id?: string; reference?: string; error?: string };
 type PaymentResponse = { id?: string; reference?: string; message?: string; error?: string; authenticated?: boolean };
