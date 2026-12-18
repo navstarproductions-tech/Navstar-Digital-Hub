@@ -45,7 +45,7 @@ export async function onRequestPut({ request, env }) {
   const access = await requireRole(request, env, ['admin']);
   if (access.response) return access.response;
   let body;
-  try { body = await readJson(request, 20000); } catch { return error('Invalid certificate template settings.'); }
+  try { body = await readJson(request, 1000000); } catch { return error('Invalid certificate template settings.'); }
   const input = body?.settings;
   if (!input || typeof input !== 'object' || Array.isArray(input)) return error('Certificate template settings are required.');
   const textFields = ['institutionName','motto','heading','subheading','statement','closingStatement','footerText'];
@@ -82,7 +82,9 @@ export async function onRequestPut({ request, env }) {
     const presentationUrl = String(item?.presentationUrl || '').trim();
     const presentationName = String(item?.presentationName || '').trim().slice(0,180);
     if (!id || !name || ((!backgroundUrl || !backgroundUrl.startsWith('/api/media/')) && (!presentationUrl || !presentationUrl.startsWith('/api/media/'))) || (backgroundUrl && (!backgroundUrl.startsWith('/api/media/') || backgroundUrl.length > 300)) || (presentationUrl && (!presentationUrl.startsWith('/api/media/') || presentationUrl.length > 300))) return error('Each library item needs a Navstar-managed PowerPoint file or background image.');
-    settings.templateLibrary.push({id,name,url:backgroundUrl||presentationUrl,backgroundUrl,presentationUrl,presentationName,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape'});
+    const design = item.design && typeof item.design === 'object' && Array.isArray(item.design.elements) ? item.design : null;
+    if (design && (design.elements.length > 250 || JSON.stringify(design).length > 750000)) return error('A saved certificate design is too large.');
+    settings.templateLibrary.push({id,name,url:backgroundUrl||presentationUrl,backgroundUrl,presentationUrl,presentationName,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape',...(design ? {design} : {})});
   }
   const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
   const assignments = input.courseTemplates && typeof input.courseTemplates === 'object' && !Array.isArray(input.courseTemplates) ? input.courseTemplates : {};
