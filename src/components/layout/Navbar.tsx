@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, ShoppingCart, UserRound, LogOut, Home, GraduationCap, Grid3X3, Users, Mail, BarChart3, Music2 } from 'lucide-react';
+import { Menu, X, ShoppingCart, UserRound } from 'lucide-react';
 import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { DonationsPage } from '@/pages/DonationsPage';
 import { useEffect, useState } from 'react';
@@ -22,6 +22,7 @@ const primaryNavigation: NavigationItem[] = [
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
@@ -72,20 +73,6 @@ export function Navbar() {
   }, []);
 
   const closeMenu = () => { setIsOpen(false); };
-  const navigationIcon = (label: string) => {
-    const iconClass = 'h-4 w-4 shrink-0';
-    switch (label) {
-      case 'Home': return <Home className={iconClass} />;
-      case 'Courses': return <GraduationCap className={iconClass} />;
-      case 'Services': return <Grid3X3 className={iconClass} />;
-      case 'Campus Life': return <Users className={iconClass} />;
-      case 'Admission Letters': return <Mail className={iconClass} />;
-      case 'Analytics': return <BarChart3 className={iconClass} />;
-      case 'Music': return <Music2 className={iconClass} />;
-      default: return null;
-    }
-  };
-
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b border-amber-300/70 bg-gradient-to-r from-[#2447ad] via-[#315bd0] to-[#2447ad] text-white shadow-lg shadow-blue-950/20">
       <div className="w-full px-2 sm:px-3 lg:px-4 2xl:px-6">
@@ -97,7 +84,7 @@ export function Navbar() {
 
           <div className="hidden xl:flex min-w-0 flex-1 items-center justify-center gap-0 px-0.5">
             {primaryNavigation.map((item) => item.to === '#admissions'
-              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-blue-50 hover:bg-white/10" aria-haspopup="dialog">{navigationIcon(item.label)}{item.label}</button>
+              ? <button key={item.to} type="button" onClick={() => setAdmissionsOpen(true)} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-blue-50 hover:bg-white/10" aria-haspopup="dialog">{item.label}</button>
               : item.to === '/donations'
                 ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{navigationIcon(item.label)}{item.label}</button>
               : item.external
@@ -107,11 +94,13 @@ export function Navbar() {
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
             <Link to="/login?role=student" className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap rounded-lg border border-slate-950 bg-slate-950 px-3 py-2 text-xs font-bold text-white shadow-md transition hover:bg-slate-800">Student Gateway</Link>
-            {signedInUser ? <div className="hidden md:flex max-w-[190px] items-center gap-2 rounded-xl border border-amber-300/70 bg-white/10 px-3 py-2 text-xs font-bold text-white" title={signedInUser.name}><UserRound className="h-4 w-4 shrink-0 text-amber-300"/><span className="truncate">Hi, {signedInUser.name}</span></div> : <Button asChild size="sm" className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap rounded-lg border border-emerald-400/60 bg-gradient-to-r from-[#0875b9] to-[#16a34a] px-3 py-2 text-xs font-extrabold text-white shadow-md hover:brightness-110"><Link to="/account"><UserRound className="mr-1.5 h-4 w-4"/>Log in / Sign up</Link></Button>}
+            <div className="relative">
+              {signedInUser ? <button type="button" onClick={() => setAccountMenuOpen(value => !value)} aria-label="Account menu" aria-expanded={accountMenuOpen} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/80 bg-blue-950/70 text-white shadow-sm hover:bg-blue-900"><UserRound className="h-5 w-5"/></button> : <Link to="/account" aria-label="Account" title="Account" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5"/></Link>}
+              {signedInUser && accountMenuOpen && <div className="absolute right-0 top-full z-[80] mt-2 w-52 rounded-xl border border-slate-200/20 bg-[#071a38] p-2 text-white shadow-xl"><div className="border-b border-white/10 px-3 py-2"><div className="truncate text-sm font-semibold">{signedInUser.name}</div><div className="text-xs text-blue-200">{signedInUser.role || "Account"}</div></div><Link to="/account" onClick={() => setAccountMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">My account</Link><button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-amber-200 hover:bg-white/10">Log out</button></div>}
+            </div>
             <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 hover:text-amber-300">
               <ShoppingCart className="h-6 w-6" />
             </Link>
-            {signedInUser && <Button size="sm" variant="ghost" className="hidden xl:inline-flex rounded-xl text-white hover:bg-white/10 hover:text-amber-300" onClick={signOut}><LogOut className="mr-1.5 h-4 w-4"/>Log out</Button>}
             <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 2xl:hidden">
               {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
