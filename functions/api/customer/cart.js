@@ -16,7 +16,7 @@ export async function onRequestPost({request,env}){
  const action=safeString(body.action,16),type=safeString(body.itemType,12),itemId=safeString(body.itemId,100);
  let cart=await env.DB.prepare('SELECT id FROM customer_carts WHERE customer_id=?').bind(customer.id).first();
  if(!cart){const id=uuid();await env.DB.prepare('INSERT INTO customer_carts (id,customer_id) VALUES (?,?)').bind(id,customer.id).run();cart={id};}
- if(action==='clear'){await env.DB.prepare('DELETE FROM customer_cart_items WHERE cart_id=?').bind(cart.id).run();}
+ if(action==='clear'){if(type&&['service','course'].includes(type))await env.DB.prepare('DELETE FROM customer_cart_items WHERE cart_id=? AND item_type=?').bind(cart.id,type).run();else await env.DB.prepare('DELETE FROM customer_cart_items WHERE cart_id=?').bind(cart.id).run();}
  else if(action==='remove'){if(!itemId||!['service','course'].includes(type))return error('Choose a valid cart item.');await env.DB.prepare('DELETE FROM customer_cart_items WHERE cart_id=? AND item_type=? AND item_id=?').bind(cart.id,type,itemId).run();}
  else if(action==='add'||action==='update'){
   if(!itemId||!['service','course'].includes(type))return error('Choose a valid cart item.');
