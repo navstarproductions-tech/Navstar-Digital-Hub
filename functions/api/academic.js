@@ -450,7 +450,16 @@ export async function onRequestPost({request,env}){
     await audit('assessment_archived','assessment',assessmentId);
     return json({archived:true});
   }
-  if(action==='reset_exam_timetable'){\n    const access=await requireRole(request,env,adminRoles);if(access.response)return access.response;\n    const selectedCourse=safeString(body.courseId,80);\n    if(selectedCourse&&!(await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(selectedCourse).first()))return error('Selected course was not found.',404);\n    const result=selectedCourse\n      ?await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE course_id=? AND archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").bind(selectedCourse).run()\n      :await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").run();\n    await audit('exam_timetable_reset','exam_timetable',selectedCourse||'all');\n    return json({reset:true,changes:result.meta?.changes||0,preserved:true});\n  }\n  if(action==='generate_exam_timetable'){
+  if(action==='reset_exam_timetable'){
+    const access=await requireRole(request,env,adminRoles);if(access.response)return access.response;
+    const selectedCourse=safeString(body.courseId,80);
+    if(selectedCourse&&!(await env.DB.prepare('SELECT id FROM courses WHERE id=?').bind(selectedCourse).first()))return error('Selected course was not found.',404);
+    const result=selectedCourse
+      ?await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE course_id=? AND archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").bind(selectedCourse).run()
+      :await env.DB.prepare(\"UPDATE course_assessments SET status='draft',starts_at=NULL,due_at=NULL WHERE archived_at IS NULL AND starts_at IS NOT NULL AND lower(assessment_type) IN ('exam','final','final_exam','final examination')\").run();\n    await audit('exam_timetable_reset','exam_timetable',selectedCourse||'all');
+    return json({reset:true,changes:result.meta?.changes||0,preserved:true});
+  }
+  if(action==='generate_exam_timetable'){
     const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
     const rules=body.rules&&typeof body.rules==='object'?body.rules:{};
     const startText=safeString(rules.startDate,10),endText=safeString(rules.endDate,10);
@@ -470,7 +479,14 @@ export async function onRequestPost({request,env}){
       if(Number(active?.n||0)<1)continue;
       const modules=(await env.DB.prepare(`SELECT id,title,module_code FROM course_modules WHERE course_id=? AND status='published' ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=course_modules.id AND mt.tutor_user_id=?)':''} ORDER BY sort_order,title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
       if(!modules.length)continue;
-      const moduleKey=(m)=>String(m.module_code||m.title||'').trim().toLowerCase().replace(/\\s+/g,' ');\n      const uniqueModules=[...new Map(modules.map(m=>[moduleKey(m),m])).values()];\n      const papers=(await env.DB.prepare(`SELECT a.id,a.module_id,a.duration_minutes,a.title,a.status,a.created_at,m.module_code,m.title AS module_title FROM course_assessments a JOIN course_modules m ON m.id=a.module_id WHERE a.course_id=? AND a.archived_at IS NULL AND a.module_id IS NOT NULL AND lower(a.assessment_type) IN ('exam','final','final_exam','final examination') ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=a.module_id AND mt.tutor_user_id=?)':''} ORDER BY a.module_id,CASE a.status WHEN 'published' THEN 0 ELSE 1 END,a.created_at DESC,a.title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];\n      const uniquePapers=new Map();\n      for(const paper of papers){const key=moduleKey({module_code:paper.module_code,title:paper.module_title});if(!uniquePapers.has(key))uniquePapers.set(key,paper);}\n      const selectedPapers=uniqueModules.map(m=>uniquePapers.get(moduleKey(m))).filter(Boolean);\n      if(selectedPapers.length!==uniqueModules.length)continue;\n      ready.push({course,papers:selectedPapers});
+      const moduleKey=(m)=>String(m.module_code||m.title||'').trim().toLowerCase().replace(/\s+/g,' ');
+      const uniqueModules=[...new Map(modules.map(m=>[moduleKey(m),m])).values()];
+      const papers=(await env.DB.prepare(`SELECT a.id,a.module_id,a.duration_minutes,a.title,a.status,a.created_at,m.module_code,m.title AS module_title FROM course_assessments a JOIN course_modules m ON m.id=a.module_id WHERE a.course_id=? AND a.archived_at IS NULL AND a.module_id IS NOT NULL AND lower(a.assessment_type) IN ('exam','final','final_exam','final examination') ${user.role==='tutor'?'AND EXISTS (SELECT 1 FROM module_tutor_assignments mt WHERE mt.module_id=a.module_id AND mt.tutor_user_id=?)':''} ORDER BY a.module_id,CASE a.status WHEN 'published' THEN 0 ELSE 1 END,a.created_at DESC,a.title`).bind(course.id,...(user.role==='tutor'?[user.id]:[])).all()).results||[];
+      const uniquePapers=new Map();
+      for(const paper of papers){const key=moduleKey({module_code:paper.module_code,title:paper.module_title});if(!uniquePapers.has(key))uniquePapers.set(key,paper);}
+      const selectedPapers=uniqueModules.map(m=>uniquePapers.get(moduleKey(m))).filter(Boolean);
+      if(selectedPapers.length!==uniqueModules.length)continue;
+      ready.push({course,papers:selectedPapers});
     }
     if(!ready.length)return error('No course is ready. Each selected course needs active students, published modules and one final examination paper for every module.');
     const statements=[],scheduledPapers=[],affectedCourses=[];
