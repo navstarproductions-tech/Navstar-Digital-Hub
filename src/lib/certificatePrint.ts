@@ -38,11 +38,11 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
    if(el.kind==='rect')return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+esc(el.fill||'none')+'" stroke="'+esc(el.stroke||'#b89548')+'" stroke-width="'+(Number(el.strokeWidth)||2)+'"/>';
    if(el.kind==='ellipse')return '<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+(w/2)+'" ry="'+(h/2)+'" fill="'+esc(el.fill||'none')+'" stroke="'+esc(el.stroke||'#b89548')+'" stroke-width="'+(Number(el.strokeWidth)||2)+'"/>';
    if(el.kind==='line')return '<line x1="'+x+'" y1="'+(y+h/2)+'" x2="'+(x+w)+'" y2="'+(y+h/2)+'" stroke="'+esc(el.stroke||'#17243a')+'" stroke-width="'+(Number(el.strokeWidth)||3)+'"/>';
-   if(el.kind==='image'&&el.src)return '<image href="'+esc(el.src)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';
+   if(el.kind==='image'&&el.src){const imageUrl=String(el.src).startsWith('http')?String(el.src):origin+String(el.src);return '<image href="'+esc(imageUrl)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';}
    return '';
   }).join('');
   const bg=design.background||t.backgroundUrl||'';
-  const bgNode=bg.startsWith('/api/media/')?'<image href="'+esc(bg)+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice"/>':'<rect width="100%" height="100%" fill="'+esc(bg||'#fffdf5')+'"/>';
+  const bgUrl=bg.startsWith('http')?bg:origin+bg;const bgNode=bg.startsWith('/api/media/')||bg.startsWith('http')?'<image href="'+esc(bgUrl)+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice"/>':'<rect width="100%" height="100%" fill="'+esc(bg||'#fffdf5')+'"/>';
   const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+bgNode+'<rect x="5" y="5" width="'+(W-10)+'" height="'+(H-10)+'" fill="none" stroke="'+esc(t.accentColor||'#b89548')+'" stroke-width="8"/>'+nodes+'</svg>';
   return 'url("data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)+'") center/100% 100% no-repeat';
  };
