@@ -80,7 +80,7 @@ export function PayPage() {
   const returnToDetails=()=>{setPayment(null);setMessage('');setPaymentAuthenticated(false);};
   const resetPayment=()=>{setPayment(null);setMessage('');setCustomerName('');setPhone('');setServiceId('');setAmount('');setDescription('');setPaymentAuthenticated(false);};
 
-  return <main className="min-h-[70vh] bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 px-4 py-8 text-white sm:py-12">
+  return <main className="navstar-pay-card-page min-h-[70vh] bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 px-4 py-8 text-white sm:py-12">
     <div className="mx-auto max-w-4xl">
       <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-200 hover:text-white"><ArrowLeft className="h-4 w-4"/>Back to Navstar</Link>
       <div className="mt-5 grid gap-5 lg:grid-cols-[.82fr_1.18fr]">
