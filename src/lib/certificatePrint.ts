@@ -31,6 +31,8 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const gradingRows=grades.map((g:any)=>'<tr><td>'+esc(g.remarks||g.classification||g.label||'—')+'</td><td>'+esc(g.grade||'—')+'</td><td>'+esc(g.min??g.minimum??'—')+'% - '+esc(g.max??g.maximum??'—')+'%</td></tr>').join('');
  const generated=new Date().toLocaleString('en-GB',{timeZone:'Africa/Nairobi',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
  const primary=esc(t.primaryColor||'#19345f'),gold=esc(t.accentColor||'#b89548');
+ const pageOrientation=t.orientation==='portrait'?'portrait':'landscape';
+ const pageWidth=pageOrientation==='portrait'?'210mm':'297mm',pageHeight=pageOrientation==='portrait'?'297mm':'210mm';
  const renderDesign=()=>{
   const design=t.design;if(!design||!Array.isArray(design.elements))return '';
   const W=design.orientation==='portrait'?794:1123,H=design.orientation==='portrait'?1123:794;
@@ -54,8 +56,8 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const w=window.open('','_blank','width=1200,height=900');if(!w){onBlocked();return;}
  w.document.open();
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Certificate - ${serial}</title><style>
- @page{size:A4 landscape;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#17243a;font-family:Georgia,'Times New Roman',serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .page{width:297mm;height:210mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:8mm;background:#071b35}
+ @page{size:A4 ${pageOrientation};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#17243a;font-family:Georgia,'Times New Roman',serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .page{width:${pageWidth};height:${pageHeight};position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:8mm;background:#071b35}
  .page:last-child{page-break-after:auto;break-after:auto}
  .circuit{position:absolute;inset:0;background-color:#061a34;background-image:radial-gradient(circle at 12% 18%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 88% 22%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 20% 84%,#40d8ee 0 1px,transparent 2px),repeating-linear-gradient(135deg,transparent 0 18px,rgba(24,185,218,.2) 19px 20px,transparent 21px 34px),repeating-linear-gradient(45deg,transparent 0 30px,rgba(24,185,218,.13) 31px 32px,transparent 33px 52px)}
  .certificate{position:absolute;inset:9mm;border:${t.borderStyle==='none'?'none':(t.borderStyle==='double'?'5px double ':'3px solid ')+gold};border-radius:12mm;background:${frontBackground};box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #d9c58d,inset 0 0 0 8px #fff;overflow:hidden}
@@ -96,7 +98,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  ${rows.length?'<p class="packages">'+packageNames+'.</p>':''}
  <div class="award">The candidate has demonstrated competence and achieved a Grade of <b>${overall||'—'} ${grade?'('+grade+')':''}</b> and is hereby awarded this Craft Certificate in recognition of outstanding performance and dedication to digital literacy.</div>
  <div class="awarded">Awarded on: &nbsp;<b>${issued}</b></div>
- <div class="signature-row">${t.showSignatures===false?'':'<div class="sign"><strong>ADMINISTRATOR</strong>'+signature+'<div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}<div class="rightmeta">${qr}<div class="certid">CERT ID: ${certId}</div></div>${t.showSignatures===false?'':'<div class="sign right"><strong>PRINCIPAL</strong><div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}</div>
+ <div class="signature-row">${t.showSignatures===false?'':'<div class="sign"><strong>ADMINISTRATOR</strong>'+signature+'<div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}<div class="rightmeta">${qr}<div class="certid">CERT ID: ${certId}</div>${t.showSeal===false?'':seal}</div>${t.showSignatures===false?'':'<div class="sign right"><strong>PRINCIPAL</strong><div class="line"></div><small>Signature:</small><div class="line" style="margin-top:3mm"></div><small>Date: '+issued+'</small></div>'}</div>
  </div></div></section>
  <section class="page back"><div class="backhead"><h2>VERIFIED RESULTS</h2><small>DATE GENERATED: ${esc(generated)} (Africa/Nairobi)<br>Results verified against the institution grading system</small></div>
  <svg class="backwater" viewBox="0 0 300 220" fill="#52677a"><rect x="55" y="20" width="190" height="125" rx="7"/><rect x="65" y="30" width="170" height="105" fill="#dbe5e9"/><path d="M25 155h250l-25 18H50zM130 175h40v14h-40zM105 190h90v8h-90z"/></svg>
