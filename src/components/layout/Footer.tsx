@@ -31,7 +31,7 @@ const portalLinks = [
   ['Admin portal', '/login?role=admin'],
 ];
 
-const footerLinkClass = 'flex min-h-6 items-center rounded-md px-2 py-1 text-[11px] leading-4 text-slate-300 transition-colors hover:bg-white/5 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300';
+const footerLinkClass = 'flex min-h-5 items-center rounded-md px-1.5 py-0.5 text-[10px] leading-3.5 text-slate-300 transition-colors hover:bg-white/5 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300';
 
 export function Footer() {
   const [downloads, setDownloads] = useState<DownloadDocument[]>([]);
@@ -52,22 +52,22 @@ export function Footer() {
   return (
     <footer className="relative overflow-hidden border-t-2 border-amber-400 bg-[#071b37] text-slate-200">
       <div className="h-1 w-full bg-gradient-to-r from-blue-700 via-amber-400 to-emerald-500" />
-      <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-        <div className="grid min-w-0 grid-cols-1 gap-x-7 gap-y-5 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.45fr_0.8fr_1.1fr] xl:gap-x-12">
+      <div className="mx-auto w-full max-w-7xl px-3 py-2 sm:px-5 lg:px-6">
+        <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-[1.05fr_1.5fr_0.75fr_1fr] xl:gap-x-7">
           <section className="min-w-0">
             <Link to="/" className="inline-flex max-w-full items-center gap-3 text-white">
-              <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-10 w-14 shrink-0 object-contain" />
+              <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-8 w-11 shrink-0 object-contain" />
               <span className="min-w-0">
-                <strong className="block text-sm font-extrabold tracking-wide sm:text-base">NAVSTAR DIGITAL HUB</strong>
-                <small className="mt-1 block text-[10px] font-bold tracking-[.16em] text-amber-300">HOME OF TECHNOCRATS</small>
+                <strong className="block text-xs font-extrabold tracking-wide">NAVSTAR DIGITAL HUB</strong>
+                <small className="mt-0.5 block text-[9px] font-bold tracking-[.16em] text-amber-300">HOME OF TECHNOCRATS</small>
               </span>
             </Link>
-            <p className="mt-2 max-w-sm text-[11px] leading-4 text-slate-300">
+            <p className="mt-1 max-w-sm text-[10px] leading-3.5 text-slate-300">
               Digital services, technology training and practical solutions for a connected world.
             </p>
-            <address className="mt-2 space-y-1.5 text-[11px] not-italic text-slate-300">
+            <address className="mt-1 space-y-0.5 text-[10px] not-italic text-slate-300">
               <p className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-emerald-400" />
                 <span>P.O. Box 546-50200, Bungoma, Kenya</span>
               </p>
               <a className="flex items-center gap-2.5 transition hover:text-white" href="tel:+254797688576">
@@ -82,8 +82,8 @@ export function Footer() {
           </section>
 
           <nav aria-label="Explore" className="min-w-0">
-            <h3 className="border-b border-amber-300/30 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white">Explore</h3>
-            <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2 sm:gap-x-5">
+            <h3 className="border-b border-amber-300/30 pb-1 text-[10px] font-bold uppercase tracking-wider text-white">Explore</h3>
+            <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-0 sm:grid-cols-2 sm:gap-x-4">
               {exploreLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
@@ -93,8 +93,8 @@ export function Footer() {
           </nav>
 
           <nav aria-label="Secure portals" className="min-w-0">
-            <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Portals</h3>
-            <ul className="mt-2 space-y-0.5">
+            <h3 className="border-b border-amber-300/30 pb-1 text-[10px] font-bold uppercase tracking-wider text-white">Portals</h3>
+            <ul className="mt-1 space-y-0">
               {portalLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
                   <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
@@ -105,7 +105,7 @@ export function Footer() {
 
           <nav aria-label="Downloads and resources" className="min-w-0">
             <h3 className="border-b border-amber-300/30 pb-2 text-xs font-bold uppercase tracking-wider text-white">Downloads &amp; Resources</h3>
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-1 space-y-0">
               <li><Link className={footerLinkClass} to="/resources/course-booklet">Official Course Booklet</Link></li>
               <li><Link className={footerLinkClass} to="/resources/posters">AI Posters &amp; Intake Promotions</Link></li>
               <li><Link className={footerLinkClass} to="/resources/calendar">2026 &amp; 2027 Calendars</Link></li>
@@ -118,7 +118,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-4 flex flex-col gap-1 border-t border-white/15 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-2 flex flex-col gap-0.5 border-t border-white/15 pt-2 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Navstar Digital Hub. All rights reserved.</p>
           <p className="font-medium tracking-wide text-slate-300">Designed &amp; powered by <span className="text-amber-300">Navstar Systems.</span></p>
         </div>
