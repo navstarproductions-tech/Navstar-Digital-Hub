@@ -102,7 +102,7 @@ export async function onRequestGet({ request, env }) {
   const reference = safeString(url.searchParams.get('reference'), 80);
   if (!reference) return error('Payment reference is required.');
   const payment = await env.DB.prepare('SELECT id, purpose, reference_id, display_reference AS reference, phone, amount, status, receipt_number, internal_receipt_number, result_code, result_description, transaction_date, callback_phone, callback_amount, created_at, updated_at FROM payments WHERE id = ?').bind(reference).first();
-  if (!payment) return error('Payment not found.', 404);
+  if (!payment) return json({ payment: { id: reference, status: 'failed', result_description: 'The payment was not completed. Failed attempts are not retained in Navstar records.' } });
   const session = await getSession(request, env);
   // Public donation and service checkout use the unguessable payment UUID as a
   // bearer reference. Return confirmation fields only; no account is required.
