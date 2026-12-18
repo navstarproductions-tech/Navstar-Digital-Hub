@@ -262,7 +262,6 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
    }
    y+=gh;i=end;
   }
-  d.setDrawColor(91,133,180).setLineWidth(0.7).rect(m,y-(prepared.reduce((sum,item)=>sum+item.height,0)),W-2*m,prepared.reduce((sum,item)=>sum+item.height,0),'S');
  } else rows.forEach((row,index)=>{const cells=headers.map((_,i)=>String(row[i]??''));const wrapped=cells.map((value,i)=>value.split('\n').flatMap(part=>d.splitTextToSize(part,widths[i]-4)));const height=Math.max(8,...wrapped.map(lines=>lines.length*3.6+4));if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');d.setDrawColor(218,228,240).setLineWidth(0.2).rect(m,y,W-2*m,height,'S');let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70).text(lines,x+2,y+5);x+=widths[i];if(i<widths.length-1)d.line(x,y,x,y+height);});y+=height;});
  if(footerLines.length){
   if(y+15>H-14){d.addPage();drawPageHeader();y=53;}
