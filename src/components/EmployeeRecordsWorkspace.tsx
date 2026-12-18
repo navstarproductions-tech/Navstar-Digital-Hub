@@ -21,7 +21,7 @@ export function EmployeeRecordsWorkspace({mode}:{mode:'attendance'|'documents'})
    if(!u.ok)throw Error(ud.error||'Staff directory could not be loaded.');
    if(!a.ok)throw Error(ad.error||'Attendance register could not be loaded.');
    if(!d.ok)throw Error(dd.error||'Employee document register could not be loaded.');
-   const employees=(ud.users||[]).filter((x:Staff)=>x.role!=='student');
+   const employees=(ud.users||[]).filter((x:Staff)=>x.role!=='student'&&!String(x.email||'').toLowerCase().endsWith('.invalid'));
    setStaff(employees);setAttendance(ad.attendance||[]);setDocuments(dd.documents||[]);
    if(!employeeId&&employees.length)setEmployeeId(employees[0].id);
   }catch(e){setError(e instanceof Error?e.message:'Employee records could not be loaded.');}
