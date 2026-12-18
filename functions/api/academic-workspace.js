@@ -324,7 +324,7 @@ export async function onRequestPost({request,env}){
   let generated=0,skipped=0,coursesProcessed=0;
   for(const course of courseRows){
    const rawModules=(await env.DB.prepare("SELECT id,title FROM course_modules WHERE course_id=? AND status='published' ORDER BY sort_order,title").bind(course.id).all()).results||[];
-   const seenTitles=new Set(),modules=rawModules.filter(module=>{const key=String(module.title||'').trim().toLocaleLowerCase().replace(/\\s+/g,' ');if(!key||seenTitles.has(key))return false;seenTitles.add(key);return true;});
+   const seenTitles=new Set(),modules=rawModules.filter(module=>{const key=String(module.title||'').trim().toLocaleLowerCase().replace(/\s+/g,' ');if(!key||seenTitles.has(key))return false;seenTitles.add(key);return true;});
    if(!modules.length)continue;
    const slots=[];let cursor=0;
    for(let week=0;week<weeks&&cursor<modules.length;week++){
