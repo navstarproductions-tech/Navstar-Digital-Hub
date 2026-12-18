@@ -261,6 +261,28 @@ export async function onRequestPost({request,env}){
     await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),user.id,'manual_module_mark_saved','student_module_manual_marks',studentId+':'+moduleId+':'+category).run();
     return json({saved:true,moduleId,studentId,category,pointsAwarded:points,maxPoints:maximum,moduleResult:result});
   }
+  if(action==='save_graduate_module_mark'){
+    const access=await requireRole(request,env,['admin']);if(access.response)return access.response;
+    const moduleId=safeString(body.moduleId,80),studentId=safeString(body.studentId,80),category=safeString(body.category,30);
+    const points=Number(body.pointsAwarded),submittedMaximum=Number(body.maxPoints),feedback=safeString(body.feedback,2000);
+    if(!['CAT','Practical','Final'].includes(category))return error('Choose CAT, Practical or Final marks.',400);
+    const module=await env.DB.prepare("SELECT id,course_id FROM course_modules WHERE id=? AND status!='archived'").bind(moduleId).first();
+    if(!module||module.course_id!==courseId&&courseId||!(await requireCourse(env.DB,user,module.course_id)))return error('The selected module is not available for this graduate.',403);
+    const graduate=await env.DB.prepare("SELECT id FROM student_graduation_records WHERE user_id=? AND course_id=? AND status='graduated'").bind(studentId,module.course_id).first();
+    if(!graduate)return error('Marks rectification is restricted to students recorded as Graduated in this course.',403);
+    const policy=await getCentralMarksPolicy(env.DB),configuredMaximum=Number(policy.grading?.[category==='CAT'?'catOutOf':category==='Practical'?'practicalOutOf':'finalOutOf']);
+    if(!Number.isFinite(configuredMaximum)||configuredMaximum<=0||Number(policy.grading?.catOutOf)+Number(policy.grading?.practicalOutOf)+Number(policy.grading?.finalOutOf)!==100)return error('Central CAT, Practical and Final maxima are missing or invalid. Correct Admin Settings before saving marks.',409);
+    if(!Number.isFinite(submittedMaximum)||Math.abs(submittedMaximum-configuredMaximum)>0.000001)return error('The '+category+' maximum is '+configuredMaximum+' according to Admin Settings. Refresh and try again.',409);
+    if(!Number.isFinite(points)||points<0||points>configuredMaximum)return error('Enter a '+category+' mark between 0 and '+configuredMaximum+'.',400);
+    await env.DB.prepare(`INSERT INTO student_module_manual_marks(id,user_id,course_id,module_id,category,points_awarded,max_points,feedback,marked_by)
+      VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,module_id,category) DO UPDATE SET
+      points_awarded=excluded.points_awarded,max_points=excluded.max_points,feedback=excluded.feedback,marked_by=excluded.marked_by,updated_at=CURRENT_TIMESTAMP`)
+      .bind(crypto.randomUUID(),studentId,module.course_id,moduleId,category,points,configuredMaximum,feedback,user.id).run();
+    const result=await syncModuleResult(env.DB,studentId,moduleId,user.id);
+    await env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
+      .bind(crypto.randomUUID(),user.id,'graduate_marks_rectified','student_module_manual_marks',studentId+':'+moduleId+':'+category).run();
+    return json({saved:true,moduleId,studentId,category,pointsAwarded:points,maxPoints:configuredMaximum,moduleResult:result});
+  }
   if(action==='delete_manual_module_mark'){
     const access=await requireRole(request,env,staffRoles);if(access.response)return access.response;
     const moduleId=safeString(body.moduleId,80),studentId=safeString(body.studentId,80),category=safeString(body.category,30);
