@@ -65,7 +65,7 @@ export function DonationsPage() {
     try {
       const donationResponse = await fetch('/api/donations', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ phone: normalizedPhone, amount, payerName: payerName.trim(), contributionType }),
+        body: JSON.stringify({ phone: normalizedPhone, amount, payerName: verifiedPayerName, contributionType }),
       });
       const donation = await readApiResponse<DonationResponse>(donationResponse, 'Donation service');
       if (!donationResponse.ok || !donation.id) throw new Error(donation.error || 'Donation could not be registered.');
@@ -86,7 +86,7 @@ export function DonationsPage() {
         const data = await statusResponse.json() as PaymentStatus;
         const current = data.payment;
         if (current?.status === 'paid' && current.receipt_number) {
-          setReceipt({ reference: current.display_reference || payment.reference || donation.reference || donation.id, serial: current.internal_receipt_number || current.display_reference || payment.reference || donation.reference || donation.id, code: current.receipt_number, amount: current.amount || amount, phone: current.callback_phone || normalizedPhone, payerName: payerName.trim(), contributionType, date: current.transaction_date });
+          setReceipt({ reference: current.display_reference || payment.reference || donation.reference || donation.id, serial: current.internal_receipt_number || current.display_reference || payment.reference || donation.reference || donation.id, code: current.receipt_number, amount: current.amount || amount, phone: current.callback_phone || normalizedPhone, payerName: verifiedPayerName, contributionType, date: current.transaction_date });
           setMessage('Payment confirmed successfully by M-Pesa. Your receipt is shown below.');
           setPaymentStage('success');
           break;
