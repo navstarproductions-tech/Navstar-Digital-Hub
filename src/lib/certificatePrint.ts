@@ -41,8 +41,9 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
    if(el.kind==='image'&&el.src)return '<image href="'+esc(el.src)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';
    return '';
   }).join('');
-  const bg=design.background||t.backgroundUrl||'#fffdf5';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="'+esc(bg)+'"/><rect x="5" y="5" width="'+(W-10)+'" height="'+(H-10)+'" fill="none" stroke="'+esc(t.accentColor||'#b89548')+'" stroke-width="8"/>'+nodes+'</svg>';
+  const bg=design.background||t.backgroundUrl||'';
+  const bgNode=bg.startsWith('/api/media/')?'<image href="'+esc(bg)+'" x="0" y="0" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice"/>':'<rect width="100%" height="100%" fill="'+esc(bg||'#fffdf5')+'"/>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+bgNode+'<rect x="5" y="5" width="'+(W-10)+'" height="'+(H-10)+'" fill="none" stroke="'+esc(t.accentColor||'#b89548')+'" stroke-width="8"/>'+nodes+'</svg>';
   return 'url("data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)+'") center/100% 100% no-repeat';
  };
  const frontBackground=renderDesign()|| (t.backgroundUrl?'url("'+esc(t.backgroundUrl)+'") center/100% 100% no-repeat':'linear-gradient(135deg,rgba(255,255,247,.98),rgba(239,249,244,.96))');
