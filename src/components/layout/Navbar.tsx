@@ -17,6 +17,7 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
   { label: 'Navstar AI', to: '/ai' },
   { label: 'Music', to: '/music' },
+  { label: 'Navstar Polls', to: '/polls' },
   { label: 'Donate', to: '/donations' },
 ];
 
@@ -72,6 +73,8 @@ export function Navbar() {
     return () => { active = false; window.removeEventListener('navstar:customer-auth-changed', loadHeaderData); };
   }, []);
 
+  const openPollId = new URLSearchParams(window.location.search).get('openPoll') || '';
+  const navigationTarget = (to: string) => to === '/polls' && openPollId ? '/polls?poll=' + encodeURIComponent(openPollId) : to;
   const closeMenu = () => { setIsOpen(false); };
   return (
     <nav className="relative sticky top-0 z-50 w-full border-t-2 border-amber-400 border-b border-amber-300/70 bg-gradient-to-r from-[#2447ad] via-[#315bd0] to-[#2447ad] text-white shadow-lg shadow-blue-950/20">
@@ -89,7 +92,7 @@ export function Navbar() {
                 ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] text-blue-50 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button>
               : item.external
                 ? <a key={item.to} href={item.to} className="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] text-blue-50 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a>
-                : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] transition-colors ${isActive ? 'bg-amber-400 text-blue-950 shadow-md shadow-amber-400/30' : 'text-blue-50 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
+                : <NavLink key={item.to} to={navigationTarget(item.to)} end={item.to === '/'} className={({ isActive }) => `inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] transition-colors ${isActive ? 'bg-amber-400 text-blue-950 shadow-md shadow-amber-400/30' : 'text-blue-50 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
@@ -116,7 +119,7 @@ export function Navbar() {
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-1.5 text-blue-100 hover:bg-white/10"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {[...primaryNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '/donations' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonateOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
+              {[...primaryNavigation].map((item) => item.to === '#admissions' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setAdmissionsOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 hover:bg-white/10">{item.label}</button> : item.to === '/donations' ? <button key={item.to} type="button" onClick={() => { closeMenu(); setDonateOpen(true); }} className="rounded-xl px-3 py-3 text-left text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button> : item.external ? <a key={item.to} href={item.to} onClick={closeMenu} className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a> : <NavLink key={item.to} to={navigationTarget(item.to)} end={item.to === '/'} className={({ isActive }) => isActive ? "rounded-xl bg-amber-300 px-3 py-3 text-sm font-bold text-blue-950 shadow-md" : "rounded-xl px-3 py-3 text-sm font-bold text-blue-100 transition-colors hover:bg-white/10 hover:text-white"} onClick={closeMenu}>{item.label}</NavLink>)}
               {signedInUser ? <div className="rounded-xl border border-amber-300/50 bg-white/10 px-3 py-3 text-sm font-bold text-white sm:col-span-2">Hi, {signedInUser.name}</div> : <Link to="/account" className="rounded-xl bg-amber-300 px-3 py-3 text-sm font-extrabold text-blue-950" onClick={closeMenu}>Log in / Sign up</Link>}
               <Link to="/login?role=student" className="rounded-xl border border-emerald-400/60 px-3 py-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/15" onClick={closeMenu}>Student Gateway</Link>
               <Link to="/services#service-cart" className="rounded-xl px-3 py-3 text-sm font-bold text-blue-100 hover:bg-white/10" onClick={closeMenu}>Your orders / Cart</Link>
