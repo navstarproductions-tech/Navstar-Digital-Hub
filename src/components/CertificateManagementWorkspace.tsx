@@ -70,7 +70,26 @@ export function CertificateManagementWorkspace() {
   const print=(certificate:Certificate)=>{
     const templateId=template.courseTemplates?.[certificate.courseId];
     const courseTemplate=Array.isArray(template.templateLibrary)?template.templateLibrary.find((item:any)=>item.id===templateId):null;
-    const activeTemplate=courseTemplate?{...template,...courseTemplate,backgroundUrl:courseTemplate.backgroundUrl||(courseTemplate.presentationUrl?'':courseTemplate.url),orientation:courseTemplate.orientation}:template;
+    const baseTemplate=Array.isArray(template.certificateTemplates)?template.certificateTemplates.find((item:any)=>item.is_active):null;
+    const artworkTemplate=courseTemplate?{...template,...courseTemplate,backgroundUrl:courseTemplate.backgroundUrl||(courseTemplate.presentationUrl?'':courseTemplate.url),orientation:courseTemplate.orientation}:template;
+    const activeTemplate=baseTemplate?{
+      ...artworkTemplate,
+      heading:baseTemplate.heading||artworkTemplate.heading,
+      bodyText:baseTemplate.body_text||'',
+      certificateType:baseTemplate.certificate_type||'Completion',
+      primaryColor:baseTemplate.primary_color||artworkTemplate.primaryColor,
+      accentColor:baseTemplate.accent_color||artworkTemplate.accentColor,
+      borderStyle:baseTemplate.border_style||'double',
+      orientation:baseTemplate.orientation||artworkTemplate.orientation,
+      showQR:baseTemplate.show_qr!==false,
+      showSignatures:baseTemplate.show_signatures!==false,
+      showSeal:baseTemplate.show_seal!==false,
+      backgroundUrl:baseTemplate.background_url||artworkTemplate.backgroundUrl,
+      background2Url:baseTemplate.background2_url||'',
+      badgeUrl:baseTemplate.badge_url||artworkTemplate.badgeUrl,
+      logoUrl:baseTemplate.logo_url||artworkTemplate.logoUrl,
+      sealUrl:baseTemplate.seal_url||artworkTemplate.sealUrl
+    }:artworkTemplate;
     printNavstarCertificate(certificate,activeTemplate,window.location.origin,()=>setNotice('Allow pop-ups to print the certificate.'));
   };
 
