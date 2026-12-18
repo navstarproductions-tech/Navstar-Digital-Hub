@@ -175,26 +175,42 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   d.setFont('helvetica','normal').setFontSize(7).setTextColor(96,120,142).text('Official system register · Generated '+new Intl.DateTimeFormat('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}).format(new Date())+' EAT',W/2,45,{align:'center'});
   addLogoWatermark(d,logo,C);
  };
- const widths=headers.map(()=> (W-2*m)/Math.max(headers.length,1));
+ const isExamTimetable=title.toLowerCase().includes('examinations timetable');
+ const widths=isExamTimetable&&headers.length===4?[43,43,37,W-2*m-123]:headers.map(()=> (W-2*m)/Math.max(headers.length,1));
  const drawTableHead=(y:number)=>{
   d.setFillColor(11,67,135).rect(m,y,W-2*m,9,'F');
-  let x=m;headers.forEach((header,i)=>{d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,255,255);d.text(d.splitTextToSize(String(header),widths[i]-4).slice(0,2),x+2,y+5);x+=widths[i];});
+  let x=m;headers.forEach((header,i)=>{d.setFont('helvetica','bold').setFontSize(isExamTimetable?8:7).setTextColor(255,255,255);d.text(d.splitTextToSize(String(header),widths[i]-6).slice(0,2),x+3,y+5.5);d.setDrawColor(91,133,180).line(x,y,x,y+9);x+=widths[i];});
  };
  drawPageHeader();let y=53;drawTableHead(y);y+=9;
  rows.forEach((row,index)=>{
   const cells=headers.map((_,i)=>String(row[i]??''));
-  const wrapped=cells.map((value,i)=>d.splitTextToSize(value,widths[i]-4));
-  const height=Math.max(8,...wrapped.map(lines=>lines.length*3.6+4));
+  const wrapped=cells.map((value,i)=>String(value).split('\\n').flatMap(part=>d.splitTextToSize(part,widths[i]-(isExamTimetable?7:4))));
+  const height=Math.max(isExamTimetable?15:8,...wrapped.map(lines=>lines.length*(isExamTimetable?4.2:3.6)+(isExamTimetable?6:4)));
   if(y+height>H-14){d.addPage();drawPageHeader();y=53;drawTableHead(y);y+=9;}
   if(index%2===0)d.setFillColor(241,246,252).rect(m,y,W-2*m,height,'F');
-  d.setDrawColor(218,228,240).line(m,y+height,W-m,y+height);
-  let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70);d.text(lines,x+2,y+5);x+=widths[i];});
+  d.setDrawColor(isExamTimetable?177:218,isExamTimetable?196:228,isExamTimetable?218:240).setLineWidth(isExamTimetable?0.35:0.2).rect(m,y,W-2*m,height);
+  let x=m;wrapped.forEach((lines,i)=>{d.setFont('helvetica',isExamTimetable&&(i===0||i===2)?'bold':'normal').setFontSize(isExamTimetable?(i===0?8.5:7.8):7).setTextColor(isExamTimetable&&i===0?11:30,isExamTimetable&&i===0?48:48,isExamTimetable&&i===0?92:70);d.text(lines,x+(isExamTimetable?3:2),y+(isExamTimetable?5.5:5));x+=widths[i];if(isExamTimetable&&i<widths.length-1)d.line(x,y,x,y+height);});
   y+=height;
  });
  if(footerLines.length){
   if(y+15>H-14){d.addPage();drawPageHeader();y=53;}
-  y+=8;d.setFont('helvetica','bold').setFontSize(8).setTextColor(11,67,135).text('MODULE KEY · CODES AND TITLES',m,y);y+=5;
-  footerLines.forEach(line=>{
+  y+=8;d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text('MODULE KEY · CODES AND TITLES',m,y);y+=6;
+  if(isExamTimetable){
+   const keyCodeW=42,keyTitleW=W-2*m-keyCodeW;
+   d.setFillColor(230,239,249).rect(m,y,W-2*m,7,'F');d.setDrawColor(177,196,218).rect(m,y,W-2*m,7);
+   d.setFont('helvetica','bold').setFontSize(7).setTextColor(11,48,92).text('MODULE CODE',m+3,y+4.8);
+   d.text('MODULE TITLE',m+keyCodeW+3,y+4.8);d.line(m+keyCodeW,y,m+keyCodeW,y+7);y+=7;
+   footerLines.forEach((line,index)=>{
+    const parts=String(line).split(/\\s+[—–-]\\s+/);const code=parts.shift()||'—',moduleTitle=parts.join(' — ')||'';
+    const codeLines=d.splitTextToSize(code,keyCodeW-6),titleLines=d.splitTextToSize(moduleTitle,keyTitleW-6);
+    const height=Math.max(8,Math.max(codeLines.length,titleLines.length)*4+4);
+    if(y+height>H-14){d.addPage();drawPageHeader();y=53;}
+    if(index%2===0)d.setFillColor(247,250,253).rect(m,y,W-2*m,height,'F');
+    d.setDrawColor(177,196,218).rect(m,y,W-2*m,height);d.line(m+keyCodeW,y,m+keyCodeW,y+height);
+    d.setFont('helvetica','bold').setFontSize(7.5).setTextColor(8,82,112).text(codeLines,m+3,y+5);
+    d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(30,48,70).text(titleLines,m+keyCodeW+3,y+5);y+=height;
+   });
+  }else footerLines.forEach(line=>{
    const wrapped=d.splitTextToSize(String(line),W-2*m-4);
    const height=Math.max(4,wrapped.length*3.8+2);
    if(y+height>H-14){d.addPage();drawPageHeader();y=53;}
