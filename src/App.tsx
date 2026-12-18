@@ -146,7 +146,8 @@ function AppShell() {
     }
   }, [navigate, pathname, search]);
 
-  const standalone = pathname.startsWith('/admin')
+  const standalone = pathname === '/polls'
+    || pathname.startsWith('/admin')
     || pathname.startsWith('/portals/')
     || pathname === '/student-portal'
     || pathname === '/student-recovery'
