@@ -88,7 +88,7 @@ export function Navbar() {
               : item.to === '/donations'
                 ? <button key={item.to} type="button" onClick={() => setDonateOpen(true)} className="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] text-blue-50 transition-colors hover:bg-white/10 hover:text-white" aria-haspopup="dialog">{item.label}</button>
               : item.external
-                ? <a key={item.to} href={item.to} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-blue-50 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a>
+                ? <a key={item.to} href={item.to} className="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] text-blue-50 transition-colors hover:bg-white/10 hover:text-white">{item.label}</a>
                 : <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold tracking-[.01em] transition-colors ${isActive ? 'bg-amber-400 text-blue-950 shadow-md shadow-amber-400/30' : 'text-blue-50 hover:bg-white/10 hover:text-white'}`}>{item.label}</NavLink>)}
           </div>
 
