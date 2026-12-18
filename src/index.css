@@ -1242,3 +1242,10 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
   main.navstar-donations-card-page > section:first-child > div.container,
   main.navstar-donations-card-page form.navstar-donation-form-card { max-width:100% !important; }
 }
+
+
+/* Pause the scrolling announcement immediately while the pointer is over it,
+   and while keyboard focus is inside the ticker. */
+.navstar-ticker-shell:is(:hover, :focus-within) .navstar-ticker-track {
+  animation-play-state: paused !important;
+}
