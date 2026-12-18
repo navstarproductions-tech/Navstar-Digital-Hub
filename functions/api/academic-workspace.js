@@ -312,7 +312,7 @@ export async function onRequestPost({request,env}){
   const access=await requireRole(request,env,admins);if(access.response)return access.response;
   const requestedCourse=clean(b.courseId,80),rules=b.rules&&typeof b.rules==='object'?b.rules:{};
   const courseRows=requestedCourse==='__all__'
-   ? (await env.DB.prepare("SELECT id,title FROM courses WHERE status='active' ORDER BY title").all()).results||[]
+   ? (await env.DB.prepare("SELECT id,title FROM courses ORDER BY title").all()).results||[]
    : (await env.DB.prepare('SELECT id,title FROM courses WHERE id=?').bind(requestedCourse).all()).results||[];
   if(!courseRows.length)return error('No matching course was found. Select a course or confirm that active courses are available.',404);
   for(const course of courseRows){if(!await canCourse(env.DB,user,course.id))return error('You do not have timetable access to every selected course.',403);}
