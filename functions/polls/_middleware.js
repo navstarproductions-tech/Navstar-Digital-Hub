@@ -43,10 +43,10 @@ export async function onRequest(context) {
   ].join('\n    ');
 
   let html = await response.text();
-  html = html.replace(/<meta\\s+(?:property|name)=["'](?:og:(?:type|url|title|description|site_name|image|image:alt)|twitter:(?:card|title|description|image))["'][^>]*>/gi, '');
-  html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/gi, '');
-  html = html.replace(/<title>[^<]*<\\/title>/i, '');
-  html = html.replace('</head>', '    ' + tags + '\\n  </head>');
+  html = html.replace(/<meta\s+(?:property|name)=["'](?:og:(?:type|url|title|description|site_name|image|image:alt)|twitter:(?:card|title|description|image))["'][^>]*>/gi, '');
+  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/gi, '');
+  html = html.replace(/<title>[^<]*<\/title>/i, '');
+  html = html.replace('</head>', '    ' + tags + '\n  </head>');
   const headers = new Headers(response.headers);
   headers.set('cache-control', 'public, max-age=60, s-maxage=180');
   return new Response(html, { status: response.status, statusText: response.statusText, headers });
