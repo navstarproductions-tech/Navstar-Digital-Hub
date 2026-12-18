@@ -339,7 +339,7 @@ export async function onRequestPatch({request,env}){
   else{const declaration=safeString(body.declarationNumber,80)||('NAV-POLL-'+new Date().getFullYear()+'-'+id.slice(0,8).toUpperCase());snapshot.classification='FINAL';snapshot.declarationNumber=declaration;snapshot.declarationNote=note;snapshot.finalisedBy=actor?.name||actor?.email||customer?.fullName||customer?.email||ownerId;const finalJson=JSON.stringify(snapshot);await env.DB.prepare('UPDATE institution_polls SET final_results_json=?,finalised_by=?,finalised_at=CURRENT_TIMESTAMP,final_declaration_note=?,final_declaration_number=? WHERE id=?').bind(finalJson,snapshot.finalisedBy,note,declaration,id).run();await env.DB.prepare(`INSERT INTO institution_poll_result_audit(id,poll_id,action,actor_id,snapshot_json,note) VALUES(?,?,'finalised',?,?,?)`).bind(uuid(),id,ownerId,finalJson,note).run();}
   return json({saved:true,results:snapshot});
  }
- if(['approve-suggestion','moderate-comment','moderate-suggestion'].includes(body.action)&&(!actor||!['admin','principal'].includes(actor.role)))return error('Only administrators can moderate poll content.',403);
+ if(['approve-suggestion','moderate-comment','moderate-suggestion'].includes(body.action)&&!isManager(actor)){if(!ownerId)return error('Sign in to the account that created this poll.',403);const targetId=safeString(body.pollId,80);const targetPoll=targetId?await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(targetId).first():null;if(!targetPoll||targetPoll.created_by!==ownerId)return error('Only the poll creator or an authorised administrator can review suggestions and comments.',403);}
  if(body.action==='approve-suggestion'){
   const suggestion=await env.DB.prepare("SELECT * FROM institution_poll_suggestions WHERE id=? AND status='pending'").bind(safeString(body.suggestionId,80)).first();
   if(!suggestion)return error('Suggestion not found.',404);
@@ -364,7 +364,7 @@ export async function onRequestPatch({request,env}){
   const result=await env.DB.prepare('UPDATE institution_poll_suggestions SET status=? WHERE id=?').bind(status,safeString(body.suggestionId,80)).run();
   return result.meta?.changes?json({saved:true}):error('Suggestion not found.',404);
  }
- const existing=await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(id).first();if(!existing||!actor||(!['admin','principal'].includes(actor.role)&&existing.created_by!==actor.id))return error('Only the poll creator or an administrator can change poll status.',403);
+ const existing=await env.DB.prepare('SELECT created_by FROM institution_polls WHERE id=?').bind(id).first();if(!existing||!ownerId||(!isManager(actor)&&existing.created_by!==ownerId))return error('Only the poll creator or an administrator can change poll status.',403);
  const status=safeString(body.status,20);
  if(!id||!['open','closed','draft'].includes(status))return error('Invalid poll status.');
  const result=await env.DB.prepare('UPDATE institution_polls SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,id).run();
