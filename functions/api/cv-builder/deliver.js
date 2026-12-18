@@ -12,14 +12,19 @@ export async function onRequestPost({ request, env }) {
   const payment = await env.DB.prepare(`SELECT p.id,p.status,p.purpose,s.email,s.customer_name,s.display_ref,s.notes
     FROM payments p JOIN service_requests s ON s.id=p.reference_id
     WHERE p.id=? AND p.purpose='service'`).bind(paymentId).first();
-  if (!payment || payment.status !== 'paid') return error('The CV payment has not been confirmed.', 402);\n  let orderNotes = {}; try { orderNotes = JSON.parse(payment.notes || '{}'); } catch {}\n  if (!String(orderNotes.manualDescription || '').startsWith('Professional CV Builder -')) return error('This payment is not a Navstar CV Builder order.', 403);
+  if (!payment || payment.status !== 'paid') return error('The CV payment has not been confirmed.', 402);
+  let orderNotes = {};
+  try { orderNotes = JSON.parse(payment.notes || '{}'); } catch {}
+  if (!String(orderNotes.manualDescription || '').startsWith('Professional CV Builder -')) return error('This payment is not a Navstar CV Builder order.', 403);
   if (String(payment.email || '').toLowerCase() !== email) return error('Use the same email address entered at CV checkout.', 403);
   const attachments = [];
   let totalBytes = 0;
   for (const file of files) {
     const filename = String(file?.filename || '').replace(/[^a-zA-Z0-9._ -]/g, '').slice(0, 100);
     const content = String(file?.content || '');
-    const isWord = /\\.docx$/i.test(filename); const isPdf = /\\.pdf$/i.test(filename);\n    if (!filename || (!isWord && !isPdf) || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) return error('Only valid PDF or Microsoft Word CV attachments are accepted.');
+    const isWord = /\\.docx$/i.test(filename);
+    const isPdf = /\\.pdf$/i.test(filename);
+    if (!filename || (!isWord && !isPdf) || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) return error('Only valid PDF or Microsoft Word CV attachments are accepted.');
     const bytes = Math.floor(content.length * 3 / 4);
     totalBytes += bytes;
     if (bytes > 4 * 1024 * 1024 || totalBytes > 5 * 1024 * 1024) return error('The CV attachment exceeds the email size limit.', 413);
@@ -34,14 +39,14 @@ export async function onRequestPost({ request, env }) {
       to: [email],
       subject: 'Your completed Navstar CV — ' + (payment.display_ref || payment.id),
       text: 'Hello ' + safeName + ',\\n\\nYour M-Pesa payment has been confirmed. Your completed CV file(s) are attached.\\n\\nThank you for using Navstar Digital Hub.\\nHome of Technocrats.',
-      html: '<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#183153"><div style="padding:24px;background:#0b2d59;color:white"><h2 style="margin:0">NAVSTAR DIGITAL HUB</h2><p style="margin:6px 0 0;color:#f5ce72">HOME OF TECHNOCRATS</p></div><div style="padding:26px"><h2>Your CV is ready</h2><p>Hello ' + safeName + ',</p><p>Your M-Pesa payment has been confirmed. Your completed CV file(s) are attached to this email.</p></p><p>Thank you for choosing Navstar Digital Hub.</p></div></div>',
+      html: '<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#183153"><div style="padding:24px;background:#0b2d59;color:white"><h2 style="margin:0">NAVSTAR DIGITAL HUB</h2><p style="margin:6px 0 0;color:#f5ce72">HOME OF TECHNOCRATS</p></div><div style="padding:26px"><h2>Your CV is ready</h2><p>Hello ' + safeName + ',</p><p>Your M-Pesa payment has been confirmed. Your completed CV file(s) are attached to this email.</p><p>Thank you for choosing Navstar Digital Hub.</p></div></div>',
       attachments
     })
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
     console.error('[cv-builder] email delivery failed', response.status, detail.slice(0, 300));
-    return error('Payment is confirmed, but the CV email could not be sent. Please download your Word file here and contact Navstar if needed.', 502);
+    return error('Payment is confirmed, but the CV email could not be sent. Please download your files and contact Navstar if needed.', 502);
   }
   return json({ sent: true, email });
 }
