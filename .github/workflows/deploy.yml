@@ -65,8 +65,23 @@ jobs:
       - name: Check Cloudflare Functions
         run: npm run check:functions
 
-      - name: Apply pending production D1 migrations
+      - name: Detect production D1 migration changes
+        id: d1_changes
         if: github.event_name != 'pull_request'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "${{ github.event.before }}" ] || [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -q '^db/migrations/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No D1 migration files changed in this release; safely skipping remote D1 migration and schema reads."
+          fi
+
+      - name: Apply pending production D1 migrations
+        if: github.event_name != 'pull_request' && steps.d1_changes.outputs.changed == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -78,7 +93,7 @@ jobs:
           fi
 
       - name: Verify production Polls database schema (read-only)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.d1_changes.outputs.changed == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
