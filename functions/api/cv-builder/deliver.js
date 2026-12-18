@@ -8,7 +8,7 @@ export async function onRequestPost({ request, env }) {
   const paymentId = String(body.paymentId || '').trim().slice(0, 80);
   const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
   const files = Array.isArray(body.files) ? body.files : [];
-  if (!paymentId || !/^\\S+@\\S+\\.\\S+$/.test(email) || !files.length || files.length > 2) return error('Payment, email and CV file details are required.');
+  if (!paymentId || !/^\S+@\S+\.\S+$/.test(email) || !files.length || files.length > 2) return error('Payment, email and CV file details are required.');
   const payment = await env.DB.prepare(`SELECT p.id,p.status,p.purpose,s.email,s.customer_name,s.display_ref,s.notes
     FROM payments p JOIN service_requests s ON s.id=p.reference_id
     WHERE p.id=? AND p.purpose='service'`).bind(paymentId).first();
@@ -22,8 +22,8 @@ export async function onRequestPost({ request, env }) {
   for (const file of files) {
     const filename = String(file?.filename || '').replace(/[^a-zA-Z0-9._ -]/g, '').slice(0, 100);
     const content = String(file?.content || '');
-    const isWord = /\\.docx$/i.test(filename);
-    const isPdf = /\\.pdf$/i.test(filename);
+    const isWord = /\.docx$/i.test(filename);
+    const isPdf = /\.pdf$/i.test(filename);
     if (!filename || (!isWord && !isPdf) || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) return error('Only valid PDF or Microsoft Word CV attachments are accepted.');
     const bytes = Math.floor(content.length * 3 / 4);
     totalBytes += bytes;
