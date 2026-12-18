@@ -26,13 +26,14 @@ export async function importPptxCertificate(file:File,uploadImage:(file:File)=>P
  const walk=async(parent:Element,tx:{x:number;y:number;sx:number;sy:number})=>{
   for(const node of Array.from(parent.children)){const tag=node.localName,el=node as Element;
    if(tag==='grpSp'){const xf=first(first(el,'grpSpPr'),'xfrm'),off=first(xf,'off'),ext=first(xf,'ext'),chOff=first(xf,'chOff'),chExt=first(xf,'chExt');if(off&&ext&&chOff&&chExt){const gx=n(at(ext,'cx'))/Math.max(1,n(at(chExt,'cx'))),gy=n(at(ext,'cy'))/Math.max(1,n(at(chExt,'cy'))),next={x:tx.x+(n(at(off,'x'))-n(at(chOff,'x'))*gx)*tx.sx,y:tx.y+(n(at(off,'y'))-n(at(chOff,'y'))*gy)*tx.sy,sx:tx.sx*gx,sy:tx.sy*gy};await walk(el,next)}continue}
-   if(!['sp','pic','cxnSp'].includes(tag))continue;const xf=first(el,'xfrm');if(!xf)continue;const off=first(xf,'off'),ext=first(xf,'ext');if(!off||!ext)continue;
+   if(!['sp','pic'].includes(tag))continue;const xf=first(el,'xfrm');if(!xf)continue;const off=first(xf,'off'),ext=first(xf,'ext');if(!off||!ext)continue;
    const x=(tx.x+n(at(off,'x'))*tx.sx)*scale+ox,y=(tx.y+n(at(off,'y'))*tx.sy)*scale+oy,w=Math.max(2,n(at(ext,'cx'))*tx.sx*scale),h=Math.max(2,n(at(ext,'cy'))*tx.sy*scale),rotation=n(at(xf,'rot'))/60000;
    if(tag==='pic'){const rid=at(first(el,'blip'),'embed'),path=relMap.get(rid),data=path?entries.get(path):null;if(!data)continue;const ex=(path.split('.').pop()||'png').toLowerCase(),mime=ex==='jpg'||ex==='jpeg'?'image/jpeg':ex==='webp'?'image/webp':ex==='avif'?'image/avif':'image/png',img=new File([new Blob([data],{type:mime})],path.split('/').pop()||'ppt-image.png',{type:mime}),src=await uploadImage(img);elements.push({id:Math.random().toString(36).slice(2,10),kind:'image',x,y,w,h,src,rotation});continue}
-   const sp=first(el,'spPr'),geom=at(first(sp||el,'prstGeom'),'prst'),txBody=first(el,'txBody'),paragraphs=txBody?all(txBody,'p').filter(p=>p.parentElement===txBody):[],text=paragraphs.map(p=>all(p,'t').map(t=>t.textContent||'').join('')).join('\n'),run=first(txBody,'rPr')||first(txBody,'defRPr'),para=first(txBody,'pPr'),fill=first(sp,'solidFill'),ln=first(sp,'ln'),font=n(at(run,'sz'))/100||22,fontNode=first(run,'latin'),align=at(para,'algn')==='l'?'left':at(para,'algn')==='r'?'right':'center';
-   if(txBody&&text.trim()){if(fill||ln)elements.push({id:Math.random().toString(36).slice(2,10),kind:'rect',x,y,w,h,fill:fill?colour(fill,'#ffffff'):'transparent',stroke:colour(ln,'transparent'),strokeWidth:n(at(ln,'w'))/12700||0,rotation});elements.push({id:Math.random().toString(36).slice(2,10),kind:'text',x,y,w,h,text,fontSize:Math.max(6,Math.min(120,font)),fontFamily:at(fontNode,'typeface')||'Arial',color:colour(first(run,'solidFill'),'#17243a'),bold:at(run,'b')==='1',italic:at(run,'i')==='1',underline:at(run,'u')!=='none'&&Boolean(at(run,'u')),align,rotation})}
-   else if(tag==='cxnSp'||geom==='line')elements.push({id:Math.random().toString(36).slice(2,10),kind:'line',x,y,w,h,stroke:colour(ln,'#b89548'),strokeWidth:n(at(ln,'w'))/12700||2,rotation});
-   else elements.push({id:Math.random().toString(36).slice(2,10),kind:geom==='ellipse'?'ellipse':'rect',x,y,w,h,fill:fill?colour(fill,'#ffffff'):'transparent',stroke:colour(ln,'#b89548'),strokeWidth:n(at(ln,'w'))/12700||2,rotation});
+   const sp=first(el,'spPr'),geom=at(first(sp||el,'prstGeom'),'prst'),txBody=first(el,'txBody'),fill=first(sp,'solidFill'),ln=first(sp,'ln');
+   // Certificate wording is controlled by Navstar, not copied from sample PowerPoint text.
+   if(txBody)continue;
+   if(geom==='line'||!fill&&!ln)continue;
+   elements.push({id:Math.random().toString(36).slice(2,10),kind:geom==='ellipse'?'ellipse':'rect',x,y,w,h,fill:fill?colour(fill,'#ffffff'):'transparent',stroke:colour(ln,'transparent'),strokeWidth:n(at(ln,'w'))/12700||0,rotation});
   }
  };
  await walk(tree,{x:0,y:0,sx:1,sy:1});
