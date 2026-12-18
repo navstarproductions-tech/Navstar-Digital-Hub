@@ -12,7 +12,7 @@ export async function onRequestGet({ request, env }) {
   const access = await requireRole(request,env,['admin','principal']);
   if (access.response) return access.response;
   const rows = await env.DB.prepare(`
-    SELECT c.id,c.user_id AS userId,c.course_id AS courseId,c.certificate_no AS certificateNo,
+    SELECT c.id,c.user_id AS userId,c.course_id AS courseId,c.certificate_no AS certificateNo,c.certificate_id AS certificateId,
       c.public_token AS publicToken,c.snapshot_json AS snapshotJson,c.status,c.issued_at AS issuedAt,
       u.name AS studentName,p.staff_id AS studentId,co.title AS courseTitle
     FROM student_certificates c JOIN users u ON u.id=c.user_id
@@ -65,11 +65,13 @@ export async function onRequestPost({ request, env }) {
     ON CONFLICT(year) DO UPDATE SET last_number=last_number+1 RETURNING last_number`).bind(year).first();
   if (!sequence?.last_number) return error('A certificate serial number could not be allocated. Please retry.',503);
   const certificateNo = 'NDH/'+year+'/'+String(sequence.last_number).padStart(5,'0');
+  const id = uuid();
+  const certificateId = 'NDH-CID-'+year+'-'+id.replace(/-/g,'').slice(0,12).toUpperCase();
   const publicToken = token();
   const issuedAt = new Date().toISOString();
   let academicSnapshot={};try{academicSnapshot=JSON.parse(eligible.report_card_snapshot||'{}')}catch{}
   const snapshot = {
-    certificateNo,studentName:eligible.name,studentId:eligible.student_id||'',
+    certificateNo,certificateId,studentName:eligible.name,studentId:eligible.student_id||'',
     courseTitle:eligible.course_title,courseCode:eligible.course_code||'',
     admissionNumber:eligible.admission_number||'',graduationDate:eligible.completed_at||'',
     reportCardNo:eligible.report_card_no||'',
@@ -79,10 +81,9 @@ export async function onRequestPost({ request, env }) {
     issuedAt,issuer:'Navstar Digital Hub',motto:'HOME OF TECHNOCRATS',
     statement:'has successfully completed the stated course at Navstar Digital Hub.'
   };
-  const id = uuid();
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO student_certificates(id,user_id,course_id,certificate_no,public_token,snapshot_json,issued_by,issued_at) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(id,studentId,courseId,certificateNo,publicToken,JSON.stringify(snapshot),access.user.id,issuedAt),
+    env.DB.prepare('INSERT INTO student_certificates(id,user_id,course_id,certificate_no,certificate_id,public_token,snapshot_json,issued_by,issued_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .bind(id,studentId,courseId,certificateNo,certificateId,publicToken,JSON.stringify(snapshot),access.user.id,issuedAt),
     env.DB.prepare('INSERT INTO audit_logs(id,actor_id,action,entity_type,entity_id) VALUES(?,?,?,?,?)')
       .bind(uuid(),access.user.id,'student_certificate_issued','student_certificate',id),
     env.DB.prepare('INSERT INTO notifications(id,user_id,title,message) VALUES(?,?,?,?)')
