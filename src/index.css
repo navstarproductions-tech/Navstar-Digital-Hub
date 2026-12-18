@@ -913,3 +913,26 @@ body { overflow-x: clip; }
  .navstar-student :where(.text-2xl) { font-size:1.15rem !important; }
  .navstar-student :where(.text-3xl) { font-size:1.4rem !important; }
 }
+
+
+/* Pay and Donate: keep each public payment flow as one compact centered card. */
+.navstar-pay-card-page > div { width:min(100%, 520px) !important; max-width:520px !important; }
+.navstar-pay-card-page > div > div { display:block !important; }
+.navstar-pay-card-page > div > div > section:first-child { display:none !important; }
+.navstar-pay-card-page > div > div > section:last-child { min-height:0 !important; width:100% !important; padding:1.25rem !important; border-radius:18px !important; }
+.navstar-pay-card-page > div > div > section:last-child form { gap: .8rem !important; }
+.navstar-pay-card-page h2 { font-size:1.1rem !important; }
+.navstar-donations-card-page > section:first-of-type { padding-block:1.5rem !important; background:#f1f5f9 !important; color:#0f172a !important; }
+.navstar-donations-card-page > section:first-of-type > div.container { display:flex !important; justify-content:center !important; width:100% !important; max-width:100% !important; padding:0 .75rem !important; }
+.navstar-donations-card-page > section:first-of-type > div.container > div:first-child { display:none !important; }
+.navstar-donations-card-page > section:first-of-type > div.container > form { width:min(100%, 520px) !important; max-width:520px !important; border:1px solid #dbe3ef !important; border-radius:18px !important; box-shadow:0 12px 32px rgba(15,23,42,.12) !important; }
+.navstar-donations-card-page > section:first-of-type > div.container > form > div:first-child { padding:1rem 1.1rem !important; }
+.navstar-donations-card-page > section:first-of-type > div.container > form > div:last-child { padding:1rem 1.1rem !important; gap:1rem !important; }
+.navstar-donations-card-page > section:nth-of-type(2) { display:none !important; }
+@media(max-width:640px) {
+ .navstar-pay-card-page { padding:.85rem !important; }
+ .navstar-pay-card-page > div > div > section:last-child { padding:1rem !important; }
+ .navstar-donations-card-page > section:first-of-type { padding-block:.75rem !important; }
+ .navstar-donations-card-page > section:first-of-type > div.container > form { border-radius:14px !important; }
+ .navstar-donations-card-page > section:first-of-type > div.container > form > div:last-child { padding:.85rem !important; }
+}
