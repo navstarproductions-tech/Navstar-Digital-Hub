@@ -72,6 +72,22 @@ export async function onRequestPut({ request, env }) {
   for (const item of DEFAULT_GRADUATION_REQUIREMENTS) if (item.locked && !unique.has(item.key)) unique.set(item.key,{...item});
   settings.graduationRequirements = Array.from(unique.values());
   settings.orientation = input.orientation === 'portrait' ? 'portrait' : 'landscape';
+  const library = Array.isArray(input.templateLibrary) ? input.templateLibrary.slice(0,100) : [];
+  settings.templateLibrary = [];
+  for (const item of library) {
+    const id = String(item?.id || '').trim().slice(0,80);
+    const name = String(item?.name || '').trim().slice(0,100);
+    const url = String(item?.url || '').trim();
+    if (!id || !name || !url.startsWith('/api/media/') || url.length > 300) return error('Each library template needs a name and a Navstar-managed background image.');
+    settings.templateLibrary.push({id,name,url,orientation:item.orientation === 'portrait' ? 'portrait' : 'landscape'});
+  }
+  const allowedTemplateIds = new Set(settings.templateLibrary.map(item => item.id));
+  const assignments = input.courseTemplates && typeof input.courseTemplates === 'object' && !Array.isArray(input.courseTemplates) ? input.courseTemplates : {};
+  settings.courseTemplates = {};
+  for (const [courseId, templateId] of Object.entries(assignments).slice(0,300)) {
+    const course = String(courseId).trim().slice(0,80), selected = String(templateId || '').trim().slice(0,80);
+    if (course && selected && allowedTemplateIds.has(selected)) settings.courseTemplates[course] = selected;
+  }
   for (const key of ['showLogo','showSeal','showCertificateNumber','showVerificationUrl','showIssueDate','showStudentId']) settings[key] = input[key] !== false;
   // Save the template first. Audit history is supplementary and must never
   // roll back a valid settings update if the audit table is unavailable or constrained.
