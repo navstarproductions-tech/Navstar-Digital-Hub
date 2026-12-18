@@ -106,11 +106,11 @@ function HeroSection() {
     const scene = window.setInterval(() => setSceneIdx(i => (i + 1) % scenes.length), 6500);
     return () => { window.clearInterval(bg); window.clearInterval(scene); };
   }, []);
-  return <section id="home" className="relative flex min-h-[760px] flex-col overflow-hidden bg-slate-950 text-white lg:min-h-[calc(100vh-72px)]">
+  return <section id="home" className="relative flex min-h-[700px] flex-col overflow-hidden border-b border-amber-300/30 bg-gradient-to-br from-[#073b4c] via-[#0b3655] to-[#102a43] text-white lg:min-h-[calc(100vh-72px)]">
     <AnimatePresence mode="wait">
       <motion.div key={bgIdx} initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.5 }} className="absolute inset-0">
         <img src={HERO_IMAGES[bgIdx]} alt="" loading={bgIdx === 0 ? "eager" : "lazy"} fetchPriority={bgIdx === 0 ? "high" : "auto"} className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/65 to-slate-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#062c3d]/75 via-[#082f49]/65 to-[#071d32]/95" />
       </motion.div>
     </AnimatePresence>
     <div className="relative z-10 flex flex-1 items-center px-5 pb-16 pt-28 sm:px-8 md:px-12 lg:px-20">
