@@ -217,7 +217,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
  if(isExamTimetable){
   const prepared=rows.map((row,index)=>{
    const cells=headers.map((_,i)=>String(row[i]??''));
-   const wrapped=cells.map((value,i)=>value?value.split(/\\r?\\n|\\\\n/).flatMap(part=>d.splitTextToSize(part,widths[i]-7)):[]);
+   const wrapped=cells.map((value,i)=>value?value.split(/\r?\n|\\n/).flatMap(part=>d.splitTextToSize(part,widths[i]-7)):[]);
    return {wrapped,height:Math.max(16,...wrapped.slice(1).map(lines=>lines.length*4.2+7)),index};
   });
   for(let i=0;i<prepared.length;){
