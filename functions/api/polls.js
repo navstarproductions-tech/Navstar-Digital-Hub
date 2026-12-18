@@ -47,6 +47,8 @@ async function shapePoll(db,poll,user,guest,deviceHash=null){
  const now=Date.now(),open=pollIsOpen(poll);
  const resultsVisible=poll.audience==='public'||!!restrictedLevel(poll)||poll.results_visibility==='always'||voted||poll.status==='closed'||(poll.ends_at&&Date.parse(poll.ends_at)<now);
  const comments=poll.allow_comments?await db.prepare("SELECT id,author_name,body,created_at FROM institution_poll_comments WHERE poll_id=? AND status='visible' ORDER BY created_at DESC LIMIT 30").bind(poll.id).all():{results:[]};
+ let adminAssistedBallots=[];
+ if(isManager(user)){try{const assisted=await db.prepare('SELECT b.id AS ballot_id,a.voter_name,a.selected_options_json,a.reason FROM institution_poll_ballots b INNER JOIN institution_poll_admin_vote_audit a ON a.ballot_id=b.id AND a.poll_id=b.poll_id WHERE b.poll_id=? ORDER BY a.rowid DESC LIMIT 300').bind(poll.id).all();adminAssistedBallots=(assisted.results||[]).map(x=>({ballotId:x.ballot_id,voterName:x.voter_name,options:parse(x.selected_options_json),reason:x.reason}));}catch{}}
  const suggestions=isManager(user)?await db.prepare("SELECT id,suggestion,author_name,status,created_at FROM institution_poll_suggestions WHERE poll_id=? AND status='pending' ORDER BY created_at ASC").bind(poll.id).all():{results:[]};
  return {
   id:poll.id,question:poll.question,description:poll.description,audience:poll.audience||'public',category:poll.category||'community',type:poll.poll_type||'choice',canManagePoll:isManager(user)||(!!user?.id&&poll.created_by===user.id),electionTitle:poll.election_title||poll.question,electionLevel:poll.election_level||'',geography:parseObject(poll.geography_json),candidateProfiles:parse(poll.candidate_profiles_json),optionColors:Array.isArray(parseObject(poll.geography_json).optionColors)?parseObject(poll.geography_json).optionColors:[],finalResults:poll.final_results_json?parseObject(poll.final_results_json):null,provisionalResults:poll.results_generated_json?parseObject(poll.results_generated_json):null,resultsGenerated:!!poll.results_generated_json,finalisedAt:poll.finalised_at||null,finalDeclarationNumber:poll.final_declaration_number||'',
@@ -55,7 +57,7 @@ async function shapePoll(db,poll,user,guest,deviceHash=null){
   maxChoices:Number(poll.max_choices)||1,votingMode:poll.voting_mode||'account',emailVerified:!!verified,requiresEmailVerification:poll.poll_type==='election'||poll.poll_type==='formal_election'||poll.voting_mode==='verified_email',allowSuggestions:!!poll.allow_suggestions,
   allowComments:!!poll.allow_comments,resultsVisibility:poll.results_visibility||'after_vote',
   startsAt:poll.starts_at,endsAt:poll.ends_at,createdAt:poll.created_at,
-  comments:comments.results||[],pendingSuggestions:suggestions.results||[]
+  comments:comments.results||[],pendingSuggestions:suggestions.results||[],adminAssistedBallots
  };
 }
 export async function onRequestGet({request,env}){
