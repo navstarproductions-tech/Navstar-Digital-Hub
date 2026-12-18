@@ -218,7 +218,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
   const prepared=rows.map((row,index)=>{
    const cells=headers.map((_,i)=>String(row[i]??''));
    const wrapped=cells.map((value,i)=>value?value.split(/\r?\n|\\n/).flatMap(part=>d.splitTextToSize(part,widths[i]-7)):[]);
-   return {wrapped,height:Math.max(16,...wrapped.slice(1).map(lines=>lines.length*4.2+7)),index};
+   return {wrapped,height:Math.max(11,...wrapped.slice(1).map(lines=>lines.length*3.3+5)),index};
   });
   for(let i=0;i<prepared.length;){
    let end=i+1;
@@ -229,11 +229,11 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
    d.setDrawColor(139,166,196).setLineWidth(0.45).rect(m,y,widths[0],gh,'S');
    const dayLines=prepared[i].wrapped[0];
    if(dayLines.length){
-    const lineGap=4.2;
-    const startY=y+(gh-dayLines.length*lineGap)/2+3.5;
+    const lineGap=3.4;
+    const startY=y+(gh-dayLines.length*lineGap)/2+2.8;
     dayLines.forEach((line,index)=>{
      d.setFont('helvetica',index===0||index===1?'bold':'normal')
-      .setFontSize(index===0?8.2:index===1?8.1:7.2)
+      .setFontSize(index===0?7:index===1?6.9:6.2)
       .setTextColor(index===0?8:index===1?11:94,index===0?82:index===1?48:110,index===0?126:index===1?92:126)
       .text(line,m+3,startY+index*lineGap);
     });
@@ -250,10 +250,10 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
      if(lines.length){
       if(c===2){
        d.setFillColor(224,242,254).roundedRect(x+2,ry+2,w-4,Math.max(8,item.height-4),1.5,1.5,'F');
-       d.setFont('helvetica','bold').setFontSize(7.8).setTextColor(8,82,112).text(lines,x+4,ry+5.5);
+       d.setFont('helvetica','bold').setFontSize(6.8).setTextColor(8,82,112).text(lines,x+4,ry+4.5);
       }else{
        const color=c===1?[109,40,160]:c===3?[30,48,70]:[11,67,135];
-       d.setFont('helvetica',c===1||c===4?'bold':'normal').setFontSize(c===3?8.1:7.8).setTextColor(color[0],color[1],color[2]).text(lines,x+3,ry+5.5);
+       d.setFont('helvetica',c===1||c===4?'bold':'normal').setFontSize(c===3?7:6.8).setTextColor(color[0],color[1],color[2]).text(lines,x+3,ry+4.5);
       }
      }
      x+=w;
