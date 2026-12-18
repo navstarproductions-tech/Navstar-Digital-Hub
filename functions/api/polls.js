@@ -329,8 +329,8 @@ export async function onRequestPatch({request,env}){
  }
  if(['generate-results','finalise-results'].includes(body.action)){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();if(!poll)return error('Poll not found.',404);
-  if(body.action==='finalise-results'&&!isManager(actor)&&!isPollOwner(poll,actor,customer))return error('Only the poll creator or a Navstar administrator can publish official results.',403);
-  if(body.action==='generate-results'&&!isManager(actor)&&!isPollOwner(poll,actor,customer))return error('Only the poll creator or a Navstar administrator can generate result reports.',403);
+  if(body.action==='finalise-results'&&!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can publish official results.',403);
+  if(body.action==='generate-results'&&!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can generate result reports.',403);
   if(body.action==='finalise-results'&&poll.status!=='closed')return error('Close the election before declaring final results.',409);
   const ballots=await env.DB.prepare('SELECT option_indexes,geography_json FROM institution_poll_ballots WHERE poll_id=?').bind(id).all();const opts=parse(poll.options_json),counts=opts.map(()=>0),areas={};
   for(const b of ballots.results||[]){const selected=parse(b.option_indexes);for(const n of selected){if(Number.isInteger(n)&&n>=0&&n<counts.length)counts[n]++;}const geo=parseObject(b.geography_json);const key=[geo.country,geo.county,geo.constituency,geo.ward,geo.pollingStation].filter(Boolean).join(' / ')||'Unspecified location';if(!areas[key])areas[key]={votes:0,counts:opts.map(()=>0)};areas[key].votes++;for(const n of selected){if(Number.isInteger(n)&&n>=0&&n<opts.length)areas[key].counts[n]++;}}
@@ -379,7 +379,7 @@ export async function onRequestDelete({request,env}){
  if(!id)return error('Poll ID is required.');
  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(id).first();
  if(!poll)return error('Poll not found.',404);
- if(!isManager(actor)&&!isPollOwner(poll,actor,customer))return error('Only the poll creator or a Navstar administrator can delete this poll.',403);
+ if(!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can delete this poll.',403);
  await env.DB.prepare("UPDATE institution_polls SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
  return json({deleted:true,message:'Poll removed from public listings. Existing records are retained securely.'});
 }
