@@ -43,6 +43,19 @@ export async function onRequestPost({ request, env }) {
     ORDER BY e.created_at DESC LIMIT 1
   `).bind(courseId,studentId).first();
   if (!eligible) return error('A certificate requires an accepted enrolment, a recorded Graduated decision and a published report card for this course.',409);
+  const serialSettingsRow=await env.DB.prepare('SELECT settings_json FROM certificate_settings WHERE id=1').first();
+  let serialSettings={};try{serialSettings=JSON.parse(serialSettingsRow?.settings_json||'{}')}catch{}
+  const serialState=serialSettings.graduateSerialProcessing?.[studentId+'|'+courseId]||{};
+  if(serialState.processingApproved!==true)return error('This graduate must first be approved in Graduate Serial Processing.',409);
+  const processingDays=Math.max(0,Math.min(3650,Number(serialSettings.serialProcessingDays)||0));
+  const processingStart=Date.parse(eligible.completed_at||'');
+  const eligibleAt=serialState.fastTrackRequested&&serialState.fastTrackStartedAt
+    ? Date.parse(serialState.fastTrackStartedAt)+10*60*1000
+    : (Number.isFinite(processingStart)?processingStart+processingDays*24*60*60*1000:NaN);
+  if(!Number.isFinite(eligibleAt)||Date.now()<eligibleAt){
+    const due=Number.isFinite(eligibleAt)?new Date(eligibleAt).toISOString():null;
+    return json({error:'The graduate is still within the serial processing period.',processingDueAt:due,fastTrack:serialState.fastTrackRequested===true},409);
+  }
   const requirementCheck = await checkGraduationRequirements(env.DB,studentId,courseId);
   if (!requirementCheck.ok) return json({error:'Certificate issuance is blocked because the student no longer meets all active completion requirements.',failedRequirements:requirementCheck.failed,checks:requirementCheck.checks},409);
   const duplicate = await env.DB.prepare('SELECT certificate_no FROM student_certificates WHERE user_id=? AND course_id=?').bind(studentId,courseId).first();
