@@ -68,7 +68,7 @@ async function shapePoll(db,poll,user,guest,deviceHash=null,customer=null,legacy
 }
 export async function onRequestGet({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const user=customer?null:staffSession,manager=isManager(user),guest=await guestKey(request);
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const user=staffSession||null,manager=isManager(user),guest=await guestKey(request);
  const rows=manager
   ?await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('pending','draft','open','closed') ORDER BY created_at DESC LIMIT 100").all()
   :await env.DB.prepare("SELECT * FROM institution_polls WHERE status IN ('open','closed') OR created_by IN (?,?) OR created_by_customer=? ORDER BY created_at DESC LIMIT 100").bind(user?.id||'',legacyStaffOwnerId||'',customer?.id||'').all();
@@ -80,7 +80,7 @@ export async function onRequestGet({request,env}){
 export async function onRequestPost({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
  if(!env.DB)return error('Polls are not configured.',503);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const user=customer?null:staffSession,ownerId=user?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const user=staffSession||null,ownerId=user?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll request.');}
  if(body.action==='admin-record-vote'){
   if(!isManager(user))return error('Only an authorised administrator can record a vote.',403);
@@ -293,7 +293,7 @@ export async function onRequestPost({request,env}){
 }
 export async function onRequestPatch({request,env}){
  if(!isSameOrigin(request))return error('Cross-origin request rejected.',403);
- const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const actor=customer?null:staffSession,ownerId=actor?.id||null;
+ const staffSession=await getSession(request,env),customer=await getCustomerSession(request,env);const legacyStaffOwnerId=customer&&staffSession&&String(customer.email||'').toLowerCase()===String(staffSession.email||'').toLowerCase()?staffSession.id:null;const actor=staffSession||null,ownerId=actor?.id||null;
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll update.');}
  const id=safeString(body.id,80);
  if(body.action==='edit-poll'){
@@ -302,7 +302,7 @@ export async function onRequestPatch({request,env}){
   if(!isManager(actor)&&!isPollOwner(poll,actor,customer,legacyStaffOwnerId))return error('Only the poll creator or a Navstar administrator can edit this poll.',403);
   const ballotCount=await env.DB.prepare('SELECT COUNT(*) AS total FROM institution_poll_ballots WHERE poll_id=?').bind(id).first();
   const hasBallots=Number(ballotCount?.total||0)>0;
-  const submittedQuestion=safeString(body.question,300),submittedOptions=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
+  const submittedQuestion=safeString(body.question,300),description=safeString(body.description,3000),submittedOptions=Array.isArray(body.options)?body.options.map(v=>safeString(v,120)).filter(Boolean):[];
   const question=hasBallots?poll.question:submittedQuestion,options=hasBallots?parse(poll.options_json):submittedOptions;
   if(question.length<5||options.length<2||options.length>12||new Set(options.map(x=>x.toLowerCase())).size!==options.length)return error('Enter a question and 2–12 unique options.');
   const submittedType=['choice','survey','election','referendum','nomination','ranked_choice'].includes(body.pollType)?body.pollType:'choice';
@@ -345,8 +345,12 @@ export async function onRequestPatch({request,env}){
   const allowMultiple=hasBallots?!!poll.allow_multiple:!!body.allowMultiple,maxChoices=hasBallots?(Number(poll.max_choices)||1):(allowMultiple?Math.max(2,Math.min(10,Number(body.maxChoices)||options.length)):1);
   const votingMode=hasBallots?(poll.voting_mode||'public'):(['public','account'].includes(body.votingMode)?body.votingMode:'public');
   const resultsVisibility=['always','after_vote','after_close'].includes(body.resultsVisibility)?body.resultsVisibility:'after_vote';
-  await env.DB.prepare('UPDATE institution_polls SET question=?,description=?,options_json=?,audience=?,allow_multiple=?,starts_at=?,ends_at=?,category=?,poll_type=?,voting_mode=?,allow_suggestions=?,allow_comments=?,results_visibility=?,max_choices=?,election_title=?,election_level=?,geography_json=?,candidate_profiles_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
-   .bind(question,description,JSON.stringify(options),audience,allowMultiple?1:0,starts,ends,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),id).run();
+  let updateResult;
+  try{
+   updateResult=await env.DB.prepare('UPDATE institution_polls SET question=?,description=?,options_json=?,audience=?,allow_multiple=?,starts_at=?,ends_at=?,category=?,poll_type=?,voting_mode=?,allow_suggestions=?,allow_comments=?,results_visibility=?,max_choices=?,election_title=?,election_level=?,geography_json=?,candidate_profiles_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
+    .bind(question,description,JSON.stringify(options),audience,allowMultiple?1:0,starts,ends,category,pollType,votingMode,body.allowSuggestions?1:0,body.allowComments===false?0:1,resultsVisibility,maxChoices,electionTitle,electionLevel,JSON.stringify(geography),JSON.stringify(candidateProfiles),id).run();
+  }catch(saveError){console.error('Poll edit save failed',id,saveError);return error('The poll could not be saved to the database. Your existing poll and ballots were left unchanged. Please try again later.',500);}
+  if(!Number(updateResult?.meta?.changes))return error('No poll record was updated. Refresh the poll list and try again.',409);
   return json({saved:true,id,message:hasBallots?'Safe poll settings saved. Ballot-defining details remain unchanged because votes have already been recorded.':'Poll changes saved successfully.'});
  }
  if(['generate-results','finalise-results'].includes(body.action)){
