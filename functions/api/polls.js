@@ -72,6 +72,30 @@ export async function onRequestPost({request,env}){
  if(!env.DB)return error('Polls are not configured.',503);
  const user=await getSession(request,env);
  let body;try{body=await readJson(request,128000)}catch{return error('Invalid poll request.');}
+ if(body.action==='admin-record-vote'){
+  if(!isManager(user))return error('Only an authorised administrator can record a vote.',403);
+  const pollId=safeString(body.pollId,80),voterName=safeString(body.voterName,100),reference=safeString(body.voterReference,120),reason=safeString(body.reason,300);
+  const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(pollId).first();
+  if(!poll)return error('Select a valid election or poll.',404);
+  if(!pollIsOpen(poll))return error('Votes can only be recorded while this poll is open.',409);
+  if(voterName.length<2||reference.length<3||reason.length<5)return error('Enter the voter name, a unique voter reference and a reason for the assisted entry.');
+  const options=parse(poll.options_json),selected=Array.isArray(body.options)?[...new Set(body.options.map(Number))]:[];
+  const maxChoices=poll.allow_multiple?Math.max(1,Math.min(10,Number(poll.max_choices)||options.length)):1;
+  if(!selected.length||selected.length>maxChoices||selected.some(i=>!Number.isInteger(i)||i<0||i>=options.length))return error('Select a valid option for this ballot.');
+  const referenceHash=await hash(reference.trim().toLowerCase()),ballotId=uuid(),auditId=uuid();
+  try{
+   await env.DB.prepare('INSERT INTO institution_poll_admin_vote_audit(id,poll_id,ballot_id,admin_user_id,voter_name,voter_reference_hash,reason,selected_options_json) VALUES(?,?,?,?,?,?,?,?)')
+    .bind(auditId,poll.id,ballotId,user.id,voterName,referenceHash,reason,JSON.stringify(selected)).run();
+  }catch(e){return error('This voter reference has already been used for this poll, or the audit record could not be saved.',409);}
+  try{
+   await env.DB.prepare('INSERT INTO institution_poll_ballots(id,poll_id,voter_key,user_id,option_indexes,email_hash,device_hash,geography_json) VALUES(?,?,?,NULL,?,NULL,NULL,?)')
+    .bind(ballotId,poll.id,'admin:'+referenceHash,JSON.stringify(selected),JSON.stringify({adminRecorded:true})).run();
+  }catch(e){
+   await env.DB.prepare('DELETE FROM institution_poll_admin_vote_audit WHERE id=?').bind(auditId).run();
+   console.error('Admin-recorded poll ballot failed',e);return error('The assisted vote could not be saved. No vote was added.',500);
+  }
+  return json({saved:true,message:'Assisted vote recorded and added to the audit trail.'},201);
+ }
  if(body.action==='request-email-verification'){
   const poll=await env.DB.prepare('SELECT * FROM institution_polls WHERE id=?').bind(safeString(body.pollId,80)).first();
   if(!poll||!pollIsOpen(poll))return error('This poll is not currently accepting votes.');
