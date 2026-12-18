@@ -76,6 +76,7 @@ export function CertificateManagementWorkspace() {
       ...artworkTemplate,
       heading:baseTemplate.heading||artworkTemplate.heading,
       bodyText:baseTemplate.body_text||'',
+      fontFamily:baseTemplate.font_family==='helvetica'?'Arial, sans-serif':(baseTemplate.font_family||'Georgia, serif'),
       certificateType:baseTemplate.certificate_type||'Completion',
       primaryColor:baseTemplate.primary_color||artworkTemplate.primaryColor,
       accentColor:baseTemplate.accent_color||artworkTemplate.accentColor,
