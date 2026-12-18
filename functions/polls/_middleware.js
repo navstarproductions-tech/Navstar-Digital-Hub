@@ -8,7 +8,8 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   const origin = url.origin;
   const pathMatch = url.pathname.match(/^\/polls\/([^/]+)\/?$/);
-  let pollId = '';\n  try { pollId = decodeURIComponent(pathMatch?.[1] || url.searchParams.get('poll') || '').slice(0, 80); } catch { pollId = ''; }
+  let pollId = '';
+  try { pollId = decodeURIComponent(pathMatch?.[1] || url.searchParams.get('poll') || '').slice(0, 80); } catch { pollId = ''; }
   let title = 'Navstar Polls | Elections, Polls & Results';
   let description = 'An independent digital portal for public elections, community polls and transparent results.';
   if (pollId && context.env.DB) {
