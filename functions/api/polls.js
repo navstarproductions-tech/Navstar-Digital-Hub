@@ -332,8 +332,11 @@ export async function onRequestPatch({request,env}){
   if(pollType==='election'&&(!electionTitle||!electionLevel))return error('Enter the official election name and select its voting level.');
   for(const c of candidateProfiles){if(c.photoUrl&&!(c.photoUrl.startsWith('https://')||c.photoUrl.startsWith('/api/polls/candidate-photo/')))return error('Upload a candidate photograph or use a secure HTTPS image link.');}
   const submittedGeography=body.geography&&typeof body.geography==='object'?body.geography:{};
-  const geography=Object.keys(submittedGeography).length?submittedGeography:parseObject(poll.geography_json);
-  if(pollType==='election'&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
+  const existingGeography=parseObject(poll.geography_json),geography=Object.keys(submittedGeography).length?submittedGeography:existingGeography;
+  const geographyWasChanged=['country','county','constituency','ward','pollingStation'].some(key=>safeString(submittedGeography[key],160)!==safeString(existingGeography[key],160));
+  // Candidate biographies/photos can still be edited on older polls whose saved
+  // geographic details were incomplete; validate completeness when geography changes.
+  if(pollType==='election'&&geographyWasChanged&&['county','constituency','ward','polling_station'].includes(electionLevel)&&!geographyComplete(electionLevel,geography))return error('Select the complete eligible voting area: county, constituency and ward as required by the selected voting level.');
   const colors=Array.isArray(body.optionColors)?body.optionColors.slice(0,12).map(c=>/^#[0-9a-f]{6}$/i.test(String(c))?String(c):'#2563eb'):[];
   if(colors.length)geography.optionColors=colors;
   const starts=body.startsAt?safeString(body.startsAt,40):null,ends=body.endsAt?safeString(body.endsAt,40):null;
