@@ -45,7 +45,7 @@ export function CertificateManagementWorkspace() {
       const response=await fetch('/api/admin/certificates',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId,courseId})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'Certificate could not be issued.');
-      setNotice('Certificate '+result.certificateNo+' issued successfully. The student has received an in-app notification.');
+      setNotice('Certificate issued successfully. Serial: '+result.certificateNo+' · Certificate ID: '+(result.certificateId||result.snapshot?.certificateId||'generated')+'. The student has received an in-app notification.');
       setSelected('');
       await load();
     }catch(cause){setError(cause instanceof Error?cause.message:'Certificate could not be issued.');}
