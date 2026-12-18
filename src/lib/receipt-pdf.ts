@@ -245,7 +245,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
     let x=m+widths[0];
     for(let c=1;c<headers.length;c++){
      const lines=item.wrapped[c],w=widths[c];
-     d.setFillColor(...rowFill).rect(x,ry,w,item.height,'F');
+     d.setFillColor(rowFill[0],rowFill[1],rowFill[2]).rect(x,ry,w,item.height,'F');
      d.setDrawColor(177,196,218).setLineWidth(0.35).rect(x,ry,w,item.height,'S');
      if(lines.length){
       if(c===2){
@@ -253,7 +253,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
        d.setFont('helvetica','bold').setFontSize(7.8).setTextColor(8,82,112).text(lines,x+4,ry+5.5);
       }else{
        const color=c===1?[109,40,160]:c===3?[30,48,70]:[11,67,135];
-       d.setFont('helvetica',c===1||c===4?'bold':'normal').setFontSize(c===3?8.1:7.8).setTextColor(...color).text(lines,x+3,ry+5.5);
+       d.setFont('helvetica',c===1||c===4?'bold':'normal').setFontSize(c===3?8.1:7.8).setTextColor(color[0],color[1],color[2]).text(lines,x+3,ry+5.5);
       }
      }
      x+=w;
