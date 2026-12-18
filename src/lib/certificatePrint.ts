@@ -20,6 +20,9 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const badge=t.badgeUrl?'<img class="badge" src="'+esc(t.badgeUrl)+'" alt="Award badge">':'<div class="medal"><span>★</span></div>';
  const seal=t.sealUrl?'<img class="seal" src="'+esc(t.sealUrl)+'" alt="Official seal">':'<div class="seal seal-fallback">NAVSTAR<br><b>OFFICIAL SEAL</b></div>';
  const signature=t.signatureUrl?'<img class="signature" src="'+esc(t.signatureUrl)+'" alt="Authorised signature">':'';
+ const base44Values:Record<string,string>={'{{Student_Name}}':String(name),'{{Admission_No}}':String(snapshot.admissionNumber||certificate.studentId||''),'{{Course}}':String(course),'{{Grade}}':String(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||snapshot.academicSummary?.classification||''),'{{Issue_Date}}':String(issued),'{{Certificate_ID}}':String(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo),'{{Serial_Number}}':String(certificate.certificateNo),'{{Completion_Date}}':String(snapshot.completionDate||issued),'{{Intake}}':String(snapshot.intakeLabel||snapshot.intake||''),'{{National_ID}}':String(snapshot.nationalId||''),'{{Course_Duration}}':String(snapshot.courseDuration||'')};
+ const base44Body=String(t.bodyText||'').replace(/{{\\s*(Student_Name|Admission_No|Course|Grade|Issue_Date|Certificate_ID|Serial_Number|Completion_Date|Intake|National_ID|Course_Duration)\\s*}}/g,(match,key)=>base44Values['{{'+key+'}}']||'');
+ const base44BodyHtml=base44Body?esc(base44Body).replace(/\\r?\\n/g,'<br>'):'';
  const issued=date(certificate.issuedAt);
  const serial=esc(certificate.certificateNo);
  const certId=esc(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo);
@@ -55,7 +58,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  .page{width:297mm;height:210mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:8mm;background:#071b35}
  .page:last-child{page-break-after:auto;break-after:auto}
  .circuit{position:absolute;inset:0;background-color:#061a34;background-image:radial-gradient(circle at 12% 18%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 88% 22%,#40d8ee 0 1px,transparent 2px),radial-gradient(circle at 20% 84%,#40d8ee 0 1px,transparent 2px),repeating-linear-gradient(135deg,transparent 0 18px,rgba(24,185,218,.2) 19px 20px,transparent 21px 34px),repeating-linear-gradient(45deg,transparent 0 30px,rgba(24,185,218,.13) 31px 32px,transparent 33px 52px)}
- .certificate{position:absolute;inset:9mm;border:3px solid #c6a45d;border-radius:12mm;background:${frontBackground};box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #d9c58d,inset 0 0 0 8px #fff;overflow:hidden}
+ .certificate{position:absolute;inset:9mm;border:${t.borderStyle==='none'?'none':(t.borderStyle==='double'?'5px double ':'3px solid ')+gold};border-radius:12mm;background:${frontBackground};box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #d9c58d,inset 0 0 0 8px #fff;overflow:hidden}
  .certificate:before{content:"";position:absolute;inset:5mm;border:1px solid #b89b59;border-radius:8mm;pointer-events:none}
  .ornament{position:absolute;width:42mm;height:42mm;opacity:.9;color:#c6a45d}.ornament.tl{top:3mm;left:3mm}.ornament.tr{top:3mm;right:3mm;transform:scaleX(-1)}.ornament.bl{bottom:3mm;left:3mm;transform:scaleY(-1)}.ornament.br{bottom:3mm;right:3mm;transform:scale(-1)}
  .ornament svg{width:100%;height:100%}
