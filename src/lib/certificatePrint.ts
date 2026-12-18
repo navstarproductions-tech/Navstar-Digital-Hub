@@ -23,7 +23,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const signature=t.signatureUrl?'<img class="signature" src="'+esc(t.signatureUrl)+'" alt="Authorised signature">':'';
  const base44Values:Record<string,string>={'{{Student_Name}}':String(name),'{{Admission_No}}':String(snapshot.admissionNumber||certificate.studentId||''),'{{Course}}':String(course),'{{Grade}}':String(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||snapshot.academicSummary?.classification||''),'{{Issue_Date}}':String(issued),'{{Certificate_ID}}':String(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo),'{{Serial_Number}}':String(certificate.certificateNo),'{{Completion_Date}}':String(snapshot.completionDate||issued),'{{Intake}}':String(snapshot.intakeLabel||snapshot.intake||''),'{{National_ID}}':String(snapshot.nationalId||''),'{{Course_Duration}}':String(snapshot.courseDuration||'')};
  const base44Body=Object.entries(base44Values).reduce((out,[field,value])=>out.split(field).join(value),String(t.bodyText||''));
- const base44BodyHtml=base44Body?esc(base44Body).replaceAll('\n','<br>'):'');
+ const base44BodyHtml=base44Body?esc(base44Body).split(String.fromCharCode(10)).join('<br>'):'';
  const serial=esc(certificate.certificateNo);
  const certId=esc(snapshot.reportCardNo||snapshot.admissionNumber||certificate.certificateNo);
  const packageNames=rows.map(r=>esc(r.title||r.moduleTitle||'')).filter(Boolean).join(', ');
