@@ -1278,6 +1278,48 @@ main.navstar-donations-card-page > section:nth-child(2) { display:none !importan
   .navstar-ticker-copy { gap:1.5rem; padding:.55rem .85rem; }
 }
 
+/* Refined Base44-inspired ticker typography: a coordinated mix of type styles, not one repeated font. */
+.navstar-ticker-item {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: .82rem;
+  font-weight: 750;
+  letter-spacing: .045em;
+  line-height: 1.2;
+  text-transform: none;
+  font-variant-ligatures: common-ligatures;
+}
+.navstar-ticker-item:nth-child(4n + 1) {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: .9rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+.navstar-ticker-item:nth-child(4n + 2) {
+  font-family: "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif;
+  font-size: .8rem;
+  font-weight: 850;
+  letter-spacing: .09em;
+}
+.navstar-ticker-item:nth-child(4n + 3) {
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-size: .84rem;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.navstar-ticker-item:nth-child(4n) {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: .82rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.navstar-ticker-star { margin-inline: .04rem; }
+@media (max-width: 640px) {
+  .navstar-ticker-item,
+  .navstar-ticker-item:nth-child(n) { font-size: .74rem; }
+}
+
 /* Keep the announcement ticker moving continuously, including on hover and keyboard focus. */
 .navstar-ticker-shell .navstar-ticker-track,
 .navstar-ticker-shell:hover .navstar-ticker-track,
