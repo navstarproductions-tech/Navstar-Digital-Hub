@@ -16,7 +16,7 @@ export function printNavstarCertificate(certificate:CertificatePrintRecord,templ
  const grade=esc(snapshot.academicSummary?.grade||snapshot.academicSummary?.overallGrade||'');
  const verifyUrl=origin+'/verify-certificate/'+encodeURIComponent(certificate.publicToken);
  const issued=date(certificate.issuedAt);
- const certificateId=String(certificate.certificateId||snapshot.certificateId||('NDH-CERT-'+String(certificate.issuedAt||'').slice(0,4)+'-'+String(certificate.id||'').replace(/-/g,'').slice(0,8).toUpperCase()));
+ const certificateId=String(certificate.certificateId||snapshot.certificateId||('NDH-CERT-'+String(certificate.issuedAt||'').slice(0,4)+'-'+String(certificate.id||'').replace(/-/g,'').slice(0,12).toUpperCase()));
  const qr=t.showQR===false?'':'<img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=2&data='+encodeURIComponent(verifyUrl)+'" alt="Scan to verify certificate">';
  const logo='<img class="logo" src="'+esc(t.logoUrl||'/Navstar_Official_Logo.jpg')+'" alt="Navstar Digital Hub logo">';
  const badge=t.badgeUrl?'<img class="badge" src="'+esc(t.badgeUrl)+'" alt="Award badge">':'<div class="medal"><span>★</span></div>';
