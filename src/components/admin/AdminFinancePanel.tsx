@@ -10,15 +10,17 @@ type FinancePayment = {
   debt_description?: string; created_at?: string; updated_at?: string; source?: string; bill_reference?: string; transaction_time?: string;
 };
 type FinanceTotals = { transaction_count?: number; mpesa_received?: number; admin_confirmed?: number; awaiting_mpesa?: number; awaiting_admin_review?: number; failed_amount?: number; successful_count?: number; pending_count?: number; failed_count?: number };
-type Balance = { balance_text?: string; balance_amount?: number | null; currency?: string; received_at?: string; created_at?: string; latest_request_at?: string; result_description?: string };
+type Balance = { balance_text?: string; balance_amount?: number | null; currency?: string; received_at?: string; created_at?: string; result_description?: string };
+type BalanceAttempt = { request_id?: string; result_code?: number | null; result_description?: string; received_at?: string; created_at?: string };
 type Cashout = { id: string; reference?: string; amount: number; status: string; recipient_phone?: string; requested_by?: string; payout_status?: string; payout_description?: string; transaction_id?: string; submitted_at?: string; received_at?: string };
-type FinanceResponse = { payments?: FinancePayment[]; totals?: FinanceTotals; mpesaBalance?: Balance | null; error?: string };
+type FinanceResponse = { payments?: FinancePayment[]; totals?: FinanceTotals; mpesaBalance?: Balance | null; latestBalanceAttempt?: BalanceAttempt | null; error?: string };
 type CashoutResponse = { requests?: Cashout[]; error?: string };
 
 export function AdminFinancePanel({ role, ledger = 'business' }: { role: string; ledger?: 'business' | 'fees' }) {
   const [payments, setPayments] = useState<FinancePayment[]>([]);
   const [totals, setTotals] = useState<FinanceTotals>({});
   const [balance, setBalance] = useState<Balance | null>(null);
+  const [latestBalanceAttempt, setLatestBalanceAttempt] = useState<BalanceAttempt | null>(null);
   const [cashouts, setCashouts] = useState<Cashout[]>([]);
   const [loading, setLoading] = useState(false);
   const [balanceLoading, setBalanceLoading] = useState(false);
@@ -42,6 +44,7 @@ export function AdminFinancePanel({ role, ledger = 'business' }: { role: string;
       setPayments(data.payments || []);
       setTotals(data.totals || {});
       setBalance(data.mpesaBalance || null);
+      setLatestBalanceAttempt(data.latestBalanceAttempt || null);
       if (responses[1]) {
         const payoutData = await responses[1].json() as CashoutResponse;
         if (!responses[1].ok) throw new Error(payoutData.error || 'Could not refresh payout statuses.');
@@ -146,6 +149,7 @@ export function AdminFinancePanel({ role, ledger = 'business' }: { role: string;
           <p className="mt-3 text-xs text-blue-100">{balance?.received_at ? 'Last confirmed by Safaricom: ' + formatEATDateTime(balance.received_at) : 'No successful Safaricom balance callback has been received yet.'}</p>
           <p className="mt-1 text-xs font-semibold text-cyan-100">Current EAT time: {formatEATDateTime(new Date(clockNow).toISOString())}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-white/15 px-2.5 py-1 font-bold">{balanceFreshness}</span><span className="text-cyan-100">Balance last received {balanceAgeLabel}</span></div>
+          {latestBalanceAttempt && <p className="mt-2 max-w-2xl text-xs text-amber-100">Latest Safaricom enquiry: {latestBalanceAttempt.result_code === 0 ? 'callback received' : latestBalanceAttempt.result_code !== null && latestBalanceAttempt.result_code !== undefined ? 'Safaricom returned code ' + latestBalanceAttempt.result_code : 'waiting for callback'} · {latestBalanceAttempt.result_description || 'No response description received.'}</p>}
           {balanceRequestedAt && <p className="mt-2 text-xs text-amber-100">New enquiry sent {formatEATDateTime(balanceRequestedAt)} · checking for Safaricom callback…</p>}
           <p className="mt-2 text-[11px] text-cyan-100">Payment register refreshes every 15 seconds. Balance amount changes only after Safaricom confirms a new callback.</p>
         </div>
