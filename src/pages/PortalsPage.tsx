@@ -19,7 +19,7 @@ const portalEntryUrls: Record<string, string> = {
   admin: 'https://admin.navstardigitalhub.co.ke/',
   student: 'https://student.navstardigitalhub.co.ke/',
   tutor: 'https://tutor.navstardigitalhub.co.ke/',
-  finance: '/login?role=finance',
+  finance: 'https://finance.navstardigitalhub.co.ke/',
   admissions: '/login?role=admissions',
   principal: '/login?role=principal',
 };
