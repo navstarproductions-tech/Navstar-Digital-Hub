@@ -4,10 +4,8 @@ Allow: /Navstar_Official_Logo.jpg
 Allow: /navstar-logo.webp
 Allow: /navstar-icon.webp
 Allow: /favicon.ico
-Disallow: /admin
 Disallow: /admin/
 Disallow: /login
-Disallow: /login?
 Disallow: /student-portal
 Disallow: /student-recovery
 Disallow: /change-password
@@ -15,12 +13,7 @@ Disallow: /set-password
 Disallow: /setup
 Disallow: /my-account
 Disallow: /account
-Disallow: /portals/student
-Disallow: /portals/tutor
-Disallow: /portals/admin
-Disallow: /portals/finance
-Disallow: /portals/admissions
-Disallow: /portals/principal
-Disallow: /portals/\nDisallow: /api/
+Disallow: /portals/
+Disallow: /api/
 
 Sitemap: https://navstardigitalhub.co.ke/sitemap.xml
