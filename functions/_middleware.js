@@ -116,16 +116,15 @@ export async function onRequest({ request, next, env }) {
   const isApi = url.pathname.startsWith('/api/');
   const requestId = crypto.randomUUID();
   const siteEntryCookie = (request.headers.get('Cookie') || '').split(';').some(part => part.trim().startsWith('navstar_site_entry='));
-  const portalHosts = {
-    "admin.navstardigitalhub.co.ke": "admin",
-    "tutor.navstardigitalhub.co.ke": "tutor",
-    "student.navstardigitalhub.co.ke": "student",
-    "finance.navstardigitalhub.co.ke": "finance"
+  const portalHostEntries = {
+    "admin.navstardigitalhub.co.ke": "/login?role=admin&returnTo=%2Fadmin",
+    "tutor.navstardigitalhub.co.ke": "/login?role=tutor&returnTo=%2Fportals%2Ftutor",
+    "student.navstardigitalhub.co.ke": "/login?role=student&returnTo=%2Fstudent-portal",
+    "finance.navstardigitalhub.co.ke": "/login?role=finance&returnTo=%2Fportals%2Ffinance"
   };
-  const portalHostRole = portalHosts[url.hostname.toLowerCase()];
-  if (portalHostRole && url.pathname === "/" && request.method === "GET") {
-    const destination = new URL("/portals/" + portalHostRole, url);
-    return Response.redirect(destination.toString(), 302);
+  const portalHostEntry = portalHostEntries[url.hostname.toLowerCase()];
+  if (portalHostEntry && url.pathname === "/" && request.method === "GET") {
+    return Response.redirect(new URL(portalHostEntry, url).toString(), 302);
   }
   try {
     let response = await next();
