@@ -81,6 +81,33 @@ function applyPublicSeo(html, pathname, metadata) {
     };
   }
   const schema = '<script type="application/ld+json">' + JSON.stringify(pageSchema).replace(/</g, "\\u003c") + "</script>";
+  const mainLinks = [
+    ["/courses", "Courses & training"],
+    ["/services", "Digital services"],
+    ["/about", "About Navstar & founder"],
+    ["/portals", "Official portal directory"],
+    ["/pay", "Service payments"],
+    ["/donations", "Donations & support"],
+    ["/news", "News & updates"],
+    ["/analytics", "Navstar Analytics"]
+  ];
+  const navLinks = mainLinks.map(([href, label]) => '<a href="' + href + '">' + label + '</a>').join(' · ');
+  let pageDetails = '<p>' + escapeHtml(description) + '</p>';
+  if (pathname === "/about") {
+    pageDetails += '<h2>Founder & CEO: Haron Simiyu</h2><p>Navstar Digital Hub was founded in September 2024. The founding idea began in 2023. The organisation is built around technology, practical learning, entrepreneurship, digital services and innovation.</p>';
+  } else if (pathname === "/portals") {
+    pageDetails += '<h2>Official secure portal gateways</h2><ul><li><a href="https://student.navstardigitalhub.co.ke/">Student Portal</a></li><li><a href="https://tutor.navstardigitalhub.co.ke/">Tutor Portal</a></li><li><a href="https://admin.navstardigitalhub.co.ke/">Admin Portal</a></li><li><a href="/login?role=finance">Finance Portal</a></li><li><a href="/login?role=admissions">Admissions Portal</a></li><li><a href="/login?role=principal">Principal Portal</a></li></ul>';
+  } else if (pathname === "/courses") {
+    pageDetails += '<h2>Available training areas</h2><p>Computer Programming, Advanced Computer Programming, Web Design, Graphic Design, Automation & Robotics, Video Editing, HTML, CSS and Python.</p>';
+  } else if (pathname === "/services") {
+    pageDetails += '<h2>Digital and professional services</h2><p>Explore printing, document support, online applications, computer services and digital solutions. Visit the service directory or use secure online payment.</p>';
+  } else if (pathname === "/pay") {
+    pageDetails += '<h2>Official Navstar payments</h2><p>Use the official payment page for service requests and supported payment methods, including M-Pesa. Keep your payment reference for confirmation.</p>';
+  } else if (pathname === "/donations") {
+    pageDetails += '<h2>Support Navstar initiatives</h2><p>Visit the official donations page to learn how to support technology access, learning and community initiatives.</p>';
+  }
+  const crawlerFallback = '<main class="navstar-crawler-content" style="max-width:960px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#10213d;line-height:1.6"><header style="display:flex;align-items:center;gap:16px"><img src="https://navstardigitalhub.co.ke/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" width="84" height="84" style="object-fit:contain"><div><p style="margin:0;color:#946b00;font-weight:700">Home of Technocrats</p><p style="margin:0;font-weight:700">Navstar Digital Hub</p></div></header><h1>' + escapeHtml(title) + '</h1>' + pageDetails + '<nav aria-label="Navstar public pages">' + navLinks + '</nav></main>';
+  html = html.replace('<div id="root"></div>', '<div id="root">' + crawlerFallback + '</div>');
   return html.replace("</head>", schema + "\n</head>");
 }
 
