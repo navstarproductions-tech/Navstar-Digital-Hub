@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiResponse } from '@/lib/api';
-import { Base44PortalGate } from '@/components/auth/Base44PortalGate';
+import { Base44PortalGate } from '@/components/auth/NavstarPortalGate';
 
 const staffRoles = ['admin', 'tutor', 'admissions', 'principal', 'finance'];
 const allowedRoles = ['student', ...staffRoles];
@@ -117,7 +117,7 @@ export function LoginPage() {
   };
 
   return (
-    <Base44PortalGate role={role}>
+    <NavstarPortalGate role={role}>
 
                 {!isStaff ? (
                   <form onSubmit={signInStudent} className="mt-3 space-y-2.5">
@@ -145,6 +145,6 @@ export function LoginPage() {
                 )}
                 {status && <div role="alert" className="mt-3 rounded-lg border border-rose-300/30 bg-rose-400/10 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
                 <Link to="/student-recovery" className="mt-3 inline-flex text-xs font-semibold text-cyan-200 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
-    </Base44PortalGate>
+    </NavstarPortalGate>
   );
 }
