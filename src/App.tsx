@@ -123,8 +123,9 @@ function IdleSessionGuard() {
     if (!protectedPath) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timeoutMs = 8 * 60 * 60 * 1000;
-    let role = pathname === '/student-portal' ? 'student' : pathname.startsWith('/admin') ? 'admin' : pathname.startsWith('/portals/') && pathname.split('/')[2] !== 'notifications' ? pathname.split('/')[2] : (localStorage.getItem('navstar:lastRole') || '');
-    const returnTo = pathname + search + hash;
+    const portalPathRole = pathname.startsWith('/portals/') ? pathname.split('/')[2] : '';
+    let role = pathname === '/student-portal' ? 'student' : pathname.startsWith('/admin') || portalPathRole === 'admin' ? 'admin' : pathname.startsWith('/portals/') && portalPathRole !== 'notifications' ? portalPathRole : (localStorage.getItem('navstar:lastRole') || '');
+    const returnTo = role === 'admin' ? '/admin' : pathname + search + hash;
     const loginGate = () => role ? '/login?role=' + encodeURIComponent(role) + '&returnTo=' + encodeURIComponent(returnTo) : '/portals';
     let lastPing = 0;
     let active = true;
@@ -192,9 +193,14 @@ function AppShell() {
 
     const role = host.startsWith('admin.') ? 'admin'
       : host.startsWith('student.') ? 'student'
-      : host.startsWith('tutor.') ? 'tutor' : '';
-    if (role && pathname === '/login' && new URLSearchParams(search).get('role') !== role) {
-      const returnTo = role === 'admin' ? '/admin' : role === 'student' ? '/student-portal' : '/portals/tutor';
+      : host.startsWith('tutor.') ? 'tutor'
+      : host.startsWith('finance.') ? 'finance' : '';
+    const returnTo = role === 'admin' ? '/admin' : role === 'student' ? '/student-portal' : role === 'tutor' ? '/portals/tutor' : role === 'finance' ? '/portals/finance' : '';
+    if (role && pathname === '/portals/admin' && role === 'admin') {
+      navigate('/admin', { replace: true });
+      return;
+    }
+    if (role && pathname === '/login' && (new URLSearchParams(search).get('role') !== role || new URLSearchParams(search).get('returnTo') !== returnTo)) {
       navigate('/login?role=' + role + '&returnTo=' + encodeURIComponent(returnTo), { replace: true });
     }
   }, [navigate, pathname, search]);
