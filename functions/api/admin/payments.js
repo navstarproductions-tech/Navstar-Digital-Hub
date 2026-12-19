@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   const ledger=new URL(request.url).searchParams.get('ledger')==='fees'?'fees':'business';
   const where=ledger==='fees'?"WHERE p.purpose='enrollment'":"WHERE p.purpose IN ('service','donation')";
   try {
-    const [rows, totals, balance, c2bRows, c2bTotals, enrollmentBalances, awards] = await Promise.all([
+    const [rows, totals, balance, latestBalanceAttempt, c2bRows, c2bTotals, enrollmentBalances, awards] = await Promise.all([
       env.DB.prepare(`
         SELECT p.id, p.purpose, p.display_reference, p.internal_receipt_number AS receipt_number,
           p.receipt_number AS mpesa_receipt, p.amount, p.phone, p.status, p.admin_status,
