@@ -144,7 +144,7 @@ export function LoginPage() {
                   </form>
                 )}
                 {status && <div role="alert" className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/15 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
-                <Link to="/student-recovery" className="mt-3 inline-flex text-xs font-semibold text-amber-300 hover:text-amber-200">Forgot password? Recover using email or SMS OTP</Link>
+                {!isStaff && <div className="mt-4 text-center"><Link to="/student-recovery" className="text-[11px] font-medium text-blue-100/65 underline decoration-white/20 underline-offset-4 transition hover:text-amber-200 hover:decoration-amber-200/60">Having trouble accessing your account? Get help</Link></div>}
     </NavstarPortalGate>
   );
 }
