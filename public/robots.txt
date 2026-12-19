@@ -21,6 +21,6 @@ Disallow: /portals/admin
 Disallow: /portals/finance
 Disallow: /portals/admissions
 Disallow: /portals/principal
-Disallow: /api/
+Disallow: /portals/\nDisallow: /api/
 
 Sitemap: https://navstardigitalhub.co.ke/sitemap.xml
