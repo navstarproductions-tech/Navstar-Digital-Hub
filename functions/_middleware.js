@@ -134,7 +134,11 @@ export async function onRequest({ request, next, env }) {
     const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke", "finance.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
     const privateRoute = privateHost || PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
     const knownAppRoute = Boolean(PUBLIC_SEO[url.pathname]) || privateRoute;
-    if (!isApi && request.method === "GET" && knownAppRoute && url.pathname !== "/analytics" &&
+    // Only rewrite browser page navigations to the SPA shell. Never rewrite
+    // JavaScript, CSS, images, fonts, or other static assets as HTML.
+    const acceptsHtml = (request.headers.get("Accept") || "").toLowerCase().includes("text/html");
+    const isStaticFile = /\\.[a-z0-9]{1,12}$/i.test(url.pathname);
+    if (!isApi && request.method === "GET" && acceptsHtml && !isStaticFile && knownAppRoute && url.pathname !== "/analytics" &&
         (response.status === 404 || !(response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) &&
         env?.ASSETS?.fetch) {
       const appRequest = new Request(new URL("/", url), { method: "GET", headers: request.headers });
