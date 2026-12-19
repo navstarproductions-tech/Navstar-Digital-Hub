@@ -27,12 +27,12 @@ const exploreLinks = [
 ];
 
 const portalLinks = [
-  ['Student Portal', 'https://student.navstardigitalhub.co.ke/'],
-  ['Tutor Portal', 'https://tutor.navstardigitalhub.co.ke/'],
-  ['Finance Portal', '/login?role=finance'],
-  ['Admin Portal', 'https://admin.navstardigitalhub.co.ke/'],
-  ['Admissions Portal', '/login?role=admissions'],
-  ['Principal Portal', '/login?role=principal'],
+  ['Admin Portal', '/admin'],
+  ['Student Portal', '/student'],
+  ['Tutor Portal', '/tutor'],
+  ['Finance Portal', '/finance'],
+  ['Admissions Portal', '/admissions'],
+  ['Principal Portal', '/principal'],
 ];
 
 const footerLinkClass = 'flex min-h-5 items-center rounded-md px-1.5 py-0.5 text-[10px] leading-3.5 text-slate-300 transition-colors hover:bg-white/5 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300';
