@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
   const phone = normalizePhone(body.phone);
   const purpose = safeString(body.purpose || 'Navstar business payout', 100);
   if (!phone) return error('Enter a valid Kenyan M-Pesa phone number.');
-  if (!Number.isSafeInteger(amount) || amount < 10 || amount > 250000) return error('Safaricom B2C phone payouts must be between KSh 10 and KSh 250,000 per transaction.');
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 250000) return error('Cashout requests must be between KSh 1 and KSh 250,000 per transaction.');
   const id = uuid();
   const reference = await nextReference(env.DB, 'COT');
   await env.DB.prepare('INSERT INTO cashout_requests (id, display_ref, requested_by, amount, recipient_phone, purpose) VALUES (?, ?, ?, ?, ?, ?)')
