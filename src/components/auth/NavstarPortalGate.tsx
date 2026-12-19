@@ -18,7 +18,7 @@ export function NavstarPortalGate({ children, role }: { role: string; children: 
     <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden bg-[#06152f] px-4 py-7">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ backgroundImage: 'radial-gradient(ellipse at 12% 16%, rgba(212,175,55,.18), transparent 29%), radial-gradient(ellipse at 88% 82%, rgba(16,185,129,.17), transparent 31%), linear-gradient(135deg, #06152f 0%, #0b2c60 55%, #063b3a 100%)' }} />
       <div className="relative flex w-full max-w-[440px] flex-col items-center">
-        <section aria-label={design.title + ' sign in'} className={`relative flex min-h-[440px] w-full flex-col items-center overflow-y-auto overflow-x-hidden rounded-[26px] border border-white/15 bg-gradient-to-br ${design.card} px-6 pb-6 pt-5 shadow-[0_26px_80px_rgba(0,0,0,.5)] ring-1 ${design.motif}`}>
+        <section aria-label={design.title + ' sign in'} className={`relative flex h-auto min-h-[440px] w-full flex-col items-center overflow-visible rounded-[26px] border border-white/15 bg-gradient-to-br ${design.card} px-6 pb-6 pt-5 shadow-[0_26px_80px_rgba(0,0,0,.5)] ring-1 ${design.motif}`}>
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-blue-400 via-amber-300 to-emerald-400" />
           <div aria-hidden="true" className={`pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full border-2 ${design.glow} ring-8 ${design.motif}`} />
           <div aria-hidden="true" className={`pointer-events-none absolute -bottom-14 -left-12 h-40 w-40 rotate-45 rounded-[30px] border ${design.glow}`} />
