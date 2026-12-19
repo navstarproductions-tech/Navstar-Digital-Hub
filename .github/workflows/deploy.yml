@@ -120,3 +120,16 @@ jobs:
             exit 0
           fi
           npx wrangler pages deploy dist --project-name=navstar-digital-hub --branch=main
+
+      - name: Purge stale Cloudflare production cache
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          ZONE_ID="$(curl --fail --silent --show-error -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/zones?name=navstardigitalhub.co.ke" | jq -r '.result[0].id // empty')"
+          if [ -z "$ZONE_ID" ]; then
+            echo "::error::Could not read the Navstar DNS zone. The Cloudflare token needs Zone:Read and Cache Purge permissions."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"purge_everything":true}' | jq -e '.success == true'
