@@ -33,7 +33,7 @@ export function Navbar() {
   useEffect(() => { let live = true; fetch('/api/site-announcements', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => { if (!live || !data?.ticker) return; setTicker({ enabled: data.ticker.enabled !== false, messages: Array.isArray(data.ticker.messages) && data.ticker.messages.length ? data.ticker.messages.map((message: unknown) => String(message)) : ticker.messages }); }).catch(() => undefined); return () => { live = false; }; }, []);
   const [admissionsOpen, setAdmissionsOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
-  const brandName = 'NAVSTAR DIGITAL HUB';
+  const brandName = 'Navstar Digital Hub';
   const [signedInUser, setSignedInUser] = useState<{ name: string; role?: string } | null>(null);
   const navigate = useNavigate();
 
