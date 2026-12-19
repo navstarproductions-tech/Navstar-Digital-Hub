@@ -43,7 +43,7 @@ export function PortalsPage() {
   const { role } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const activeRole = role || location.pathname.replace(/^\\//, '');
+  const activeRole = role || location.pathname.replace(/^\/+/, '').split('/')[0];
   const selectedPortal = portals.find((portal) => portal.id === activeRole);
   const selectedStyle = selectedPortal ? portalStyles[selectedPortal.id] : null;
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -56,7 +56,7 @@ export function PortalsPage() {
   const [paymentNotice, setPaymentNotice] = useState('');
   const autoPaymentSent = useRef(new Set<string>());
   const [status, setStatus] = useState('Checking your secure session…');
-  const signOut = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined); setUser(null); navigate('/login', { replace: true }); };
+  const signOut = async () => { await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined); setUser(null); navigate('/login?role=' + encodeURIComponent(selectedPortal?.id || 'student'), { replace: true }); };
   useEffect(() => {
     if (!selectedPortal) return;
     let live = true;
