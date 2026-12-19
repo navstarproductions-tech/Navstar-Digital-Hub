@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, LockKeyhole, BookOpen, Wallet, FileText, GraduationCap, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, LockKeyhole, BookOpen, Wallet, FileText, GraduationCap, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 type GateContent = {
   title: string; eyebrow: string; headline: string; emphasis: string;
