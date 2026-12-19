@@ -50,7 +50,7 @@ function applyPublicSeo(html, pathname, metadata) {
   html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)}</title>`);
   html = replaceMeta(html, 'name="description"', "content", description);
   html = replaceMeta(html, 'name="robots"', "content", "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
-  html = html.replace(/<link\\b(?=[^>]*\\brel=["']canonical["'])[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
+  html = html.replace(/<link[^>]*rel=["\']canonical["\'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
   html = replaceMeta(html, 'property="og:title"', "content", title);
   html = replaceMeta(html, 'property="og:description"', "content", description);
   html = replaceMeta(html, 'property="og:url"', "content", canonical);
