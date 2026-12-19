@@ -6,7 +6,7 @@ import { PortalWorkspaceTabs } from '@/components/PortalWorkspaceTabs';
 
 const portals = [
   { id: 'student', title: 'Student Portal', icon: GraduationCap, summary: 'One secure student account for your profile, applications, courses, learning materials, assignments, fees, receipts and updates.', accent: 'from-blue-600 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'tutor', title: 'Tutor portal', icon: BookOpen, summary: 'Manage class lists, learning resources, attendance and student progress.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
+  { id: 'tutor', title: 'Tutor Portal', icon: BookOpen, summary: 'Manage class lists, learning resources, attendance and student progress.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
   { id: 'admissions', title: 'Admissions portal', icon: UserRound, summary: 'Review applications, applicant documents, enquiries and admission follow-up.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
   { id: 'principal', title: 'Principal portal', icon: BriefcaseBusiness, summary: 'View academic activity, approvals, staff operations and institutional reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
   { id: 'finance', title: 'Finance portal', icon: CircleDollarSign, summary: 'Manage authorised fee collections, payments, refunds, scholarships and financial reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
@@ -19,6 +19,9 @@ const portalEntryUrls: Record<string, string> = {
   admin: 'https://admin.navstardigitalhub.co.ke/',
   student: 'https://student.navstardigitalhub.co.ke/',
   tutor: 'https://tutor.navstardigitalhub.co.ke/',
+  finance: '/login?role=finance',
+  admissions: '/login?role=admissions',
+  principal: '/login?role=principal',
 };
 
 const portalStyles: Record<string, { page: string; hero: string; eyebrow: string }> = {
@@ -175,8 +178,8 @@ export function PortalsPage() {
             <div className="max-w-3xl">
               <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="mb-7 h-24 w-48 object-contain object-left sm:h-28 sm:w-56" />
               <p className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-4 py-2 text-xs font-bold uppercase tracking-[.25em] text-cyan-200"><LockKeyhole className="h-4 w-4" /> Secure access gateway</p>
-              <p className="mt-6 text-xs font-extrabold uppercase tracking-[.3em] text-amber-300">HOME OF TECHNOCRATS</p>
-              <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Welcome to your <span className="bg-gradient-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">digital workspace.</span></h1>
+              <p className="mt-6 text-xs font-extrabold uppercase tracking-[.3em] text-amber-300">Home of Technocrats</p>
+              <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Navstar Digital Hub <span className="bg-gradient-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">secure portals.</span></h1>
               <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">Choose the secure portal assigned to your role. Each gateway opens the tools and information relevant to your work or learning.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild className="rounded-full bg-blue-600 px-6 hover:bg-blue-500"><Link to="/login">Sign in <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
