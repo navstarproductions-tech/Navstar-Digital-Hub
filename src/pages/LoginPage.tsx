@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, LockKeyhole, ShieldCheck, Eye, EyeOff, GraduationCap, UserRoundCheck, Fingerprint, LoaderCircle, Building2 } from 'lucide-react';
+import { ArrowLeft, LockKeyhole, ShieldCheck, Eye, EyeOff, UserRoundCheck, Fingerprint, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,25 +12,6 @@ const allowedRoles = ['student', ...staffRoles];
 type StaffPreview = { name: string; role: string; department: string; jobTitle: string; emailMasked?: string; phoneMasked?: string; hasEmail?: boolean; hasPhone?: boolean; profilePicture?: string; photoUrl?: string; avatarUrl?: string };
 const decodePasskeyBytes=(value:string)=>{const s=value.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(raw,ch=>ch.charCodeAt(0));};
 const encodePasskeyBytes=(value:ArrayBuffer)=>{const bytes=new Uint8Array(value);let raw='';for(const byte of bytes)raw+=String.fromCharCode(byte);return btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');};
-// Visual references are carried over from the original Base44 portal gates.
-const loginBackgrounds: Record<string, string> = {
-  student: 'https://media.base44.com/images/public/693621b68f6c4ba305ab4330/31fb2eb70_generated_image.png',
-  admin: '/navstar-admin-hero.webp',
-  tutor: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80',
-  admissions: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80',
-  principal: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80',
-  finance: 'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?w=1600&q=80',
-};
-const gateDetails: Record<string, { headline: string; description: string; tagline: string; features: string[] }> = {
-  student: { headline: 'Your Learning Journey Starts Here', description: 'Courses, results, fees and support — everything you need for your training, in one place.', tagline: 'LEARN · GROW · SUCCEED', features: ['My Courses', 'Results & Certificates', 'Fee Payments', 'Assignments', 'Student Support'] },
-  tutor: { headline: 'Teach. Inspire. Transform.', description: 'Your professional teaching workspace for classes, learning materials, assessments and student progress.', tagline: 'TEACH · INSPIRE · EMPOWER', features: ['My Classes', 'Learning Materials', 'Assessments', 'Student Progress', 'Messaging'] },
-  finance: { headline: 'Financial Control Made Simple', description: 'Billing, payments, receipts and reports on one secure finance platform.', tagline: 'TRANSPARENT · ACCURATE · RELIABLE', features: ['Student Billing', 'Payments', 'Receipts', 'Financial Reports', 'Banking'] },
-  admissions: { headline: 'Every Admission, Carefully Managed', description: 'Review applications, verify student records and manage admission processes securely.', tagline: 'VERIFY · ADMIT · SUPPORT', features: ['Applications', 'Student Records', 'Admission Decisions', 'Letters & Documents', 'Student Support'] },
-  principal: { headline: 'Lead With Confidence', description: 'Institutional oversight, academic reports, approvals and governance.', tagline: 'VISION · LEADERSHIP · EXCELLENCE', features: ['Academic Reports', 'Staff Oversight', 'Approvals', 'Governance', 'Administration'] },
-};
-
-
-
 export function LoginPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -47,12 +28,8 @@ export function LoginPage() {
   const [staffId, setStaffId] = useState('');
   const [staffNationalId, setStaffNationalId] = useState('');
   const [staffPreview, setStaffPreview] = useState<StaffPreview | null>(null);
-  const [scanState, setScanState] = useState<'idle' | 'scanning' | 'found' | 'notFound'>('idle');
-  const [celebrating, setCelebrating] = useState(false);
-  const [brandingSettings, setBrandingSettings] = useState<Record<string,string>>({});
-  useEffect(() => { let live=true; fetch('/api/public-branding',{cache:'no-store'}).then(async response=>{if(!response.ok)return;const data=await response.json();if(live)setBrandingSettings(data.branding||{});}).catch(()=>{});return()=>{live=false}; },[]);
-  const gateBackground = role==='admin' ? (brandingSettings.adminGateBackgroundUrl || 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1600&q=80') : role==='student' ? (brandingSettings.studentGateBackgroundUrl || loginBackgrounds.student) : role==='tutor' ? (brandingSettings.tutorGateBackgroundUrl || loginBackgrounds.tutor) : role==='finance' ? (brandingSettings.financeGateBackgroundUrl || loginBackgrounds.finance) : role==='admissions' ? (brandingSettings.admissionsGateBackgroundUrl || loginBackgrounds.admissions) : (brandingSettings.principalGateBackgroundUrl || loginBackgrounds.principal);
-
+  const [, setScanState] = useState<'idle' | 'scanning' | 'found' | 'notFound'>('idle');
+  const [, setCelebrating] = useState(false);
   useEffect(() => {
     let active = true;
     fetch('/api/auth/me').then(async response => {
