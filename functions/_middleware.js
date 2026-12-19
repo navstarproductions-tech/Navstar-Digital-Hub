@@ -93,7 +93,8 @@ export async function onRequest({ request, next }) {
     const response = await next();
     if (!isApi) {
       if (request.method === "GET" && (response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
-        const privateRoute = PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
+        const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
+        const privateRoute = privateHost || PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
         const metadata = PUBLIC_SEO[url.pathname];
         if (privateRoute || metadata) {
           const html = await response.text();
