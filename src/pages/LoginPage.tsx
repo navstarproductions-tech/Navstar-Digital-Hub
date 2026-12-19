@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiResponse } from '@/lib/api';
+import { Base44PortalGate } from '@/components/auth/Base44PortalGate';
 
 const staffRoles = ['admin', 'tutor', 'admissions', 'principal', 'finance'];
 const allowedRoles = ['student', ...staffRoles];
@@ -138,138 +139,45 @@ export function LoginPage() {
     finally { setLoading(false); }
   };
 
-  if (role === 'admin') {
-    return (
-      <main className="relative isolate min-h-screen overflow-hidden bg-[#031331] text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_12%_12%,rgba(18,116,235,.25),transparent_45%),radial-gradient(ellipse_at_92%_82%,rgba(0,255,120,.18),transparent_40%)]" />
-        <div className="absolute inset-0" style={{backgroundImage:gateBackground ? 'url(' + gateBackground + ')' : 'url(/navstar-admin-hero.webp)',backgroundSize:'cover',backgroundPosition:'center'}} />
-        <div className="absolute inset-0 bg-[#03112b]/[0.12]" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-[34rem] w-[34rem] opacity-80" style={{background:'repeating-conic-gradient(from 205deg at 0% 0%, transparent 0deg 8deg, rgba(30,144,255,.18) 8deg 10deg, transparent 10deg 17deg)',maskImage:'radial-gradient(circle at 0% 0%,black,transparent 72%)'}}/>
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 h-[34rem] w-[34rem] opacity-70" style={{background:'repeating-conic-gradient(from 25deg at 100% 100%, transparent 0deg 8deg, rgba(0,195,255,.2) 8deg 10deg, transparent 10deg 17deg)',maskImage:'radial-gradient(circle at 100% 100%,black,transparent 72%)'}}/>
-        {celebrating && <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#03112b]/95 px-4 backdrop-blur-xl"><style>{'@keyframes navstar-petal{0%{transform:translateY(-12vh) rotate(0);opacity:0}15%{opacity:.9}100%{transform:translateY(110vh) rotate(420deg);opacity:0}}@keyframes navstar-pop{0%{opacity:0;transform:translateY(20px) scale(.8)}65%{opacity:1;transform:translateY(-3px) scale(1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}'}</style><div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(31,128,232,.3),transparent_52%),radial-gradient(circle_at_80%_80%,rgba(234,179,8,.18),transparent_38%)]"/><div className="pointer-events-none absolute inset-0"><span className="absolute left-[8%] text-3xl" style={{animation:'navstar-petal 4s 0s linear infinite'}}>🌸</span><span className="absolute left-[20%] text-4xl" style={{animation:'navstar-petal 4.8s .5s linear infinite'}}>🌺</span><span className="absolute left-[38%] text-3xl" style={{animation:'navstar-petal 3.9s .8s linear infinite'}}>✿</span><span className="absolute left-[55%] text-4xl" style={{animation:'navstar-petal 5s .2s linear infinite'}}>❀</span><span className="absolute left-[72%] text-3xl" style={{animation:'navstar-petal 4.2s .6s linear infinite'}}>🌼</span><span className="absolute left-[88%] text-4xl" style={{animation:'navstar-petal 4.7s 1s linear infinite'}}>🌸</span></div><div className="relative z-10 w-full max-w-lg rounded-[2rem] border border-amber-200/40 bg-gradient-to-br from-[#092b58]/95 via-[#061b3b]/95 to-[#04122c]/95 p-7 text-center shadow-[0_0_90px_rgba(34,211,238,.2)]" style={{animation:'navstar-pop .75s cubic-bezier(.2,.8,.2,1) both'}}><div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-amber-300/80 bg-slate-900 p-1 shadow-[0_0_35px_rgba(251,191,36,.25)]">{staffPreview?.profilePicture?<img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/>:<span className="text-2xl font-black text-amber-200">{(staffPreview?.name||'AD').split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}</div><p className="text-[10px] font-black uppercase tracking-[.28em] text-cyan-200">Identity verified · Secure access</p><h2 className="mt-3 text-2xl font-black leading-tight text-white sm:text-3xl">Smart Systems.<br/><span className="text-amber-300">— Better Solutions. —</span><br/><span className="text-cyan-200">Greater Impact.</span></h2><p className="mt-4 text-lg font-bold text-white">Welcome, ${staffPreview?.name?.split(' ')[0]||'Administrator'}!</p><p className="mt-2 text-xs font-semibold text-blue-100">Opening your dashboard securely…</p><div className="mx-auto mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-white/10"><div className="h-full w-full animate-pulse rounded-full bg-gradient-to-r from-cyan-300 via-blue-400 to-amber-300"/></div><div className="mt-4 text-[10px] font-extrabold uppercase tracking-[.2em] text-amber-200">Navstar Digital Hub · Home of Technocrats</div></div></div>}
-        <div className="relative z-10 mx-auto flex min-h-screen max-w-[1100px] flex-col">
-          <div className="flex flex-1 flex-col justify-center px-3 pb-4 pt-28 sm:px-6 sm:pb-6 sm:pt-32">
-            <header className="pointer-events-none fixed left-0 right-0 top-0 z-30 flex items-start justify-between gap-4 px-3 pt-3 drop-shadow-[0_5px_22px_rgba(0,0,0,.9)] sm:px-7 sm:pt-5 lg:px-10"><div className="absolute left-1/2 top-3 -translate-x-1/2 text-center text-[9px] font-black uppercase tracking-[.14em] text-white/90 sm:top-4 sm:text-sm sm:tracking-[.24em]">Smart Systems. <span className="text-cyan-200">— Better Solutions. —</span> <span className="text-amber-200">Greater Impact.</span></div>
-              <div className="max-w-[38%] text-right text-xs font-bold leading-relaxed text-white sm:text-base lg:text-lg">
-                <p className="text-cyan-100">Build with purpose.</p><p>Lead with knowledge.</p><p className="text-yellow-200">Create the future.</p>
-              </div>
-            </header>
-            <section className="relative mx-auto flex h-[260px] w-[260px] min-h-[260px] min-w-[260px] max-h-[260px] max-w-[260px] flex-col justify-center overflow-y-auto rounded-2xl border border-cyan-200/60 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_38px_rgba(0,190,255,.18)] backdrop-blur-2xl">
-                <div className="h-1 shrink-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
-              <div className="p-2">
-                <div className="mb-1.5 flex flex-col items-center text-center">
-                  <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-1 h-6 w-20 object-contain drop-shadow-xl"/>
-                  <p className="text-[7px] font-black uppercase tracking-[.16em] text-cyan-200">NAVSTAR ADMIN CONTROL</p>
-                  <h1 className="mt-0.5 text-sm font-black text-white">{staffPreview?'Welcome Back!':'Admin Login'}</h1>
-                  <p className="mt-0.5 text-[8px] leading-3 text-blue-100">Secure access to your administrator workspace.</p>
+  return (
+    <Base44PortalGate role={role}>
+              <section className="w-full min-w-0 text-white">
+                <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-cyan-200"><ArrowLeft className="h-3.5 w-3.5" /> Back to Navstar</Link>
+                <div className="mt-3 flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-cyan-200"><LockKeyhole className="h-4 w-4" /></div>
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-cyan-200">Secure sign in</p><h1 className="text-lg font-extrabold tracking-tight text-white">Welcome back to {roleLabel} Portal</h1></div>
                 </div>
-                {staffPreview && <div className="mb-1 flex items-center gap-1.5 rounded-lg border border-cyan-200/30 bg-white/[0.06] p-1">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300 bg-slate-900">{staffPreview.profilePicture?<img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/>:<span className="text-xl font-black text-amber-200">{(staffPreview.name||'AD').split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}</div>
-                  <div className="min-w-0 text-left"><p className="break-words text-sm font-black text-white">{staffPreview.name}</p><p className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">{staffPreview.jobTitle||roleLabel+" account"} · {roleLabel}</p><p className="mt-0.5 text-[10px] text-cyan-100">{staffPreview.department||'Department not recorded'}</p><p className="mt-0.5 text-[9px] text-blue-200">Secured email: {staffPreview.emailMasked||'Not registered'}</p></div>
-                </div>}
-                {!staffPreview ? (
-                  <form onSubmit={lookupStaff} className="space-y-1">
-                    <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-blue-100">Validate</Label><Input id="staffId" value={staffId} onChange={event=>{setStaffId(event.target.value.toUpperCase());setScanState('idle');setStatus('');}} autoComplete="username" placeholder="Enter your registered access credential" required className="h-7 rounded-md border-blue-300/50 bg-white px-2 text-[10px] font-semibold text-blue-950 placeholder:text-slate-400 focus-visible:ring-blue-500"/></div>
-                    {scanState !== 'idle' && <div className={`rounded-xl border p-3 text-sm ${scanState==='found'?'border-green-300 bg-green-50 text-green-800':scanState==='notFound'?'border-red-300 bg-red-50 text-red-800':'border-blue-200 bg-blue-50 text-blue-800'}`} role="status"><div className="flex items-center gap-2">{scanState==='scanning'?<><Fingerprint className="h-5 w-5 animate-pulse"/><span className="font-semibold">Scanning secure staff records…</span></>:scanState==='found'?<><ShieldCheck className="h-5 w-5 text-green-600"/><span className="font-bold">ACCOUNT FOUND ✓</span></>:<><span className="text-lg font-black text-red-600">✕</span><span className="font-bold">ACCOUNT NOT FOUND</span></>}</div>{scanState==='scanning'&&<div className="mt-2 h-1 overflow-hidden rounded-full bg-blue-200"><div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600"/></div>}</div>}
-                    <Button type="submit" disabled={loading||!staffId.trim()} className="h-7 w-full rounded-md bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 px-2 text-[10px] font-extrabold text-[#06142c] shadow hover:brightness-110">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Scanning & validating…</>:'Validate'}</Button>
+                <p className="mt-1 text-xs leading-5 text-slate-300">Enter your details to access the selected portal.</p>
+                {!isStaff ? (
+                  <form onSubmit={signInStudent} className="mt-3 space-y-2.5">
+                    <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Admission number or email address</Label><Input id="email" name="email" type="text" autoComplete="username" placeholder="Admission number or you@example.com" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm text-white placeholder:text-slate-500" /></div>
+                    <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-sm text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
+                    <Button type="submit" disabled={loading} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 text-sm font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
+                    <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
+                  </form>
+                ) : !staffPreview ? (
+                  <form onSubmit={lookupStaff} className="mt-3 space-y-2.5">
+                    <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/5 p-4 text-sm leading-6 text-slate-300">Enter your official Staff ID. Navstar will validate the staff register, display your matched profile and masked contact details, then request your National ID.</div>
+                    <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-slate-200">Staff ID</Label><Input id="staffId" value={staffId} onChange={event => setStaffId(event.target.value.toUpperCase())} autoComplete="off" placeholder={role === 'admin' ? 'AD12345' : role === 'finance' ? 'FN12345' : role === 'principal' ? 'PR12345' : role === 'tutor' ? 'TU12345' : 'AM12345'} required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
+                    <Button type="submit" disabled={loading || !staffId.trim()} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Searching staff register…</> : 'Validate Staff ID'}</Button>
                   </form>
                 ) : (
-                  <form onSubmit={verifyStaff} className="space-y-3">
-                    <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-blue-100">National ID Number</Label><div className="relative overflow-hidden rounded-xl"><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>{setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12));setScanState('idle');setStatus('');}} placeholder="Enter your registered National ID" required className="h-11 rounded-xl border-blue-300/50 bg-white text-sm font-semibold text-blue-950 placeholder:text-slate-400"/>{scanState==='scanning'&&<><style>{'@keyframes navstar-green-scan{0%{transform:translateX(110%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(-110%);opacity:0}}'}</style><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-transparent via-green-300/65 to-transparent blur-[2px]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/><div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/3 border-l-2 border-green-300/90 bg-green-400/10 shadow-[0_0_22px_rgba(34,197,94,.9)]" style={{animation:'navstar-green-scan 1.05s linear infinite'}}/></>}</div>{scanState==='scanning'&&<p className="text-xs font-semibold text-green-300">Green scan active · validating against your secured staff record…</p>}</div>
-                    <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-11 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Verifying…':'Log in'}</Button>
-                    <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStaffId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full rounded-xl border border-cyan-300/35 bg-white/5 px-3 py-2.5 text-xs font-bold text-cyan-100 transition hover:bg-white/10 hover:text-amber-200">← Use a different Staff ID</button>
+                  <form onSubmit={verifyStaff} className="mt-3 space-y-2.5">
+                    <div className="rounded-xl border border-green-300/50 bg-green-950/40 p-3 text-sm text-green-50"><div className="flex items-center gap-2 font-bold text-green-200"><UserRoundCheck className="h-5 w-5"/>Staff account matched</div><p className="mt-2 text-xs leading-5 text-green-50">Confirm the matched profile and masked contact details, then enter your National ID.</p></div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered email</b><span className="mt-1 block text-slate-300">{staffPreview.emailMasked||'Not registered'}</span></div>
+                      <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered phone</b><span className="mt-1 block text-slate-300">{staffPreview.phoneMasked||'Not registered'}</span></div>
+                    </div>
+                    <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-slate-200">National ID Number</Label><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12))} placeholder="Enter your registered National ID" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm font-semibold text-white placeholder:text-slate-500"/></div>
+                    <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Scanning & verifying…':'Log in'}</Button>
+                    <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
                   </form>
                 )}
-                {status&&<div role="alert" className="mt-1 rounded-md border border-red-300 bg-red-50 p-1.5 text-[9px] text-red-800">{status}</div>}
-                <div className="mt-1 flex items-center justify-center gap-1 border-t border-cyan-300/20 pt-1 text-[7px] font-semibold text-blue-100"><ShieldCheck className="h-4 w-4 text-green-300"/>Secure access · Navstar Digital Hub</div>
-              </div>
-            
-            </section>
-          </div>
-          <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-green-500/30 bg-[#02102b]/90 px-4 py-3 text-[10px] text-white sm:text-xs">
-            <span className="font-semibold text-yellow-300">Navstar Digital Hub</span>
-            <span className="text-blue-100">Admin Control Centre · System Management · Secure Access</span>
-            <a href="https://navstardigitalhub.co.ke" target="_blank" rel="noreferrer" className="text-cyan-200 hover:text-yellow-300">navstardigitalhub.co.ke</a>
-            <span className="text-blue-100">Home of Technocrats</span>
-          </footer>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[#071326] px-3 py-5 sm:px-5">
-      <img src={gateBackground || loginBackgrounds[role] || loginBackgrounds.student} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-65" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[#061329]/65 via-[#071b38]/55 to-[#041024]/75" />
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_12%,rgba(20,120,230,.28),transparent_42%),radial-gradient(ellipse_at_90%_90%,rgba(4,190,210,.2),transparent_40%)]" />
-      <div className="navstar-login-orbit relative mx-auto w-full max-w-4xl"><span className="navstar-login-bubble navstar-bubble-one" aria-hidden="true" /><span className="navstar-login-bubble navstar-bubble-two" aria-hidden="true" /><span className="navstar-login-bubble navstar-bubble-three" aria-hidden="true" /><span className="navstar-login-star navstar-star-one" aria-hidden="true">✦</span><span className="navstar-login-star navstar-star-two" aria-hidden="true">✧</span><span className="navstar-login-star navstar-star-three" aria-hidden="true">✦</span><span className="navstar-login-triangle navstar-triangle-one" aria-hidden="true" /><span className="navstar-login-triangle navstar-triangle-two" aria-hidden="true" /><div className="navstar-login-card relative z-10 grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-white/25 bg-[#101d31]/95 shadow-2xl shadow-black/50 backdrop-blur-md sm:grid-cols-2">
-        <aside className={`relative order-1 flex min-h-[180px] flex-col justify-between overflow-hidden bg-[#071b40] p-4 text-white sm:min-h-[300px] sm:p-5 ${staffPreview ? 'sm:order-2' : 'sm:order-1'}`}>
-          <img src={gateBackground || loginBackgrounds[role] || loginBackgrounds.student} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-75" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#061127]/55 via-[#0a2a55]/45 to-[#061127]/65" />
-          <div className="relative z-10">
-            <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="mb-3 h-14 w-28 object-contain object-left drop-shadow-lg" />
-            <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-300 drop-shadow">Home of Technocrats</p>
-            <h2 className="mt-2 text-2xl font-black leading-tight drop-shadow-md sm:text-3xl">{gateDetails[role]?.headline || `${roleLabel} Portal`}</h2>
-            <p className="mt-2 max-w-sm text-xs leading-5 text-white drop-shadow-md sm:text-sm">{gateDetails[role]?.description || `Secure access to your Navstar ${roleLabel.toLowerCase()} workspace.`}</p>
-          </div>
-          {staffPreview ? (
-            <div className="relative z-10 mt-4 rounded-2xl border border-emerald-300/50 bg-slate-950/60 p-3 shadow-xl">
-              <p className="mb-3 text-[10px] font-black uppercase tracking-[.18em] text-emerald-200">Staff account matched</p>
-              <div className="flex items-center gap-3">
-                {(staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl) ? <img src={staffPreview.profilePicture||staffPreview.photoUrl||staffPreview.avatarUrl} alt="Staff profile" className="h-14 w-14 shrink-0 rounded-full border-2 border-emerald-300 object-cover"/> : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-emerald-300 bg-white text-lg font-black text-blue-950">{staffPreview.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase()}</div>}
-                <div className="min-w-0"><p className="truncate text-base font-black text-white">{staffPreview.name}</p><p className="text-xs text-cyan-100">{staffPreview.jobTitle||roleLabel}</p><p className="text-xs text-blue-100">{staffPreview.department||roleLabel}</p></div>
-              </div>
-            </div>
-          ) : (
-            <div className="relative z-10 mt-5">
-              <p className="mb-2 text-[9px] font-extrabold uppercase tracking-[.22em] text-amber-200">{gateDetails[role]?.tagline || 'SECURE · CONNECTED · RELIABLE'}</p>
-              <div className="flex flex-wrap gap-2">
-                {(gateDetails[role]?.features || ['Protected Access', 'Navstar Digital Hub']).map((feature) => (
-                  <span key={feature} className="rounded-lg border border-white/25 bg-slate-950/45 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow">{feature}</span>
-                ))}
-              </div>
-            </div>
-          )}
-        </aside>
-        <section className={`order-2 min-w-0 bg-[#101d31] p-4 text-white sm:min-h-[300px] sm:p-5 ${staffPreview ? 'sm:order-1' : 'sm:order-2'}`}>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-cyan-200"><ArrowLeft className="h-3.5 w-3.5" /> Back to Navstar</Link>
-          <div className="mt-3 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-cyan-200"><LockKeyhole className="h-4 w-4" /></div>
-            <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-cyan-200">Secure sign in</p><h1 className="text-lg font-extrabold tracking-tight text-white">Welcome back to {roleLabel} Portal</h1></div>
-          </div>
-          <p className="mt-1 text-xs leading-5 text-slate-300">Enter your details to access the selected portal.</p>
-          {!isStaff ? (
-            <form onSubmit={signInStudent} className="mt-3 space-y-2.5">
-              <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Admission number or email address</Label><Input id="email" name="email" type="text" autoComplete="username" placeholder="Admission number or you@example.com" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm text-white placeholder:text-slate-500" /></div>
-              <div className="space-y-2"><Label htmlFor="password" className="font-bold text-slate-200">Password</Label><div className="relative"><Input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] pr-12 text-sm text-white placeholder:text-slate-500" /><button type="button" onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-cyan-300" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>
-              <Button type="submit" disabled={loading} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 text-sm font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Signing in…</> : 'Sign in to Student Portal'}</Button>
-              <Button type="button" variant="outline" disabled={loading} onClick={event=>{const form=event.currentTarget.closest('form');const data=form?new FormData(form):null;void signInWithPasskey(String(data?.get('email')||''));}} className="h-11 w-full border-cyan-300/40 bg-white/5 font-bold text-cyan-100 hover:bg-white/10"><Fingerprint className="mr-2 h-4 w-4"/>Sign in with passkey</Button>
-            </form>
-          ) : !staffPreview ? (
-            <form onSubmit={lookupStaff} className="mt-3 space-y-2.5">
-              <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/5 p-4 text-sm leading-6 text-slate-300">Enter your official Staff ID. Navstar will validate the staff register, display your matched profile and masked contact details, then request your National ID.</div>
-              <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-slate-200">Staff ID</Label><Input id="staffId" value={staffId} onChange={event => setStaffId(event.target.value.toUpperCase())} autoComplete="off" placeholder={role === 'admin' ? 'AD12345' : role === 'finance' ? 'FN12345' : role === 'principal' ? 'PR12345' : role === 'tutor' ? 'TU12345' : 'AM12345'} required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
-              <Button type="submit" disabled={loading || !staffId.trim()} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Searching staff register…</> : 'Validate Staff ID'}</Button>
-            </form>
-          ) : (
-            <form onSubmit={verifyStaff} className="mt-3 space-y-2.5">
-              <div className="rounded-xl border border-green-300/50 bg-green-950/40 p-3 text-sm text-green-50"><div className="flex items-center gap-2 font-bold text-green-200"><UserRoundCheck className="h-5 w-5"/>Staff account matched</div><p className="mt-2 text-xs leading-5 text-green-50">Confirm the matched profile and masked contact details, then enter your National ID.</p></div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered email</b><span className="mt-1 block text-slate-300">{staffPreview.emailMasked||'Not registered'}</span></div>
-                <div className="rounded-xl border border-cyan-300/25 bg-white/5 p-3 text-xs"><b className="block text-cyan-100">Registered phone</b><span className="mt-1 block text-slate-300">{staffPreview.phoneMasked||'Not registered'}</span></div>
-              </div>
-              <div className="space-y-2"><Label htmlFor="staff-national-id" className="font-bold text-slate-200">National ID Number</Label><Input id="staff-national-id" inputMode="numeric" autoComplete="off" maxLength={12} value={staffNationalId} onChange={event=>setStaffNationalId(event.target.value.replace(/\D/g,'').slice(0,12))} placeholder="Enter your registered National ID" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm font-semibold text-white placeholder:text-slate-500"/></div>
-              <Button type="submit" disabled={loading||staffNationalId.length<6} className="h-12 w-full rounded-xl bg-gradient-to-r from-green-600 via-green-500 to-blue-700 text-sm font-extrabold text-white shadow-lg">{loading?'Scanning & verifying…':'Log in'}</Button>
-              <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full text-sm font-semibold text-cyan-200 hover:text-yellow-300">Back · Use a different Staff ID</button>
-            </form>
-          )}
-          {status && <div role="alert" className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/15 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/5 p-2.5 text-[11px] leading-4 text-slate-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{isStaff ? 'Your National ID is checked securely against the registered staff profile. Never share it.' : 'Student sign-in codes are sent only to the registered email address or mobile number. Never share your one-time code.'}</p>
-          <Link to="/student-recovery" className="mt-4 inline-flex text-sm font-semibold text-cyan-300 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
-          <p className="mt-3 text-center text-[10px] text-slate-400">© Navstar Digital Hub · Home of Technocrats</p>
-        </section>
-        </div>
-      </div>
-    </main>
+                {status && <div role="alert" className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/15 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
+                <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/5 p-2.5 text-[11px] leading-4 text-slate-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{isStaff ? 'Your National ID is checked securely against the registered staff profile. Never share it.' : 'Student sign-in codes are sent only to the registered email address or mobile number. Never share your one-time code.'}</p>
+                <Link to="/student-recovery" className="mt-4 inline-flex text-sm font-semibold text-cyan-300 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
+                <p className="mt-3 text-center text-[10px] text-slate-400">© Navstar Digital Hub · Home of Technocrats</p>
+              </section>
+    </Base44PortalGate>
   );
 }
