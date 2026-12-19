@@ -16,6 +16,7 @@ const exploreLinks = [
   ['Courses', '/courses'],
   ['Build your CV', '/cv-builder'],
   ['Services', '/services'],
+  ['Navstar Analytics', 'https://erp.navstardigitalhub.co.ke/login'],
   ['Fee Structure', '/fee-structure'],
   ['Pay for Services', '/pay'],
   ['Careers / Staff Applications', '/staff-application'],
