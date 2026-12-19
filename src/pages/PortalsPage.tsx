@@ -7,11 +7,11 @@ import { PortalWorkspaceTabs } from '@/components/PortalWorkspaceTabs';
 const portals = [
   { id: 'student', title: 'Student Portal', icon: GraduationCap, summary: 'One secure student account for your profile, applications, courses, learning materials, assignments, fees, receipts and updates.', accent: 'from-blue-600 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
   { id: 'tutor', title: 'Tutor Portal', icon: BookOpen, summary: 'Manage class lists, learning resources, attendance and student progress.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'admissions', title: 'Admissions portal', icon: UserRound, summary: 'Review applications, applicant documents, enquiries and admission follow-up.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'principal', title: 'Principal portal', icon: BriefcaseBusiness, summary: 'View academic activity, approvals, staff operations and institutional reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'finance', title: 'Finance portal', icon: CircleDollarSign, summary: 'Manage authorised fee collections, payments, refunds, scholarships and financial reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'admin', title: 'Administrator portal', icon: ShieldCheck, summary: 'Manage courses, services, users, payments, notifications, downloadable documents and website settings.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
-  { id: 'customer', title: 'Customer service desk', icon: BriefcaseBusiness, summary: 'Browse Navstar services, request assistance, place service orders and pay securely. No student or staff account is required.', accent: 'from-emerald-600 to-teal-500', tint: 'bg-emerald-500/10 text-emerald-700' },
+  { id: 'admissions', title: 'Admissions Portal', icon: UserRound, summary: 'Review applications, applicant documents, enquiries and admission follow-up.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
+  { id: 'principal', title: 'Principal Portal', icon: BriefcaseBusiness, summary: 'View academic activity, approvals, staff operations and institutional reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
+  { id: 'finance', title: 'Finance Portal', icon: CircleDollarSign, summary: 'Manage authorised fee collections, payments, refunds, scholarships and financial reports.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
+  { id: 'admin', title: 'Admin Portal', icon: ShieldCheck, summary: 'Manage courses, services, users, payments, notifications, downloadable documents and website settings.', accent: 'from-blue-700 to-cyan-500', tint: 'bg-blue-500/10 text-blue-700' },
+  { id: 'customer', title: 'Customer Service Desk', icon: BriefcaseBusiness, summary: 'Browse Navstar services, request assistance, place service orders and pay securely. No student or staff account is required.', accent: 'from-emerald-600 to-teal-500', tint: 'bg-emerald-500/10 text-emerald-700' },
 
 ];
 
