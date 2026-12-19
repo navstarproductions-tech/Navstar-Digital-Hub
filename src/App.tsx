@@ -239,14 +239,18 @@ function AppShell() {
             <Route path="/pay" element={<PayPage />} />
             <Route path="/donations" element={<DonationsPage />} />
             <Route path="/portals" element={<PortalsPage />} />
+            <Route path="/portals/admin" element={<Navigate to="/admin" replace />} />
             <Route path="/portals/student" element={<Navigate to="/student" replace />} />
+            <Route path="/portals/tutor" element={<Navigate to="/tutor" replace />} />
+            <Route path="/portals/finance" element={<Navigate to="/finance" replace />} />
+            <Route path="/portals/admissions" element={<Navigate to="/admissions" replace />} />
+            <Route path="/portals/principal" element={<Navigate to="/principal" replace />} />
             <Route path="/student" element={<Navigate to="/student-portal" replace />} />
             <Route path="/tutor" element={<PortalsPage />} />
             <Route path="/finance" element={<PortalsPage />} />
             <Route path="/admissions" element={<PortalsPage />} />
             <Route path="/principal" element={<PortalsPage />} />
             <Route path="/student-portal" element={<PortalMaintenanceGate role="student"><StudentPortalPage /></PortalMaintenanceGate>} />
-            <Route path="/portals/:role" element={<PortalsPage />} />
             <Route path="/portals/notifications" element={<PortalNotificationsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/student-recovery" element={<StudentRecoveryPage />} />
