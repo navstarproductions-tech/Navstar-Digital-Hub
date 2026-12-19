@@ -1,3 +1,89 @@
+const PUBLIC_SEO = {
+  "/": { title: "Navstar Digital Hub | Home of Technocrats | Kenya", description: "Official Navstar Digital Hub website. Explore computer and ICT training, professional courses, digital services, Navstar AI, school analytics, payments, donations, news and secure student, tutor and admin portal gateways in Kenya.", priority: "1.0" },
+  "/about": { title: "About Navstar Digital Hub | Founder, History & Vision", description: "Discover the story of Navstar Digital Hub, founded in September 2024 after an idea that began in 2023. Meet founder and CEO Haron Simiyu, explore our history, mission, values and technology vision.", priority: "0.9" },
+  "/courses": { title: "Computer & ICT Courses in Kenya | Navstar Digital Hub", description: "Explore computer programming, advanced programming, web design, graphic design, automation and robotics, video editing, HTML, CSS and Python courses at Navstar Digital Hub.", priority: "0.9" },
+  "/services": { title: "Digital, Cyber & Professional Services | Navstar Digital Hub", description: "Find digital support, printing, document processing, online applications, computer services and professional technology solutions at Navstar Digital Hub.", priority: "0.9" },
+  "/enrollment": { title: "Apply & Enrol for ICT Training | Navstar Digital Hub", description: "View current intake information and apply for practical computer and ICT training at Navstar Digital Hub in Kenya.", priority: "0.8" },
+  "/portals": { title: "Official Navstar Portals | Student, Tutor, Admin & Staff", description: "Find official secure Navstar Digital Hub portal links for students, tutors, administrators, finance, admissions and principals. Open the correct portal gateway from one directory.", priority: "0.9" },
+  "/cv-builder": { title: "Professional CV Builder | Navstar CV Studio", description: "Create a professional CV with modern templates, AI writing assistance, PDF and Word formats using Navstar CV Studio.", priority: "0.8" },
+  "/ai": { title: "Navstar AI | Artificial Intelligence & Digital Learning", description: "Explore AI tools, practical artificial intelligence learning and digital assistance from Navstar Digital Hub.", priority: "0.8" },
+  "/analytics": { title: "Navstar Analytics | School Data, Insight & Impact", description: "Navstar Analytics helps partner schools organise education data, academic reporting and school performance insight. Data, insight and impact.", priority: "0.8" },
+  "/campus-life": { title: "Campus Life & Student Activities | Navstar Digital Hub", description: "Explore campus life, student activities, learning experiences and community highlights from Navstar Digital Hub.", priority: "0.7" },
+  "/gallery": { title: "Photo Gallery | Navstar Digital Hub", description: "Explore official Navstar Digital Hub photos, founder moments, training activities, events and milestones.", priority: "0.7" },
+  "/learning": { title: "Learning Resources | Navstar Digital Hub", description: "Explore learning information, study resources and digital learning opportunities from Navstar Digital Hub.", priority: "0.7" },
+  "/events": { title: "Events & Activities | Navstar Digital Hub", description: "Discover public events, activities and announcements from Navstar Digital Hub.", priority: "0.7" },
+  "/news": { title: "News, Announcements & Updates | Navstar Digital Hub", description: "Read the latest public news, announcements, notices and updates from Navstar Digital Hub.", priority: "0.8" },
+  "/polls": { title: "Navstar Polls | Public Elections, Polls & Surveys", description: "Explore public polls, surveys, opinion polls and digital election experiences with Navstar Polls.", priority: "0.7" },
+  "/fee-structure": { title: "Course Fees & Fee Structure | Navstar Digital Hub", description: "View published course fees, charges and fee information for Navstar Digital Hub training programmes.", priority: "0.7" },
+  "/resources/course-booklet": { title: "Official Course Booklet | Navstar Digital Hub", description: "Read the Navstar Digital Hub course booklet and explore available computer and ICT training programmes.", priority: "0.7" },
+  "/resources/calendar": { title: "Academic Calendar | Navstar Digital Hub", description: "View important dates, academic schedules and calendar information from Navstar Digital Hub.", priority: "0.6" },
+  "/resources/posters": { title: "Intake Posters & Course Promotions | Navstar Digital Hub", description: "Explore official Navstar Digital Hub intake posters, course promotions and digital campaign materials.", priority: "0.6" },
+  "/music": { title: "Music | Navstar Digital Hub", description: "Visit the music section of Navstar Digital Hub.", priority: "0.5" },
+  "/donations": { title: "Donate & Support Digital Learning | Navstar Digital Hub", description: "Support Navstar Digital Hub initiatives, technology access and digital learning programmes through the official donations page.", priority: "0.8" },
+  "/pay": { title: "Secure Service Payments | Navstar Digital Hub", description: "Make official Navstar Digital Hub service payments using supported payment methods, including M-Pesa. Verify your payment and service reference securely.", priority: "0.8" },
+  "/staff-application": { title: "Careers & Staff Applications | Navstar Digital Hub", description: "Explore opportunities and submit a staff application to Navstar Digital Hub.", priority: "0.6" },
+  "/admissions-letters": { title: "Admissions Letters & Applicant Information | Navstar Digital Hub", description: "Access public admissions information and admissions letter services from Navstar Digital Hub.", priority: "0.6" },
+  "/forum": { title: "Community Forum | Navstar Digital Hub", description: "Join public discussions, share ideas and connect with the Navstar Digital Hub community.", priority: "0.6" }
+};
+
+const PRIVATE_PATHS = [
+  /^\/admin(?:\/|$)/, /^\/login$/, /^\/portals\//, /^\/student-portal$/,
+  /^\/student-recovery$/, /^\/change-password$/, /^\/set-password$/,
+  /^\/setup$/, /^\/my-account$/, /^\/account$/, /^\/payment-receipt\//
+];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+function replaceMeta(html, selector, attribute, value) {
+  const escaped = value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  const pattern = new RegExp(`(<meta\\b(?=[^>]*\\b${selector})[^>]*\\b${attribute}=["'])[^"']*(["'][^>]*>)`, "i");
+  if (pattern.test(html)) return html.replace(pattern, `$1${escaped}$2`);
+  return html.replace("</head>", `<meta ${selector} ${attribute}="${escaped}" />\\n</head>`);
+}
+
+function applyPublicSeo(html, pathname, metadata) {
+  const canonical = "https://navstardigitalhub.co.ke" + (pathname === "/" ? "/" : pathname);
+  const title = metadata.title;
+  const description = metadata.description;
+  html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = replaceMeta(html, 'name="description"', "content", description);
+  html = replaceMeta(html, 'name="robots"', "content", "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
+  html = html.replace(/<link\\b(?=[^>]*\\brel=["']canonical["'])[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
+  html = replaceMeta(html, 'property="og:title"', "content", title);
+  html = replaceMeta(html, 'property="og:description"', "content", description);
+  html = replaceMeta(html, 'property="og:url"', "content", canonical);
+  html = replaceMeta(html, 'property="og:site_name"', "content", "Navstar Digital Hub");
+  html = replaceMeta(html, 'property="og:image"', "content", "https://navstardigitalhub.co.ke/Navstar_Official_Logo.jpg");
+  html = replaceMeta(html, 'name="twitter:title"', "content", title);
+  html = replaceMeta(html, 'name="twitter:description"', "content", description);
+  html = replaceMeta(html, 'name="twitter:image"', "content", "https://navstardigitalhub.co.ke/Navstar_Official_Logo.jpg");
+  const pageSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": title,
+    "description": description,
+    "url": canonical,
+    "isPartOf": { "@type": "WebSite", "name": "Navstar Digital Hub", "url": "https://navstardigitalhub.co.ke/" },
+    "publisher": { "@type": "Organization", "name": "Navstar Digital Hub", "url": "https://navstardigitalhub.co.ke/", "logo": "https://navstardigitalhub.co.ke/Navstar_Official_Logo.jpg" },
+    "inLanguage": "en-KE"
+  };
+  if (pathname === "/portals") {
+    pageSchema.mainEntity = {
+      "@type": "ItemList",
+      "name": "Official Navstar Digital Hub portals",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Student Portal", "url": "https://student.navstardigitalhub.co.ke/" },
+        { "@type": "ListItem", "position": 2, "name": "Tutor Portal", "url": "https://tutor.navstardigitalhub.co.ke/" },
+        { "@type": "ListItem", "position": 3, "name": "Admin Portal", "url": "https://admin.navstardigitalhub.co.ke/" }
+      ]
+    };
+  }
+  const schema = '<script type="application/ld+json">' + JSON.stringify(pageSchema).replace(/</g, "\\u003c") + "</script>";
+  return html.replace("</head>", schema + "\\n</head>");
+}
+
 export async function onRequest({ request, next }) {
   const url = new URL(request.url);
   const isApi = url.pathname.startsWith('/api/');
@@ -6,6 +92,21 @@ export async function onRequest({ request, next }) {
   try {
     const response = await next();
     if (!isApi) {
+      if (request.method === "GET" && (response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
+        const privateRoute = PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
+        const metadata = PUBLIC_SEO[url.pathname];
+        if (privateRoute || metadata) {
+          const html = await response.text();
+          const output = privateRoute
+            ? replaceMeta(html, 'name="robots"', "content", "noindex, nofollow")
+            : applyPublicSeo(html, url.pathname, metadata);
+          const headers = new Headers(response.headers);
+          headers.set("Cache-Control", "public, max-age=0, s-maxage=3600, must-revalidate");
+          headers.set("X-Robots-Tag", privateRoute ? "noindex, nofollow" : "index, follow");
+          headers.delete("Content-Length");
+          return new Response(output, { status: response.status, statusText: response.statusText, headers });
+        }
+      }
       if (url.pathname === '/' && response.ok) {
         const headers = new Headers(response.headers);
         headers.append('Set-Cookie', 'navstar_site_entry=visited; Path=/; Max-Age=2592000; Secure; SameSite=Lax');
@@ -13,11 +114,7 @@ export async function onRequest({ request, next }) {
       }
       return response;
     }
-    // Document endpoints return PDF/Office/binary file streams, not JSON.
-    // Pass successful downloads through unchanged instead of converting them to API_NON_JSON_RESPONSE.
-    if ((/^\/api\/downloads?\/[^/]+$/.test(url.pathname) || /^\/api\/admin\/employee-documents\/[^/]+$/.test(url.pathname)) && response.ok) return response;
-    // R2-backed image endpoints return binary image streams, not JSON. Preserve successful
-    // image responses so profile photos, avatars and uploaded site images can render normally.
+    if ((/^\\/api\\/downloads?\\/[^/]+$/.test(url.pathname) || /^\\/api\\/admin\\/employee-documents\\/[^/]+$/.test(url.pathname)) && response.ok) return response;
     if (response.ok && (response.headers.get('Content-Type') || '').toLowerCase().startsWith('image/')) return response;
     const contentType = response.headers.get('Content-Type') || '';
     if (contentType.toLowerCase().includes('application/json')) return response;
