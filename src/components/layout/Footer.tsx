@@ -60,7 +60,7 @@ export function Footer() {
             <Link to="/" className="inline-flex max-w-full items-center gap-3 text-white">
               <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-8 w-11 shrink-0 object-contain" />
               <span className="min-w-0">
-                <strong className="block text-xs font-extrabold tracking-wide">NAVSTAR DIGITAL HUB</strong>
+                <strong className="block text-xs font-extrabold tracking-wide">Navstar Digital Hub</strong>
                 <small className="mt-0.5 block text-[9px] font-bold tracking-[.16em] text-amber-300">Home of Technocrats</small>
               </span>
             </Link>
@@ -99,7 +99,7 @@ export function Footer() {
             <ul className="mt-1 space-y-0">
               {portalLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
-                  <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
+                  {path.startsWith('https://') ? <a className={footerLinkClass} href={path}>{label}</a> : <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>}
                 </li>
               ))}
             </ul>
