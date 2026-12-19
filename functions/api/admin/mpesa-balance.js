@@ -2,7 +2,7 @@ import { requireRole } from '../../_shared/auth.js';
 import { error, isSameOrigin, json, uuid } from '../../_shared/http.js';
 
 function darajaHost(env) {
-  return env.DARAJA_ENVIRONMENT === 'production' ? 'api.safaricom.co.ke' : 'sandbox.safaricom.co.ke';
+  return String(env.DARAJA_ENVIRONMENT || '').trim().toLowerCase() === 'production' ? 'api.safaricom.co.ke' : 'sandbox.safaricom.co.ke';
 }
 async function getAccessToken(env) {
   const authorization = btoa(env.DARAJA_CONSUMER_KEY + ':' + env.DARAJA_CONSUMER_SECRET);
