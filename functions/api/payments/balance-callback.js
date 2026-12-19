@@ -17,8 +17,12 @@ export async function onRequestPost({ request, env }) {
   if (!result) return error('Invalid balance callback.');
   const rawParams = result.ResultParameters?.ResultParameter;
   const params = Array.isArray(rawParams) ? rawParams : rawParams && typeof rawParams === 'object' ? Object.entries(rawParams).map(([Key, Value]) => ({ Key, Value })) : [];
-  const parsed = Object.fromEntries(params.map(item => [String(item.Key || ''), item.Value]));
-  const balanceText = safeString(parsed.AccountBalance ?? parsed.accountBalance ?? result.AccountBalance, 1000);
+  const unwrap = value => {
+    if (value && typeof value === 'object') return value.Value ?? value.value ?? value.Amount ?? value.amount ?? JSON.stringify(value);
+    return value;
+  };
+  const parsed = Object.fromEntries(params.map(item => [String(item.Key || item.Name || '').trim().toLowerCase().replace(/[^a-z]/g, ''), unwrap(item.Value ?? item.value)]));
+  const balanceText = safeString(parsed.accountbalance ?? parsed.accountbalances ?? result.AccountBalance ?? result.accountBalance, 4000);
   const requestId = safeString(result.OriginatorConversationID || result.ConversationID, 120);
   const resultCode = Number(result.ResultCode);
   // Daraja returns a pipe-delimited account string, usually with Working Account first.
@@ -27,7 +31,8 @@ export async function onRequestPost({ request, env }) {
   const workingIndex = parts.findIndex(part => /working account/i.test(part));
   let amountText = '';
   if (workingIndex >= 0) {
-    const kesIndex = parts.findIndex((part, index) => index > workingIndex && /^(KES|KSH)$/i.test(part));
+    const accountEnd = parts.findIndex((part, index) => index > workingIndex && /^(utility account|organisation account|organization account|merchant account|charges paid account|charge paid account)$/i.test(part));
+    const kesIndex = parts.findIndex((part, index) => index > workingIndex && (accountEnd < 0 || index < accountEnd) && /^(KES|KSH)$/i.test(part));
     if (kesIndex >= 0) amountText = parts[kesIndex + 1] || '';
   }
   if (!amountText) {
