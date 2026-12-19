@@ -20,7 +20,7 @@ function AnalyticsPage(){
    <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 p-7 text-white shadow-xl sm:p-12">
     <p className="text-xs font-extrabold tracking-[.28em] text-amber-300">MULTI-SCHOOL PLATFORM</p>
     <h1 className="mt-4 text-3xl font-black sm:text-5xl">Other Schools Analytics Portal</h1>
-    <p className="mt-4 max-w-3xl text-sm leading-7 text-blue-100 sm:text-base">A separate school management and analytics service for partner institutions. This portal is not Navstar Digital Hub's own school dashboard. Each participating school will have its own protected account and records.</p>
+    <p className="mt-4 max-w-3xl text-sm leading-7 text-blue-100 sm:text-base">An education data and analytics service for partner institutions. Navstar Analytics brings school information, academic reporting and performance insight together, while each participating school has its own protected account and records.</p>
    </section>
    <div className="mt-7 grid gap-6 md:grid-cols-[1fr_.9fr]">
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
