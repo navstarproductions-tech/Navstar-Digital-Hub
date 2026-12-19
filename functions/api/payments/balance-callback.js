@@ -15,13 +15,30 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return error('Invalid callback body.'); }
   const result = body?.Result;
   if (!result) return error('Invalid balance callback.');
-  const params = result.ResultParameters?.ResultParameter;
-  const parsed = Object.fromEntries((Array.isArray(params) ? params : []).map(item => [item.Key, item.Value]));
-  const balanceText = safeString(parsed.AccountBalance, 1000);
+  const rawParams = result.ResultParameters?.ResultParameter;
+  const params = Array.isArray(rawParams) ? rawParams : rawParams && typeof rawParams === 'object' ? Object.entries(rawParams).map(([Key, Value]) => ({ Key, Value })) : [];
+  const parsed = Object.fromEntries(params.map(item => [String(item.Key || ''), item.Value]));
+  const balanceText = safeString(parsed.AccountBalance ?? parsed.accountBalance ?? result.AccountBalance, 1000);
   const requestId = safeString(result.OriginatorConversationID || result.ConversationID, 120);
   const resultCode = Number(result.ResultCode);
-  const match = balanceText.match(/KES\s*\|?\s*([0-9,]+(?:\.[0-9]+)?)/i) || balanceText.match(/\|\s*([0-9,]+(?:\.[0-9]+)?)\s*\|/);
-  const amount = match ? Number(match[1].replace(/,/g, '')) : null;
+  // Daraja returns a pipe-delimited account string, usually with Working Account first.
+  // Read that account explicitly; fall back to the first KES amount for variant responses.
+  const parts = balanceText.split('|').map(part => part.trim());
+  const workingIndex = parts.findIndex(part => /working account/i.test(part));
+  let amountText = '';
+  if (workingIndex >= 0) {
+    const kesIndex = parts.findIndex((part, index) => index > workingIndex && /^(KES|KSH)$/i.test(part));
+    if (kesIndex >= 0) amountText = parts[kesIndex + 1] || '';
+  }
+  if (!amountText) {
+    const kesIndex = parts.findIndex(part => /^(KES|KSH)$/i.test(part));
+    if (kesIndex >= 0) amountText = parts[kesIndex + 1] || '';
+  }
+  if (!amountText) {
+    const match = balanceText.match(/(?:KES|KSH)\s*\|?\s*([0-9,]+(?:\.[0-9]+)?)/i);
+    amountText = match?.[1] || '';
+  }
+  const amount = amountText && /^[0-9,]+(?:\.[0-9]+)?$/.test(amountText) ? Number(amountText.replace(/,/g, '')) : null;
   if (!requestId) return json({ ResultCode: 0, ResultDesc: 'Accepted.' });
 
   const row = await env.DB.prepare('SELECT id FROM mpesa_balance_snapshots WHERE request_id = ? ORDER BY created_at DESC LIMIT 1').bind(requestId).first();
