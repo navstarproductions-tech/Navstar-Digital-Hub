@@ -8,7 +8,7 @@ export async function onRequestGet({ env }) {
   const placeholders = OFFICIAL_COURSE_IDS.map(() => '?').join(',');
   const order = OFFICIAL_COURSE_IDS.map((id, index) => `WHEN '${id}' THEN ${index}`).join(' ');
   const rows = await env.DB.prepare(`SELECT id, title, description, duration, image_url AS image, category, price, status, level, course_code FROM courses WHERE status = 'active' AND id IN (${placeholders}) ORDER BY CASE id ${order} END`).bind(...OFFICIAL_COURSE_IDS).all();
-  return json({ courses: rows.results ?? [] });
+  return json({ courses: (rows.results ?? []).map(course => ({ ...course, image: /gebeya/i.test(String(course.image || '')) ? '/Navstar_Official_Logo.jpg' : course.image })) });
 }
 
 export async function onRequestPost({ request, env }) {
