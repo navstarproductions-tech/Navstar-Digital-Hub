@@ -123,15 +123,26 @@ export async function onRequest({ request, next, env }) {
     "finance.navstardigitalhub.co.ke": "/login?role=finance&returnTo=%2Fportals%2Ffinance"
   };
   const portalHostEntry = portalHostEntries[url.hostname.toLowerCase()];
+  const privateHost = Object.prototype.hasOwnProperty.call(portalHostEntries, url.hostname.toLowerCase());
+  const privateCacheHeaders = {
+    "Cache-Control": "private, no-store, no-cache, must-revalidate, max-age=0",
+    "CDN-Cache-Control": "no-store",
+    "Cloudflare-CDN-Cache-Control": "no-store",
+    "Pragma": "no-cache",
+    "Expires": "0",
+    "X-Robots-Tag": "noindex, nofollow"
+  };
   if (portalHostEntry && url.pathname === "/" && request.method === "GET") {
-    return Response.redirect(new URL(portalHostEntry, url).toString(), 302);
+    return new Response(null, {
+      status: 302,
+      headers: { ...privateCacheHeaders, "Location": new URL(portalHostEntry, url).toString() }
+    });
   }
   try {
     let response = await next();
     // Cloudflare Pages can return a static 404 for client-side React routes.
     // For explicitly registered public pages, serve the SPA entry document with
     // HTTP 200 so React can render the real route and crawlers can read its SEO.
-    const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke", "finance.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
     const privateRoute = privateHost || PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
     const knownAppRoute = Boolean(PUBLIC_SEO[url.pathname]) || privateRoute;
     // Only rewrite browser page navigations to the SPA shell. Never rewrite
@@ -149,7 +160,6 @@ export async function onRequest({ request, next, env }) {
     }
     if (!isApi) {
       if (request.method === "GET" && (response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
-        const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke", "finance.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
         const privateRoute = privateHost || PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
         const metadata = PUBLIC_SEO[url.pathname];
         if (privateRoute || metadata) {
