@@ -64,7 +64,27 @@ export async function onRequestGet({ request, env }) {
         FROM scholarship_awards sa JOIN users u ON u.id=sa.user_id JOIN courses c ON c.id=sa.course_id JOIN course_scholarships s ON s.id=sa.scholarship_id
         WHERE sa.status='awarded' ORDER BY sa.awarded_at DESC LIMIT 500`).all()
     ]);
-    const directPaybill = (c2bRows.results || []).filter(row => ledger === 'business' || Boolean(row.enrollment_id)).map(row => ({ ...row, id: 'c2b:' + row.id, purpose: ledger === 'fees' ? 'enrollment' : 'paybill', source: 'paybill', payer_name: row.payer_name || row.matched_student || 'M-Pesa payer', phone: row.msisdn, display_reference: row.enrollment_reference || row.bill_reference, receipt_number: row.transaction_id, mpesa_receipt: row.transaction_id, created_at: row.received_at, updated_at: row.received_at, status: 'paid', admin_status: 'confirmed', description: ledger === 'fees' ? 'Direct PayBill · student fee' : 'Direct PayBill · ' + (row.bill_reference || 'No account reference') }));
+    // Always include every Safaricom-confirmed C2B receipt in both ledgers.
+    // A missing/unmatched BillRef must never hide real money received by the business.
+    const directPaybill = (c2bRows.results || []).map(row => ({
+      ...row,
+      id: 'c2b:' + row.id,
+      purpose: row.enrollment_id ? 'enrollment' : 'paybill',
+      source: 'paybill',
+      allocation_status: row.enrollment_id ? 'matched' : 'unallocated',
+      payer_name: row.matched_student || row.payer_name || 'M-Pesa payer',
+      phone: row.msisdn,
+      display_reference: row.bill_reference || row.enrollment_reference || '',
+      receipt_number: row.transaction_id,
+      mpesa_receipt: row.transaction_id,
+      created_at: row.received_at,
+      updated_at: row.received_at,
+      status: 'paid',
+      admin_status: row.enrollment_id ? 'matched' : 'unallocated',
+      description: row.enrollment_id
+        ? 'Direct PayBill · matched student fee'
+        : 'Direct PayBill · UNALLOCATED — ' + (row.bill_reference || 'No account reference')
+    }));
     const combined = [...(rows.results || []), ...directPaybill].sort((a,b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, 500);
         const mergedTotals = { ...(totals || {}), transaction_count: Number(totals?.transaction_count || 0) + (ledger === 'business' ? Number(c2bTotals?.transaction_count || 0) : directPaybill.length), mpesa_received: Number(totals?.mpesa_received || 0) + (ledger === 'business' ? Number(c2bTotals?.mpesa_received || 0) : directPaybill.reduce((sum, item) => sum + Number(item.amount || 0), 0)) };
     return json({ ledger, payments: combined, enrollments: ledger==='fees'?(enrollmentBalances.results||[]).map(row=>({...row,total_due:Number(row.total_due||0),total_paid:Number(row.total_paid||0),awarded_amount:Number(row.awarded_amount||0),balance:Math.max(0,Number(row.total_due||0)-Number(row.awarded_amount||0)-Number(row.total_paid||0))})):[], awards:ledger==='fees'?(awards.results||[]):[], totals: mergedTotals, directPaybillCount: ledger === 'business' ? Number(c2bTotals?.transaction_count || 0) : 0, mpesaBalance: ledger==='business'?(balance || null):null });
