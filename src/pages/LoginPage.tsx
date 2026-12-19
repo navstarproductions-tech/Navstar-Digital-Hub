@@ -11,14 +11,23 @@ const allowedRoles = ['student', ...staffRoles];
 type StaffPreview = { name: string; role: string; department: string; jobTitle: string; emailMasked?: string; phoneMasked?: string; hasEmail?: boolean; hasPhone?: boolean; profilePicture?: string; photoUrl?: string; avatarUrl?: string };
 const decodePasskeyBytes=(value:string)=>{const s=value.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(raw,ch=>ch.charCodeAt(0));};
 const encodePasskeyBytes=(value:ArrayBuffer)=>{const bytes=new Uint8Array(value);let raw='';for(const byte of bytes)raw+=String.fromCharCode(byte);return btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');};
+// Visual references are carried over from the original Base44 portal gates.
 const loginBackgrounds: Record<string, string> = {
-  student: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1400&q=85',
-  admin: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85',
-  tutor: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1400&q=85',
-  admissions: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1400&q=85',
-  principal: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1400&q=85',
-  finance: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1400&q=85',
+  student: 'https://media.base44.com/images/public/693621b68f6c4ba305ab4330/31fb2eb70_generated_image.png',
+  admin: '/navstar-admin-hero.webp',
+  tutor: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80',
+  admissions: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80',
+  principal: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80',
+  finance: 'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?w=1600&q=80',
 };
+const gateDetails: Record<string, { headline: string; description: string; tagline: string; features: string[] }> = {
+  student: { headline: 'Your Learning Journey Starts Here', description: 'Courses, results, fees and support — everything you need for your training, in one place.', tagline: 'LEARN · GROW · SUCCEED', features: ['My Courses', 'Results & Certificates', 'Fee Payments', 'Assignments', 'Student Support'] },
+  tutor: { headline: 'Teach. Inspire. Transform.', description: 'Your professional teaching workspace for classes, learning materials, assessments and student progress.', tagline: 'TEACH · INSPIRE · EMPOWER', features: ['My Classes', 'Learning Materials', 'Assessments', 'Student Progress', 'Messaging'] },
+  finance: { headline: 'Financial Control Made Simple', description: 'Billing, payments, receipts and reports on one secure finance platform.', tagline: 'TRANSPARENT · ACCURATE · RELIABLE', features: ['Student Billing', 'Payments', 'Receipts', 'Financial Reports', 'Banking'] },
+  admissions: { headline: 'Every Admission, Carefully Managed', description: 'Review applications, verify student records and manage admission processes securely.', tagline: 'VERIFY · ADMIT · SUPPORT', features: ['Applications', 'Student Records', 'Admission Decisions', 'Letters & Documents', 'Student Support'] },
+  principal: { headline: 'Lead With Confidence', description: 'Institutional oversight, academic reports, approvals and governance.', tagline: 'VISION · LEADERSHIP · EXCELLENCE', features: ['Academic Reports', 'Staff Oversight', 'Approvals', 'Governance', 'Administration'] },
+};
+
 
 
 export function LoginPage() {
@@ -200,8 +209,8 @@ export function LoginPage() {
           <div className="relative z-10">
             <img src="/Navstar_Official_Logo.jpg" alt="Official Navstar Digital Hub logo" className="mb-3 h-14 w-28 object-contain object-left drop-shadow-lg" />
             <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-amber-300 drop-shadow">Home of Technocrats</p>
-            <h2 className="mt-2 text-2xl font-black leading-tight drop-shadow-md sm:text-3xl">{roleLabel} Portal</h2>
-            <p className="mt-2 max-w-sm text-xs leading-5 text-white drop-shadow-md sm:text-sm">Secure access to your Navstar {roleLabel.toLowerCase()} workspace.</p>
+            <h2 className="mt-2 text-2xl font-black leading-tight drop-shadow-md sm:text-3xl">{gateDetails[role]?.headline || `${roleLabel} Portal`}</h2>
+            <p className="mt-2 max-w-sm text-xs leading-5 text-white drop-shadow-md sm:text-sm">{gateDetails[role]?.description || `Secure access to your Navstar ${roleLabel.toLowerCase()} workspace.`}</p>
           </div>
           {staffPreview ? (
             <div className="relative z-10 mt-4 rounded-2xl border border-emerald-300/50 bg-slate-950/60 p-3 shadow-xl">
@@ -212,9 +221,13 @@ export function LoginPage() {
               </div>
             </div>
           ) : (
-            <div className="relative z-10 mt-4 flex flex-wrap gap-2">
-              <span className="rounded-lg border border-white/25 bg-slate-950/45 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow">Protected access</span>
-              <span className="rounded-lg border border-white/25 bg-slate-950/45 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow">Navstar Digital Hub</span>
+            <div className="relative z-10 mt-5">
+              <p className="mb-2 text-[9px] font-extrabold uppercase tracking-[.22em] text-amber-200">{gateDetails[role]?.tagline || 'SECURE · CONNECTED · RELIABLE'}</p>
+              <div className="flex flex-wrap gap-2">
+                {(gateDetails[role]?.features || ['Protected Access', 'Navstar Digital Hub']).map((feature) => (
+                  <span key={feature} className="rounded-lg border border-white/25 bg-slate-950/45 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow">{feature}</span>
+                ))}
+              </div>
             </div>
           )}
         </aside>
