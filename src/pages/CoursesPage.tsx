@@ -88,7 +88,7 @@ export function CoursesPage() {
             <p className="mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">Practical training in computing, programming, creative technology and digital solutions — designed to help you build skills you can use.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a href="#course-list" className="inline-flex items-center gap-2 rounded-xl bg-amber-300 px-5 py-3 text-sm font-extrabold text-blue-950 shadow-lg shadow-amber-950/20 transition hover:bg-amber-200">Explore programmes <ArrowRight className="h-4 w-4"/></a>
-              <Link to="/portals/student" className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10"><GraduationCap className="h-4 w-4"/> Student Gateway</Link>
+              <a href="https://student.navstardigitalhub.co.ke/" className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10"><GraduationCap className="h-4 w-4"/> Student Portal</a>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-blue-100">
               <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-emerald-300"/> {courses.length} programmes</span>
