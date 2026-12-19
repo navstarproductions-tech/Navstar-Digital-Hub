@@ -1,19 +1,5 @@
 User-agent: *
 Allow: /
-Allow: /Navstar_Official_Logo.jpg
-Allow: /navstar-logo.webp
-Allow: /navstar-icon.webp
-Allow: /favicon.ico
-Disallow: /admin
-Disallow: /login
-Disallow: /student-portal
-Disallow: /student-recovery
-Disallow: /change-password
-Disallow: /set-password
-Disallow: /setup
-Disallow: /my-account
-Disallow: /account
-Disallow: /portals/
 Disallow: /api/
 
 Sitemap: https://navstardigitalhub.co.ke/sitemap.xml
