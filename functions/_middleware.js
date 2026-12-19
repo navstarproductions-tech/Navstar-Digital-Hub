@@ -137,7 +137,7 @@ export async function onRequest({ request, next, env }) {
     // Only rewrite browser page navigations to the SPA shell. Never rewrite
     // JavaScript, CSS, images, fonts, or other static assets as HTML.
     const acceptsHtml = (request.headers.get("Accept") || "").toLowerCase().includes("text/html");
-    const isStaticFile = /\\.[a-z0-9]{1,12}$/i.test(url.pathname);
+    const isStaticFile = url.pathname.startsWith("/assets/") || /\.[a-z0-9]{1,12}$/i.test(url.pathname);
     if (!isApi && request.method === "GET" && acceptsHtml && !isStaticFile && knownAppRoute && url.pathname !== "/analytics" &&
         (response.status === 404 || !(response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) &&
         env?.ASSETS?.fetch) {
