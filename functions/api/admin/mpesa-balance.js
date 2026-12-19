@@ -35,7 +35,13 @@ export async function onRequestPost({ request, env }) {
     return error('The balance callback URL is invalid.', 503);
   }
 
+  const snapshotId = uuid();
+  const pendingRequestId = 'pending:' + snapshotId;
   try {
+    // Persist the pending enquiry before contacting Safaricom. A fast callback
+    // can otherwise arrive before the request row exists and be lost.
+    await env.DB.prepare('INSERT INTO mpesa_balance_snapshots (id, request_id, result_description, requested_by) VALUES (?, ?, ?, ?)')
+      .bind(snapshotId, pendingRequestId, 'Balance enquiry submitted; waiting for Safaricom.', access.user.id).run();
     const token = await getAccessToken(env);
     const response = await fetch('https://' + darajaHost(env) + '/mpesa/accountbalance/v1/query', {
       method: 'POST',
@@ -56,12 +62,14 @@ export async function onRequestPost({ request, env }) {
     const requestId = result?.OriginatorConversationID || result?.ConversationID;
     if (!response.ok || !requestId) {
       console.error('Daraja balance enquiry was not accepted:', response.status, JSON.stringify(result).slice(0, 500));
+      await env.DB.prepare('DELETE FROM mpesa_balance_snapshots WHERE id = ?').bind(snapshotId).run();
       return error('Safaricom did not accept the balance enquiry. Check Account Balance API access and the secure configuration.', 502);
     }
-    await env.DB.prepare('INSERT INTO mpesa_balance_snapshots (id, request_id, result_description, requested_by) VALUES (?, ?, ?, ?)')
-      .bind(uuid(), requestId, result.ResponseDescription || 'Accepted by Safaricom; waiting for callback.', access.user.id).run();
+    await env.DB.prepare('UPDATE mpesa_balance_snapshots SET request_id = ?, result_description = ? WHERE id = ? AND received_at IS NULL')
+      .bind(requestId, result.ResponseDescription || 'Accepted by Safaricom; waiting for callback.', snapshotId).run();
     return json({ accepted: true, message: 'Safaricom accepted the balance enquiry. The balance will appear after its callback.' });
   } catch (cause) {
+    await env.DB.prepare('DELETE FROM mpesa_balance_snapshots WHERE id = ? AND received_at IS NULL').bind(snapshotId).run().catch(() => {});
     console.error('Daraja balance enquiry failed:', String(cause?.message || cause));
     return error('Could not contact Safaricom Account Balance API. No balance has been assumed.', 502);
   }
