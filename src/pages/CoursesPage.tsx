@@ -82,7 +82,7 @@ export function CoursesPage() {
         <div className="relative mx-auto grid max-w-7xl gap-7 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(330px,390px)] lg:items-center lg:px-8">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.2em] text-emerald-200">
-              <Sparkles className="h-3.5 w-3.5"/> Navstar Learning Academy
+              <Sparkles className="h-3.5 w-3.5"/> Navstar Digital Hub
             </div>
             <h1 className="mt-4 font-[Abril_Fatface] text-4xl leading-tight tracking-tight sm:text-5xl lg:text-6xl">Discover your next skill.</h1>
             <p className="mt-4 max-w-xl text-sm leading-7 text-blue-100 sm:text-base">Practical training in computing, programming, creative technology and digital solutions — designed to help you build skills you can use.</p>
