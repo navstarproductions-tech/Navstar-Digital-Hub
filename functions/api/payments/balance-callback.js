@@ -41,11 +41,23 @@ export async function onRequestPost({ request, env }) {
   const amount = amountText && /^[0-9,]+(?:\.[0-9]+)?$/.test(amountText) ? Number(amountText.replace(/,/g, '')) : null;
   if (!requestId) return json({ ResultCode: 0, ResultDesc: 'Accepted.' });
 
-  const row = await env.DB.prepare('SELECT id FROM mpesa_balance_snapshots WHERE request_id = ? ORDER BY created_at DESC LIMIT 1').bind(requestId).first();
+  let row = await env.DB.prepare('SELECT id FROM mpesa_balance_snapshots WHERE request_id = ? ORDER BY created_at DESC LIMIT 1').bind(requestId).first();
+  // Daraja callback variants sometimes return the conversation ID that differs from
+  // the identifier in the synchronous acknowledgement. Only use a fallback when
+  // exactly one balance enquiry is still awaiting a callback, avoiding wrong matches.
+  if (!row) {
+    const pending = await env.DB.prepare(`SELECT id FROM mpesa_balance_snapshots
+      WHERE result_code IS NULL AND received_at IS NULL
+        AND created_at >= datetime('now', '-15 minutes')
+      ORDER BY created_at DESC LIMIT 2`).all();
+    if ((pending.results || []).length === 1) row = pending.results[0];
+  }
   if (row) {
-    await env.DB.prepare('UPDATE mpesa_balance_snapshots SET result_code = ?, result_description = ?, balance_text = ?, balance_amount = ?, raw_result = ?, received_at = ? WHERE id = ?')
-      .bind(Number.isFinite(resultCode) ? resultCode : -1, safeString(result.ResultDesc, 500), resultCode === 0 ? (balanceText || null) : null,
+    await env.DB.prepare('UPDATE mpesa_balance_snapshots SET request_id = ?, result_code = ?, result_description = ?, balance_text = ?, balance_amount = ?, raw_result = ?, received_at = ? WHERE id = ?')
+      .bind(requestId, Number.isFinite(resultCode) ? resultCode : -1, safeString(result.ResultDesc, 500), resultCode === 0 ? (balanceText || null) : null,
         resultCode === 0 && Number.isFinite(amount) ? amount : null, JSON.stringify(body).slice(0, 12000), new Date().toISOString(), row.id).run();
+  } else {
+    console.error('Unmatched Safaricom balance callback; no unique pending enquiry:', requestId, resultCode, safeString(result.ResultDesc, 300));
   }
   return json({ ResultCode: 0, ResultDesc: 'Accepted.' });
 }
