@@ -70,6 +70,7 @@ const publicSeoPages: Record<string, { title: string; description: string }> = {
   "/portals": { title: "Navstar Digital Hub Portals | Student, Tutor & Staff Access", description: "Find the official Navstar Digital Hub portal gateways for students, tutors, admissions, finance, principals and administrators." },
   "/cv-builder": { title: "Navstar Digital Hub | Professional CV Builder", description: "Create a professionally designed CV with editable sections, AI writing assistance and PDF or Word export using Navstar CV Studio." },
   "/ai": { title: "Navstar Digital Hub | AI Tools & Digital Learning", description: "Explore AI learning and digital assistance from Navstar Digital Hub." },
+  "/analytics": { title: "Navstar Digital Hub | Navstar Analytics", description: "Navstar Analytics helps partner schools turn education data into insight and impact through academic reporting, school information and performance analytics." },
   "/campus-life": { title: "Navstar Digital Hub | Campus Life", description: "Explore student life, learning activities and community at Navstar Digital Hub." },
   "/gallery": { title: "Navstar Digital Hub | Photo Gallery", description: "View photos and highlights from Navstar Digital Hub." },
   "/learning": { title: "Navstar Digital Hub | Learning Resources", description: "Access learning information and digital study resources from Navstar Digital Hub." },
