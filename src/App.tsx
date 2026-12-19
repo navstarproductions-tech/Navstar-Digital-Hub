@@ -81,7 +81,8 @@ const publicSeoPages: Record<string, { title: string; description: string }> = {
   "/resources/calendar": { title: "Navstar Digital Hub | Academic Calendar", description: "View the academic calendar and important dates for Navstar Digital Hub." },
   "/resources/posters": { title: "Navstar Digital Hub | Posters & Intake Promotions", description: "Explore Navstar Digital Hub course and intake promotion materials." },
   "/music": { title: "Navstar Digital Hub | Music", description: "Explore the music section of Navstar Digital Hub." },
-  "/pay": { title: "Navstar Digital Hub | Secure Service Payments", description: "Pay for Navstar Digital Hub services securely using supported payment methods, including M-Pesa." },\n  "/donations": { title: "Navstar Digital Hub | Donations & Support", description: "Learn how to support Navstar Digital Hub initiatives and digital learning programmes." },
+  "/pay": { title: "Navstar Digital Hub | Secure Service Payments", description: "Pay for Navstar Digital Hub services securely using supported payment methods, including M-Pesa." },
+  "/donations": { title: "Navstar Digital Hub | Donations & Support", description: "Learn how to support Navstar Digital Hub initiatives and digital learning programmes." },
 };
 
 function RouteSeoMetadata() {
