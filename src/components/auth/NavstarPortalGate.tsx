@@ -1,48 +1,54 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck, GraduationCap, BookOpen, Wallet, FileText, LockKeyhole, Sparkles } from 'lucide-react';
+import { ArrowLeft, LockKeyhole, Users, BookOpen, Wallet, ClipboardList, ShieldCheck, BarChart3, FileText, GraduationCap } from 'lucide-react';
 
-type Gate = { title:string; eyebrow:string; headline:string; description:string; tagline:string; features:string[]; icon:any; accent:string };
-const GATES:Record<string,Gate>={
-  admin:{title:'Administrator',eyebrow:'CONTROL CENTRE',headline:'Administrator sign in',description:'Secure access to institutional operations, academic management, people, finance and system oversight.',tagline:'CLARITY · CONTROL · PROGRESS',features:['People & permissions','Academic operations','Finance oversight','Reports & insights'],icon:LockKeyhole,accent:'from-amber-300 to-yellow-600'},
-  student:{title:'Student',eyebrow:'LEARNING SPACE',headline:'Welcome back, Student',description:'Access your learning, assessments, academic records and student services.',tagline:'LEARN · BUILD · ACHIEVE',features:['Courses & resources','Assignments & exams','Results & records','Student services'],icon:GraduationCap,accent:'from-emerald-300 to-teal-500'},
-  tutor:{title:'Tutor',eyebrow:'TEACHING WORKSPACE',headline:'Tutor sign in',description:'Organise classes, support learners, assess progress and share resources.',tagline:'TEACH · INSPIRE · EMPOWER',features:['Classes & learners','Learning resources','Assessments','Progress tracking'],icon:BookOpen,accent:'from-sky-300 to-blue-500'},
-  finance:{title:'Finance',eyebrow:'FINANCE WORKSPACE',headline:'Finance sign in',description:'Manage billing, payments, receipts and financial reporting securely.',tagline:'ACCURACY · TRUST · ACCOUNTABILITY',features:['Student billing','Payments & receipts','Financial reports','Reconciliation'],icon:Wallet,accent:'from-amber-300 to-orange-500'},
-  admissions:{title:'Admissions',eyebrow:'ADMISSIONS WORKSPACE',headline:'Admissions sign in',description:'Review applications, validate records and coordinate admission decisions.',tagline:'WELCOME · VERIFY · ENROL',features:['Applications','Applicant records','Admission decisions','Letters & documents'],icon:FileText,accent:'from-violet-300 to-fuchsia-500'},
-  principal:{title:'Principal',eyebrow:'LEADERSHIP WORKSPACE',headline:'Principal sign in',description:'Institutional oversight, academic reports, approvals and governance.',tagline:'VISION · LEADERSHIP · EXCELLENCE',features:['Academic reports','Staff oversight','Approvals','Governance'],icon:Sparkles,accent:'from-sky-300 to-indigo-500'}
+const GATES: Record<string, {title:string; headline:string; description:string; tagline:string; image:string; background:string; features:string[]; side:'left'|'right'; icon:any}> = {
+  admin: { title:'Admin Portal', headline:'Your Command Center', description:'Complete institutional control — manage people, academics, finance and operations from one secure place.', tagline:'CONTROL · OVERSIGHT · EXCELLENCE', image:'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200&q=80', background:'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1600&q=80', features:['Users & Roles','Academics','Finance','Analytics','System Settings'], side:'left', icon:LockKeyhole },
+  student: { title:'Student Portal', headline:'Your Learning Journey Starts Here', description:'Access your courses, assignments, exams, results and academic resources — all in one place.', tagline:'LEARN · GROW · SUCCEED', image:'https://media.base44.com/images/public/693621b68f6c4ba305ab4330/d1df7681a_generated_image.png', background:'https://media.base44.com/images/public/693621b68f6c4ba305ab4330/31fb2eb70_generated_image.png', features:['My Courses','Assignments','Examinations','Results','Learning Resources'], side:'right', icon:GraduationCap },
+  tutor: { title:'Tutor Portal', headline:'Teach. Inspire. Transform.', description:'Manage your classes, share resources, assess learners and track academic progress.', tagline:'EDUCATE · EMPOWER · EXCEL', image:'https://images.unsplash.com/photo-1509062522246-375597692c8b?w=1200&q=80', background:'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=80', features:['My Classes','Assignments','Assessments','Student Progress','Resources'], side:'left', icon:BookOpen },
+  finance: { title:'Finance Portal', headline:'Financial Control Made Simple', description:'Billing, payments, receipts and reports on one trustworthy finance platform.', tagline:'TRANSPARENT · ACCURATE · RELIABLE', image:'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&q=80', background:'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?w=1600&q=80', features:['Student Billing','Payments','Receipts','Reports','Banking'], side:'left', icon:Wallet },
+  principal: { title:'Principal Portal', headline:'Lead With Confidence', description:'Institutional oversight, academic reports, approvals and governance.', tagline:'VISION · LEADERSHIP · EXCELLENCE', image:'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80', background:'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80', features:['Academic Reports','Staff Oversight','Approvals','Governance','Administration'], side:'left', icon:BarChart3 },
+  admissions: { title:'Admissions Portal', headline:'Every Admission, Carefully Managed', description:'Review applications, verify student records and manage admission processes securely.', tagline:'VERIFY · ADMIT · SUPPORT', image:'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1200&q=80', background:'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80', features:['Applications','Student Records','Admission Decisions','Letters & Documents','Student Support'], side:'left', icon:FileText },
 };
 
-export function NavstarPortalGate({role,children}:{role:string;children:ReactNode}){
+export function NavstarPortalGate({ role, children }: { role:string; children:ReactNode }) {
   const gate=GATES[role]||GATES.student;
+  const reversed=gate.side==='right';
   const Icon=gate.icon;
-  return <main className="relative isolate flex min-h-screen flex-col overflow-hidden bg-[#071321] text-white">
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(13,90,125,.42),transparent_42%),radial-gradient(ellipse_at_10%_90%,rgba(13,111,77,.25),transparent_35%),linear-gradient(145deg,#071321_0%,#0a1c32_52%,#06111e_100%)]"/>
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 opacity-[.10] [background-image:linear-gradient(rgba(255,255,255,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.12)_1px,transparent_1px)] [background-size:54px_54px]"/>
-    <Link to="/" className="absolute right-5 top-5 z-20 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[.04] px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-emerald-300/50 hover:bg-white/10 hover:text-white"><ArrowLeft className="h-3.5 w-3.5"/>Back to website</Link>
-    <header className="relative z-10 flex w-full justify-center px-5 pb-3 pt-8 sm:pt-10">
-      <Link to="/" className="flex flex-col items-center text-center">
-        <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-[76px] w-[76px] rounded-2xl border border-white/15 bg-white p-1.5 object-contain shadow-xl shadow-black/30"/>
-        <p className="mt-3 text-base font-black tracking-[.15em] sm:text-lg">NAVSTAR <span className="text-emerald-300">DIGITAL HUB</span></p>
-        <div className="mt-1.5 flex items-center gap-3"><span className="h-px w-7 bg-amber-300/70"/><p className="text-[9px] font-extrabold tracking-[.3em] text-amber-300">HOME OF TECHNOCRATS</p><span className="h-px w-7 bg-amber-300/70"/></div>
-      </Link>
-    </header>
-    <div className="relative z-10 flex w-full flex-1 items-center justify-center px-4 pb-10 pt-5 sm:px-6 sm:pb-14">
-      <section className="mx-auto w-full max-w-[460px]">
-        <div className="mb-5 text-center">
-          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-emerald-300/[.07] px-3.5 py-1.5 text-[9px] font-bold tracking-[.22em] text-emerald-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300"/>{gate.eyebrow}</div>
-          <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">{gate.headline}</h1>
-          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-300 sm:text-sm">{gate.description}</p>
-        </div>
-        <div className="overflow-hidden rounded-2xl border border-emerald-100/15 bg-[#0c1d30]/95 shadow-[0_28px_90px_rgba(0,0,0,.55)] backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-7">
-            <div className="flex items-center gap-3"><div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${gate.accent} text-[#081725]`}><Icon className="h-5 w-5"/></div><div><p className="text-sm font-extrabold">{gate.title} Portal</p><p className="mt-0.5 text-[10px] text-slate-400">Secure authorised access</p></div></div>
-            <ShieldCheck className="h-5 w-5 text-emerald-300"/>
+  return <main className="relative isolate flex min-h-screen overflow-hidden bg-[#041228] text-white">
+    <img src={gate.background} alt="" aria-hidden="true" className="fixed inset-0 -z-20 h-full w-full object-cover"/>
+    <div className="fixed inset-0 -z-10 bg-gradient-to-b from-[#041228]/80 via-[#041228]/55 to-[#041228]/90"/>
+    <div className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_20%_20%,rgba(0,71,171,.42),transparent_48%),radial-gradient(ellipse_at_85%_80%,rgba(16,185,129,.22),transparent_42%)]"/>
+    <Link to="/" className="absolute right-5 top-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20"><ArrowLeft className="h-4 w-4"/>Back to Home</Link>
+    <div className={`relative z-10 hidden w-[58%] flex-col justify-between p-10 xl:p-14 lg:flex ${reversed?'order-2':'order-1'}`}>
+      <div className="flex items-center gap-4">
+        <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub" className="h-24 w-24 rounded-2xl bg-white p-1.5 object-contain shadow-xl"/>
+        <div><h2 className="text-2xl font-black tracking-tight xl:text-3xl">NAVSTAR DIGITAL HUB</h2><div className="mt-2 flex items-center gap-3"><span className="h-px w-10 bg-[#D4AF37]"/><span className="text-xs font-bold tracking-[.2em] text-[#D4AF37]">HOME OF TECHNOCRATS</span><span className="h-px w-10 bg-[#D4AF37]"/></div></div>
+      </div>
+      <div className="max-w-2xl">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.22em]"><Icon className="h-4 w-4 text-[#D4AF37]"/>{gate.title}</div>
+        <h1 className="mt-5 text-4xl font-black leading-tight xl:text-5xl">{gate.headline}</h1>
+        <div className="mt-4 h-1 w-28 rounded-full bg-gradient-to-r from-[#D4AF37] to-transparent"/>
+        <p className="mt-4 max-w-xl text-sm leading-7 text-white/80">{gate.description}</p>
+        <img src={gate.image} alt="" className="mt-8 h-56 w-full max-w-xl rounded-2xl border border-white/20 object-cover shadow-2xl xl:h-64"/>
+      </div>
+      <div><div className="flex flex-wrap gap-x-7 gap-y-4">{gate.features.map((feature,i)=><div key={feature} className="flex items-center gap-2 text-xs font-semibold text-white/85"><span className="text-[#D4AF37]">{['✦','◆','●','✧','◇'][i]}</span>{feature}</div>)}</div><p className="mt-5 text-sm font-semibold tracking-[.18em] text-[#D4AF37]">{gate.tagline}</p></div>
+    </div>
+    <div className={`relative z-10 flex w-full items-center justify-center px-4 py-16 sm:px-8 lg:w-[42%] ${reversed?'order-1':'order-2'}`}>
+      <div className="w-full max-w-md">
+        <div className="mb-5 text-center lg:hidden"><img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub" className="mx-auto mb-3 h-20 w-24 rounded-xl bg-white p-1 object-contain"/><h1 className="text-xl font-black">NAVSTAR DIGITAL HUB</h1><p className="mt-1 text-[10px] font-bold tracking-[.2em] text-[#D4AF37]">HOME OF TECHNOCRATS</p><p className="mt-3 text-sm font-semibold">{gate.title}</p></div>
+        <div className="relative rounded-[2rem] p-[2px] shadow-[0_25px_70px_rgba(0,0,0,.7)] before:absolute before:-inset-1 before:-z-10 before:rounded-[2rem] before:bg-[conic-gradient(from_0deg,#D4AF37,#0047AB,#D4AF37,#8a3a00,#D4AF37)] before:opacity-70 before:blur-xl">
+          <div className={`relative rounded-[1.9rem] border border-white/15 bg-gradient-to-b from-[#0a3d91]/95 via-[#072b6b]/95 to-[#041c4d]/95 p-5 shadow-2xl backdrop-blur-xl sm:p-7 ${role==='admin'?'mx-auto h-[260px] w-[260px] overflow-y-auto p-2 sm:p-2':''}`}>
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-3"><div className="flex min-w-0 items-center gap-2"><img src="/Navstar_Official_Logo.jpg" alt="" className="h-10 w-10 rounded-lg bg-white p-1 object-contain"/><div className="min-w-0"><p className="truncate text-xs font-extrabold">NAVSTAR DIGITAL HUB</p><p className="text-[8px] font-bold tracking-[.16em] text-[#F5D67B]">HOME OF TECHNOCRATS</p></div></div><span className="shrink-0 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-1 text-[9px] font-bold text-[#F5D67B]">{gate.title}</span></div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/85"><ShieldCheck className="h-4 w-4 shrink-0 text-[#F5D67B]"/>Secure {gate.title} Access</div>
+            <div className="mb-4 rounded-xl border border-white/15 bg-white/10 p-3 text-[11px] leading-relaxed text-white/80">{role==='student'?'Sign in with your Student ID or registered email and password.':role==='admin'?'Enter your Admin Staff ID to load your registered profile, verify your identity, then login.':`Enter your ${roleLabelSafe(role)} Staff ID to load your registered profile, then verify to enter.`}</div>
+            {children}
+            <div className="mt-4 border-t border-white/10 pt-3 text-center text-[9px] font-bold tracking-[.18em] text-[#F5D67B]">HOME OF TECHNOCRATS</div>
           </div>
-          <div className="px-5 py-6 sm:px-7 sm:py-7">{children}</div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-5 py-3.5 text-[9px] text-slate-500 sm:px-7"><span>© Navstar Digital Hub</span><span className="font-bold tracking-[.16em] text-amber-200/80">{gate.tagline}</span></div>
         </div>
-        <p className="mt-4 text-center text-[10px] text-slate-500">Protected by Navstar Digital Hub Security</p>
-      </section>
+        <p className="mt-5 text-center text-[10px] text-white/55">Protected by Navstar Digital Hub Security</p>
+      </div>
     </div>
   </main>;
 }
+function roleLabelSafe(role:string){return role.charAt(0).toUpperCase()+role.slice(1);}
