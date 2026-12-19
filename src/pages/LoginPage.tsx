@@ -32,6 +32,7 @@ export function LoginPage() {
   const safeReturnTo = requestedReturnTo.startsWith('/') && !requestedReturnTo.startsWith('//') ? requestedReturnTo : '';
   const destination = (fallback: string) => safeReturnTo || fallback;
   const [status, setStatus] = useState('');
+  const [loginOpen, setLoginOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [staffId, setStaffId] = useState('');
@@ -145,8 +146,14 @@ export function LoginPage() {
                 <p className="text-cyan-100">Build with purpose.</p><p>Lead with knowledge.</p><p className="text-yellow-200">Create the future.</p>
               </div>
             </header>
-            <section className="mx-auto flex aspect-square w-full max-w-[220px] flex-col justify-center overflow-y-auto rounded-xl border border-cyan-200/60 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_38px_rgba(0,190,255,.18)] backdrop-blur-2xl">
-              <div className="h-1 shrink-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
+            {!loginOpen ? (
+              <button type="button" onClick={() => setLoginOpen(true)} aria-label="Open administrator login" title="Open administrator login" className="mx-auto flex h-20 w-20 items-center justify-center rounded-xl border border-cyan-200/70 bg-[#04152f]/95 p-2 shadow-[0_12px_36px_rgba(0,0,0,.65),0_0_24px_rgba(0,190,255,.2)] backdrop-blur-xl transition duration-200 hover:scale-105 hover:border-amber-300">
+                <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub" className="h-full w-full object-contain"/>
+              </button>
+            ) : (
+              <section className="relative mx-auto flex max-h-[min(620px,82vh)] w-full max-w-[300px] flex-col justify-center overflow-y-auto rounded-2xl border border-cyan-200/60 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_38px_rgba(0,190,255,.18)] backdrop-blur-2xl">
+                <button type="button" onClick={() => setLoginOpen(false)} aria-label="Close administrator login" className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/10 text-sm text-white hover:bg-white/20">×</button>
+                <div className="h-1 shrink-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
               <div className="p-2">
                 <div className="mb-1.5 flex flex-col items-center text-center">
                   <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-1 h-6 w-20 object-contain drop-shadow-xl"/>
@@ -174,7 +181,9 @@ export function LoginPage() {
                 {status&&<div role="alert" className="mt-1 rounded-md border border-red-300 bg-red-50 p-1.5 text-[9px] text-red-800">{status}</div>}
                 <div className="mt-1 flex items-center justify-center gap-1 border-t border-cyan-300/20 pt-1 text-[7px] font-semibold text-blue-100"><ShieldCheck className="h-4 w-4 text-green-300"/>Secure access · Navstar Digital Hub</div>
               </div>
-            </section>
+            
+              </section>
+            )}
           </div>
           <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-green-500/30 bg-[#02102b]/90 px-4 py-3 text-[10px] text-white sm:text-xs">
             <span className="font-semibold text-yellow-300">Navstar Digital Hub</span>
