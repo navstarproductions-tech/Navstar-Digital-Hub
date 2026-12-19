@@ -65,7 +65,7 @@ const PLATFORMS = [
   { name: 'KRA', desc: 'Kenya Revenue Authority', url: 'https://www.kra.go.ke/' },
   { name: 'SHA', desc: 'Social Health Authority', url: 'https://sha.go.ke/' },
   { name: 'NEMIS', desc: 'National Education Management Information System', url: 'https://nemis.education.go.ke/' },
-  { name: 'Navstar Analytics', desc: 'Education data and insight', url: 'https://navstardigitalhub.co.ke/' },
+  { name: 'Navstar Analytics', desc: 'Data, insight and impact for schools', url: 'https://erp.navstardigitalhub.co.ke/login' },
 ];
 
 const HERO_IMAGES = [
