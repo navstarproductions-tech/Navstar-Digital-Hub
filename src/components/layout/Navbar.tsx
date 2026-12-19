@@ -13,7 +13,6 @@ const primaryNavigation: NavigationItem[] = [
   { label: 'Courses', to: '/courses' },
   { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
-  { label: 'Portals', to: '/portals' },
   { label: 'Pay', to: '/pay' },
   { label: 'News', to: '/news' },
   { label: 'Campus Life', to: '/campus-life' },
