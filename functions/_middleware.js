@@ -40,14 +40,14 @@ function replaceMeta(html, selector, attribute, value) {
   const escaped = value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const pattern = new RegExp(`(<meta\\b(?=[^>]*\\b${selector})[^>]*\\b${attribute}=["'])[^"']*(["'][^>]*>)`, "i");
   if (pattern.test(html)) return html.replace(pattern, `$1${escaped}$2`);
-  return html.replace("</head>", `<meta ${selector} ${attribute}="${escaped}" />\\n</head>`);
+  return html.replace("</head>", `<meta ${selector} ${attribute}="${escaped}" />\n</head>`);
 }
 
 function applyPublicSeo(html, pathname, metadata) {
   const canonical = "https://navstardigitalhub.co.ke" + (pathname === "/" ? "/" : pathname);
   const title = metadata.title;
   const description = metadata.description;
-  html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)}</title>`);
   html = replaceMeta(html, 'name="description"', "content", description);
   html = replaceMeta(html, 'name="robots"', "content", "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
   html = html.replace(/<link\\b(?=[^>]*\\brel=["']canonical["'])[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
@@ -81,7 +81,7 @@ function applyPublicSeo(html, pathname, metadata) {
     };
   }
   const schema = '<script type="application/ld+json">' + JSON.stringify(pageSchema).replace(/</g, "\\u003c") + "</script>";
-  return html.replace("</head>", schema + "\\n</head>");
+  return html.replace("</head>", schema + "\n</head>");
 }
 
 export async function onRequest({ request, next }) {
@@ -114,7 +114,7 @@ export async function onRequest({ request, next }) {
       }
       return response;
     }
-    if ((/^\\/api\\/downloads?\\/[^/]+$/.test(url.pathname) || /^\\/api\\/admin\\/employee-documents\\/[^/]+$/.test(url.pathname)) && response.ok) return response;
+    if ((/^\/api\/downloads?\/[^/]+$/.test(url.pathname) || /^\/api\/admin\/employee-documents\/[^/]+$/.test(url.pathname)) && response.ok) return response;
     if (response.ok && (response.headers.get('Content-Type') || '').toLowerCase().startsWith('image/')) return response;
     const contentType = response.headers.get('Content-Type') || '';
     if (contentType.toLowerCase().includes('application/json')) return response;
