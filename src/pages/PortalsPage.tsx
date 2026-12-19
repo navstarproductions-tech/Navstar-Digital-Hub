@@ -116,7 +116,10 @@ export function PortalsPage() {
         const sessionResponse = await fetch('/api/auth/me');
         const session = await sessionResponse.json() as { user?: SessionUser; error?: string };
         if (!sessionResponse.ok || !session.user) {
-          if (active) setStatus(session.error ?? 'Sign in to open this portal.');
+          if (active) {
+            const returnTo = location.pathname;
+            navigate('/login?role=' + encodeURIComponent(selectedPortal.id) + '&returnTo=' + encodeURIComponent(returnTo), { replace: true });
+          }
           return;
         }
         if (session.user.mustChangePassword) {
