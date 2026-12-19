@@ -36,5 +36,5 @@ export async function onRequestGet({request,env}){
   }
  }
  posts.sort((x,y)=>String(y.publishedAt||y.startsAt||'').localeCompare(String(x.publishedAt||x.startsAt||'')));
- return json({posts:posts.slice(0,100)});
+ return json({posts:posts.slice(0,100).map(post=>({...post,imageUrl:/gebeya/i.test(String(post.imageUrl||''))?'/Navstar_Official_Logo.jpg':post.imageUrl}))});
 }
