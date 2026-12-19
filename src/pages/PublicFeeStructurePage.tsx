@@ -76,7 +76,7 @@ export function PublicFeeStructurePage() {
       <div className="mx-auto max-w-3xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-950 hover:text-emerald-700"><ArrowLeft size={17}/> Back to Home</Link>
-          <span className="text-xs font-semibold text-slate-500">NAVSTAR DIGITAL HUB · PUBLIC DOCUMENT</span>
+          <span className="text-xs font-semibold text-slate-500">Navstar Digital Hub · PUBLIC DOCUMENT</span>
         </div>
 
         <section className="mb-5 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-blue-900 to-emerald-900 p-5 text-white shadow-xl sm:p-7 print:hidden">
@@ -99,7 +99,7 @@ export function PublicFeeStructurePage() {
           <article id="fee-document" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl print:rounded-none print:border-0 print:shadow-none">
             <header className="relative flex items-center gap-4 border-b-4 border-amber-400 bg-blue-950 p-5 text-white sm:p-7">
               <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="h-20 w-28 rounded-lg bg-white p-2 object-contain"/>
-              <div className="min-w-0"><h2 className="text-lg font-black tracking-wide sm:text-xl">NAVSTAR DIGITAL HUB</h2><p className="text-xs font-bold tracking-[.2em] text-amber-300">HOME OF TECHNOCRATS</p><p className="mt-1 text-xs text-blue-100">Official Published Fee Structure</p></div>
+              <div className="min-w-0"><h2 className="text-lg font-black tracking-wide sm:text-xl">Navstar Digital Hub</h2><p className="text-xs font-bold tracking-[.2em] text-amber-300">Home of Technocrats</p><p className="mt-1 text-xs text-blue-100">Official Published Fee Structure</p></div>
             </header>
             <div className="p-5 sm:p-8">
               <div className="text-center">
@@ -120,14 +120,14 @@ export function PublicFeeStructurePage() {
                 <div className="flex h-28 w-28 shrink-0 rotate-[-8deg] items-center justify-center rounded-full border-[3px] border-double border-emerald-700 text-center text-emerald-800">
                   <div className="flex h-[5.5rem] w-[5.5rem] flex-col items-center justify-center rounded-full border border-emerald-700 px-1">
                     <ShieldCheck size={19}/>
-                    <span className="mt-1 text-[8px] font-black leading-3 tracking-wider">NAVSTAR DIGITAL HUB</span>
+                    <span className="mt-1 text-[8px] font-black leading-3 tracking-wider">Navstar Digital Hub</span>
                     <span className="mt-0.5 text-[7px] font-bold tracking-widest">OFFICIAL FEE SCHEDULE</span>
                     <span className="mt-0.5 text-[7px] font-black">KENYA</span>
                   </div>
                 </div>
               </div>
               <footer className="mt-6 border-t border-slate-300 pt-4 text-center text-xs leading-5 text-slate-600">
-                <p className="font-bold text-blue-950">NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS</p>
+                <p className="font-bold text-blue-950">Navstar Digital Hub · Home of Technocrats</p>
                 <p>0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com</p>
               </footer>
             </div>

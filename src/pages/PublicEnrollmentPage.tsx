@@ -37,7 +37,7 @@ export function PublicEnrollmentPage() {
             <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to Home</Link>
             <div className="mt-8 flex items-center gap-3">
               <div className="rounded-2xl bg-white/10 p-3"><GraduationCap className="h-7 w-7 text-amber-300" /></div>
-              <p className="text-sm font-black tracking-[.18em] text-blue-100">NAVSTAR DIGITAL HUB</p>
+              <p className="text-sm font-black tracking-[.18em] text-blue-100">Navstar Digital Hub</p>
             </div>
             <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-amber-200">
               <ShieldCheck className="h-4 w-4" /> Enrollment Window Closed
@@ -60,7 +60,7 @@ export function PublicEnrollmentPage() {
             <p className="mt-8 text-center text-xs text-blue-200">© 2026 Navstar Digital Hub. All Rights Reserved.</p>
             <p className="mt-2 text-center text-xs text-blue-200">Designed &amp; powered by <strong className="text-white">Navstar Digital Hub</strong> · maintained by <strong className="text-white">Navstar Digital Hub Systems</strong></p>
             <div className="mt-5 text-center"><Link to="/verify-certificate" className="text-sm font-bold text-cyan-200 underline underline-offset-4 hover:text-white">Verify Certificate</Link></div>
-            <p className="mt-6 text-center font-black tracking-[.2em] text-amber-300">HOME OF TECHNOCRATS</p>
+            <p className="mt-6 text-center font-black tracking-[.2em] text-amber-300">Home of Technocrats</p>
           </div>
         </section>
 

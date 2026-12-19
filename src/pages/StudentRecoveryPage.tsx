@@ -81,7 +81,7 @@ export function StudentRecoveryPage(){
 
  return <main className="flex min-h-screen items-center justify-center bg-[#f2f8fa] px-4 py-10"><section className="w-full max-w-xl overflow-hidden rounded-3xl border border-cyan-100 bg-white shadow-xl">
   <header className="bg-gradient-to-br from-cyan-950 via-sky-900 to-blue-950 px-7 py-7 text-white">
-   <div className="flex items-center gap-3"><ShieldCheck className="h-8 w-8 text-cyan-200"/><div><p className="text-xs font-black uppercase tracking-widest text-cyan-200">HOME OF TECHNOCRATS</p><p className="text-sm">NAVSTAR DIGITAL HUB</p></div></div>
+   <div className="flex items-center gap-3"><ShieldCheck className="h-8 w-8 text-cyan-200"/><div><p className="text-xs font-black uppercase tracking-widest text-cyan-200">Home of Technocrats</p><p className="text-sm">Navstar Digital Hub</p></div></div>
    <h1 className="mt-6 text-2xl font-black">{stage==='complete'?'Password reset complete':stage==='expired'?'Reset link expired':'Forgot your password?'}</h1>
    <p className="mt-2 text-sm text-slate-200">Reset your student password securely using an email link or a one-time verification code.</p>
   </header>
