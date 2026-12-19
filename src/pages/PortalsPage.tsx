@@ -16,12 +16,12 @@ const portals = [
 ];
 
 const portalEntryUrls: Record<string, string> = {
-  admin: 'https://admin.navstardigitalhub.co.ke/',
-  student: 'https://student.navstardigitalhub.co.ke/',
-  tutor: 'https://tutor.navstardigitalhub.co.ke/',
-  finance: 'https://finance.navstardigitalhub.co.ke/',
-  admissions: '/login?role=admissions',
-  principal: '/login?role=principal',
+  admin: '/admin',
+  student: '/student',
+  tutor: '/tutor',
+  finance: '/finance',
+  admissions: '/admissions',
+  principal: '/principal',
 };
 
 const portalStyles: Record<string, { page: string; hero: string; eyebrow: string }> = {
@@ -253,7 +253,7 @@ export function PortalsPage() {
       <section className={(selectedStyle?.hero || "bg-[#061127]") + " text-white"}>
         <div className="flex w-full flex-col justify-between gap-4 px-4 py-10 sm:flex-row sm:items-end sm:px-6 lg:px-8">
           <div className="flex items-center gap-4"><img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub" className="h-14 w-14 rounded-xl border border-white/15 bg-white/5 p-1 object-contain shadow-lg"/><div><p className={"text-[10px] font-black uppercase tracking-[.25em] " + (selectedStyle?.eyebrow || "text-amber-300")}>Navstar Digital Hub · Home of Technocrats</p><h1 className="mt-1 text-3xl font-black tracking-tight">{selectedPortal.title}</h1><p className="mt-1 text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">{selectedPortal.id} workspace</p></div></div><div className="mt-2 flex items-center gap-3 text-slate-300">{user?.profilePhotoUrl && <img src={user.profilePhotoUrl} alt="Profile photo" className="h-10 w-10 rounded-full border border-white/30 object-cover"/>}<p className="font-semibold text-white">{user ? `Welcome back, ${user.name} · ${selectedPortal.title}` : status}</p></div>
-          {!user && <Button asChild className="w-fit rounded-full bg-blue-600 hover:bg-blue-500"><Link to={`/login?role=${selectedPortal.id}`}>Sign in securely <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>}
+          {!user && <Button asChild className="w-fit rounded-full bg-blue-600 hover:bg-blue-500"><Link to={`/login?role=${selectedPortal.id}&returnTo=${encodeURIComponent(selectedPortal.id === "student" ? "/student-portal" : "/" + selectedPortal.id)}`}>Sign in securely <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>}
           {user && <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="border-amber-300/50 bg-amber-300/10 text-white hover:bg-amber-300/20"><Link to="/meetings"><Video className="mr-2 h-4 w-4"/>Meetings</Link></Button><Button asChild variant="outline" className="border-white/30 bg-white/5 text-white hover:bg-white/10"><Link to="/portals/notifications"><Bell className="mr-2 h-4 w-4"/>Notifications</Link></Button><Button asChild variant="outline" className="border-white/30 bg-white/5 text-white hover:bg-white/10"><Link to="/my-account"><UserRound className="mr-2 h-4 w-4"/>My account</Link></Button>{['admin','principal','tutor'].includes(user.role) && <Button asChild variant="outline" className="border-cyan-300/50 bg-cyan-300/10 text-white hover:bg-cyan-300/20"><Link to="/learning">Academic operations</Link></Button>}{user.role === 'admin' && <Button asChild variant="outline" className="border-white/30 bg-white/5 text-white hover:bg-white/10"><Link to="/admin">Admin workspace</Link></Button>}<Button type="button" variant="outline" onClick={() => void signOut()} className="border-amber-300/60 bg-amber-300/10 text-white hover:bg-amber-300/20"><LogOut className="mr-2 h-4 w-4"/>Log out</Button></div>}
         </div>
       </section>
