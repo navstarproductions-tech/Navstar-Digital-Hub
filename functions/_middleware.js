@@ -158,7 +158,11 @@ export async function onRequest({ request, next, env }) {
             ? replaceMeta(html, 'name="robots"', "content", "noindex, nofollow")
             : applyPublicSeo(html, url.pathname, metadata);
           const headers = new Headers(response.headers);
-          headers.set("Cache-Control", "public, max-age=0, s-maxage=3600, must-revalidate");
+          headers.set("Cache-Control", privateRoute ? "private, no-store, no-cache, must-revalidate, max-age=0" : "public, max-age=0, s-maxage=3600, must-revalidate");
+          if (privateRoute) {
+            headers.set("Pragma", "no-cache");
+            headers.set("Expires", "0");
+          }
           headers.set("X-Robots-Tag", privateRoute ? "noindex, nofollow" : "index, follow");
           headers.delete("Content-Length");
           return new Response(output, { status: response.status, statusText: response.statusText, headers });
