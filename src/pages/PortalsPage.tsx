@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Video, ArrowRight, Bell, BookOpen, BriefcaseBusiness, CircleDollarSign, GraduationCap, LogOut, LockKeyhole, ShieldCheck, Sparkles, UserRound, UsersRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PortalWorkspaceTabs } from '@/components/PortalWorkspaceTabs';
@@ -41,8 +41,10 @@ type CashoutRequest = { id: string; reference: string; amount: number; status: s
 
 export function PortalsPage() {
   const { role } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
-  const selectedPortal = portals.find((portal) => portal.id === role);
+  const activeRole = role || location.pathname.replace(/^\\//, '');
+  const selectedPortal = portals.find((portal) => portal.id === activeRole);
   const selectedStyle = selectedPortal ? portalStyles[selectedPortal.id] : null;
   const [user, setUser] = useState<SessionUser | null>(null);
   const [maintenance, setMaintenance] = useState<{active:boolean;portals:string[];message:string;startsAt:string;returnAt:string;backgroundUrl:string}|null>(null);
