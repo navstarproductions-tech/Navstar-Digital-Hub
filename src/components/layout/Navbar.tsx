@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, UserRound } from 'lucide-react';
+import { Menu, X, ShoppingCart, UserRound } from 'lucide-react';
 import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { DonationsPage } from '@/pages/DonationsPage';
 import { useEffect, useState } from 'react';
@@ -99,7 +99,10 @@ export function Navbar() {
               {signedInUser ? <button type="button" onClick={() => setAccountMenuOpen(value => !value)} aria-label="Account menu" aria-expanded={accountMenuOpen} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/80 bg-blue-950/70 text-white shadow-sm hover:bg-blue-900"><UserRound className="h-5 w-5"/></button> : <Link to="/account" aria-label="Account" title="Account" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5"/></Link>}
               {signedInUser && accountMenuOpen && <div className="absolute right-0 top-full z-[80] mt-2 w-52 rounded-xl border border-slate-200/20 bg-[#071a38] p-2 text-white shadow-xl"><div className="border-b border-white/10 px-3 py-2"><div className="truncate text-sm font-semibold">{signedInUser.name}</div><div className="text-xs text-blue-200">{signedInUser.role || "Account"}</div></div><Link to="/account" onClick={() => setAccountMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">My account</Link><button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-amber-200 hover:bg-white/10">Log out</button></div>}
             </div>
-            <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 2xl:hidden">
+            <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 hover:text-amber-300">
+              <ShoppingCart className="h-6 w-6" />
+            </Link>
+            <button onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={isOpen} aria-controls="navstar-public-navigation-menu" className="inline-flex items-center justify-center rounded-lg border border-amber-300/70 bg-white/5 p-2 text-white hover:bg-white/10 xl:hidden">
               {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
