@@ -84,12 +84,17 @@ const publicSeoPages: Record<string, { title: string; description: string }> = {
   "/music": { title: "Navstar Digital Hub | Music", description: "Explore the music section of Navstar Digital Hub." },
   "/pay": { title: "Navstar Digital Hub | Secure Service Payments", description: "Pay for Navstar Digital Hub services securely using supported payment methods, including M-Pesa." },
   "/donations": { title: "Navstar Digital Hub | Donations & Support", description: "Learn how to support Navstar Digital Hub initiatives and digital learning programmes." },
+  "/staff-application": { title: "Navstar Digital Hub | Careers & Staff Applications", description: "Explore opportunities and submit a staff application to Navstar Digital Hub." },
+  "/admissions-letters": { title: "Navstar Digital Hub | Admissions Letters", description: "Access public admissions information and admissions letter services from Navstar Digital Hub." },
+  "/forum": { title: "Navstar Digital Hub | Community Forum", description: "Join public discussions, share ideas and connect with the Navstar Digital Hub community." },
+  "/resources/posters": { title: "Navstar Digital Hub | Intake Posters & Promotions", description: "Explore official Navstar Digital Hub intake posters, course promotions and digital campaign materials." },
 };
 
 function RouteSeoMetadata() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const privateRoute = pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/portals/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
+    const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke"].includes(window.location.hostname.toLowerCase());
+    const privateRoute = privateHost || pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/portals/") || pathname.startsWith("/payment-receipt/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
     const page = publicSeoPages[pathname] || (pathname.startsWith("/verify-result/") ? { title: "Verify Academic Result | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub academic result." } : pathname.startsWith("/verify-certificate/") ? { title: "Verify Certificate | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub certificate." } : null);
     document.title = page?.title || (privateRoute ? "Secure Portal | Navstar Digital Hub" : "Navstar Digital Hub | Home of Technocrats");
     const setMeta = (selector: string, attribute: string, value: string) => {
