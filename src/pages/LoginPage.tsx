@@ -145,24 +145,24 @@ export function LoginPage() {
                 <p className="text-cyan-100">Build with purpose.</p><p>Lead with knowledge.</p><p className="text-yellow-200">Create the future.</p>
               </div>
             </header>
-            <section className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-cyan-200/60 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_38px_rgba(0,190,255,.18)] backdrop-blur-2xl">
-              <div className="h-1.5 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
-              <div className="p-5 sm:p-7">
-                <div className="mb-5 flex flex-col items-center text-center">
-                  <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-3 h-16 w-44 object-contain drop-shadow-xl"/>
-                  <p className="text-[10px] font-black uppercase tracking-[.28em] text-cyan-200">NAVSTAR ADMIN CONTROL</p>
-                  <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">{staffPreview?'Welcome Back!':'Admin Login'}</h1>
-                  <p className="mt-2 text-xs leading-5 text-blue-100">Secure access to your administrator workspace.</p>
+            <section className="mx-auto flex aspect-square w-full max-w-[340px] flex-col justify-center overflow-y-auto rounded-2xl border border-cyan-200/60 bg-gradient-to-br from-[#061d3b]/95 via-[#04152f]/95 to-[#020d22]/95 shadow-[0_28px_90px_rgba(0,0,0,.72),0_0_38px_rgba(0,190,255,.18)] backdrop-blur-2xl">
+              <div className="h-1 shrink-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-yellow-400"/>
+              <div className="p-3.5 sm:p-4">
+                <div className="mb-3 flex flex-col items-center text-center">
+                  <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub official logo" className="mb-1.5 h-10 w-32 object-contain drop-shadow-xl"/>
+                  <p className="text-[9px] font-black uppercase tracking-[.22em] text-cyan-200">NAVSTAR ADMIN CONTROL</p>
+                  <h1 className="mt-1 text-xl font-black text-white">{staffPreview?'Welcome Back!':'Admin Login'}</h1>
+                  <p className="mt-1 text-[10px] leading-4 text-blue-100">Secure access to your administrator workspace.</p>
                 </div>
-                {staffPreview && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-cyan-200/30 bg-white/[0.06] p-3">
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300 bg-slate-900">{staffPreview.profilePicture?<img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/>:<span className="text-xl font-black text-amber-200">{(staffPreview.name||'AD').split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}</div>
-                  <div className="min-w-0 text-left"><p className="break-words text-base font-black text-white">{staffPreview.name}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">{staffPreview.jobTitle||roleLabel+" account"} · {roleLabel}</p><p className="mt-1 text-xs text-cyan-100">{staffPreview.department||'Department not recorded'}</p><p className="mt-1 text-[10px] text-blue-200">Secured email: {staffPreview.emailMasked||'Not registered'}</p></div>
+                {staffPreview && <div className="mb-3 flex items-center gap-2 rounded-2xl border border-cyan-200/30 bg-white/[0.06] p-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300 bg-slate-900">{staffPreview.profilePicture?<img src={staffPreview.profilePicture} alt={staffPreview.name+" staff profile"} className="h-full w-full rounded-full object-cover"/>:<span className="text-xl font-black text-amber-200">{(staffPreview.name||'AD').split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}</div>
+                  <div className="min-w-0 text-left"><p className="break-words text-sm font-black text-white">{staffPreview.name}</p><p className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">{staffPreview.jobTitle||roleLabel+" account"} · {roleLabel}</p><p className="mt-0.5 text-[10px] text-cyan-100">{staffPreview.department||'Department not recorded'}</p><p className="mt-0.5 text-[9px] text-blue-200">Secured email: {staffPreview.emailMasked||'Not registered'}</p></div>
                 </div>}
                 {!staffPreview ? (
-                  <form onSubmit={lookupStaff} className="space-y-3">
-                    <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-blue-100">Validate</Label><Input id="staffId" value={staffId} onChange={event=>{setStaffId(event.target.value.toUpperCase());setScanState('idle');setStatus('');}} autoComplete="username" placeholder="Enter your registered access credential" required className="h-11 rounded-xl border-blue-300/50 bg-white text-sm font-semibold text-blue-950 placeholder:text-slate-400 focus-visible:ring-blue-500"/></div>
+                  <form onSubmit={lookupStaff} className="space-y-2">
+                    <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-blue-100">Validate</Label><Input id="staffId" value={staffId} onChange={event=>{setStaffId(event.target.value.toUpperCase());setScanState('idle');setStatus('');}} autoComplete="username" placeholder="Enter your registered access credential" required className="h-9 rounded-lg border-blue-300/50 bg-white text-sm font-semibold text-blue-950 placeholder:text-slate-400 focus-visible:ring-blue-500"/></div>
                     {scanState !== 'idle' && <div className={`rounded-xl border p-3 text-sm ${scanState==='found'?'border-green-300 bg-green-50 text-green-800':scanState==='notFound'?'border-red-300 bg-red-50 text-red-800':'border-blue-200 bg-blue-50 text-blue-800'}`} role="status"><div className="flex items-center gap-2">{scanState==='scanning'?<><Fingerprint className="h-5 w-5 animate-pulse"/><span className="font-semibold">Scanning secure staff records…</span></>:scanState==='found'?<><ShieldCheck className="h-5 w-5 text-green-600"/><span className="font-bold">ACCOUNT FOUND ✓</span></>:<><span className="text-lg font-black text-red-600">✕</span><span className="font-bold">ACCOUNT NOT FOUND</span></>}</div>{scanState==='scanning'&&<div className="mt-2 h-1 overflow-hidden rounded-full bg-blue-200"><div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600"/></div>}</div>}
-                    <Button type="submit" disabled={loading||!staffId.trim()} className="h-11 w-full rounded-xl bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 text-sm font-extrabold text-[#06142c] shadow-lg shadow-yellow-500/20 hover:brightness-110">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Scanning & validating…</>:'Validate'}</Button>
+                    <Button type="submit" disabled={loading||!staffId.trim()} className="h-9 w-full rounded-lg bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 text-sm font-extrabold text-[#06142c] shadow-lg shadow-yellow-500/20 hover:brightness-110">{loading?<><LoaderCircle className="mr-2 h-4 w-4 animate-spin"/>Scanning & validating…</>:'Validate'}</Button>
                   </form>
                 ) : (
                   <form onSubmit={verifyStaff} className="space-y-3">
@@ -171,8 +171,8 @@ export function LoginPage() {
                     <button type="button" onClick={()=>{setStaffPreview(null);setStaffNationalId('');setStaffId('');setStatus('');setScanState('idle');setCelebrating(false);}} className="w-full rounded-xl border border-cyan-300/35 bg-white/5 px-3 py-2.5 text-xs font-bold text-cyan-100 transition hover:bg-white/10 hover:text-amber-200">← Use a different Staff ID</button>
                   </form>
                 )}
-                {status&&<div role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{status}</div>}
-                <div className="mt-5 flex items-center justify-center gap-2 border-t border-cyan-300/20 pt-4 text-[10px] font-semibold text-blue-100"><ShieldCheck className="h-4 w-4 text-green-300"/>Secure access · Navstar Digital Hub</div>
+                {status&&<div role="alert" className="mt-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{status}</div>}
+                <div className="mt-3 flex items-center justify-center gap-1.5 border-t border-cyan-300/20 pt-2 text-[9px] font-semibold text-blue-100"><ShieldCheck className="h-4 w-4 text-green-300"/>Secure access · Navstar Digital Hub</div>
               </div>
             </section>
           </div>
