@@ -141,13 +141,7 @@ export function LoginPage() {
 
   return (
     <Base44PortalGate role={role}>
-              <section className="w-full min-w-0 text-white">
-                <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition hover:text-cyan-200"><ArrowLeft className="h-3.5 w-3.5" /> Back to Navstar</Link>
-                <div className="mt-3 flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-cyan-200"><LockKeyhole className="h-4 w-4" /></div>
-                  <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-cyan-200">Secure sign in</p><h1 className="text-lg font-extrabold tracking-tight text-white">Welcome back to {roleLabel} Portal</h1></div>
-                </div>
-                <p className="mt-1 text-xs leading-5 text-slate-300">Enter your details to access the selected portal.</p>
+
                 {!isStaff ? (
                   <form onSubmit={signInStudent} className="mt-3 space-y-2.5">
                     <div className="space-y-2"><Label htmlFor="email" className="font-bold text-slate-200">Admission number or email address</Label><Input id="email" name="email" type="text" autoComplete="username" placeholder="Admission number or you@example.com" required className="h-10 rounded-xl border-slate-600 bg-[#0b1425] text-sm text-white placeholder:text-slate-500" /></div>
@@ -157,7 +151,6 @@ export function LoginPage() {
                   </form>
                 ) : !staffPreview ? (
                   <form onSubmit={lookupStaff} className="mt-3 space-y-2.5">
-                    <div className="rounded-xl border border-cyan-300/15 bg-cyan-400/5 p-4 text-sm leading-6 text-slate-300">Enter your official Staff ID. Navstar will validate the staff register, display your matched profile and masked contact details, then request your National ID.</div>
                     <div className="space-y-2"><Label htmlFor="staffId" className="font-bold text-slate-200">Staff ID</Label><Input id="staffId" value={staffId} onChange={event => setStaffId(event.target.value.toUpperCase())} autoComplete="off" placeholder={role === 'admin' ? 'AD12345' : role === 'finance' ? 'FN12345' : role === 'principal' ? 'PR12345' : role === 'tutor' ? 'TU12345' : 'AM12345'} required className="h-12 rounded-xl border-slate-600 bg-[#0b1425] text-white placeholder:text-slate-500" /></div>
                     <Button type="submit" disabled={loading || !staffId.trim()} className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-700 to-cyan-600 font-bold">{loading ? <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Searching staff register…</> : 'Validate Staff ID'}</Button>
                   </form>
@@ -174,10 +167,7 @@ export function LoginPage() {
                   </form>
                 )}
                 {status && <div role="alert" className="mt-3 rounded-lg border border-rose-400/40 bg-rose-500/15 p-2.5 text-xs leading-5 text-rose-50">{status}</div>}
-                <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/5 p-2.5 text-[11px] leading-4 text-slate-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{isStaff ? 'Your National ID is checked securely against the registered staff profile. Never share it.' : 'Student sign-in codes are sent only to the registered email address or mobile number. Never share your one-time code.'}</p>
-                <Link to="/student-recovery" className="mt-4 inline-flex text-sm font-semibold text-cyan-300 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
-                <p className="mt-3 text-center text-[10px] text-slate-400">© Navstar Digital Hub · Home of Technocrats</p>
-              </section>
+                <Link to="/student-recovery" className="mt-3 inline-flex text-xs font-semibold text-cyan-200 hover:text-white">Forgot password? Recover using email or SMS OTP</Link>
     </Base44PortalGate>
   );
 }
