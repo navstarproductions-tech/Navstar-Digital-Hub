@@ -87,7 +87,6 @@ const publicSeoPages: Record<string, { title: string; description: string }> = {
   "/staff-application": { title: "Navstar Digital Hub | Careers & Staff Applications", description: "Explore opportunities and submit a staff application to Navstar Digital Hub." },
   "/admissions-letters": { title: "Navstar Digital Hub | Admissions Letters", description: "Access public admissions information and admissions letter services from Navstar Digital Hub." },
   "/forum": { title: "Navstar Digital Hub | Community Forum", description: "Join public discussions, share ideas and connect with the Navstar Digital Hub community." },
-  "/resources/posters": { title: "Navstar Digital Hub | Intake Posters & Promotions", description: "Explore official Navstar Digital Hub intake posters, course promotions and digital campaign materials." },
 };
 
 function RouteSeoMetadata() {
