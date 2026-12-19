@@ -38,7 +38,7 @@ export function LoginPage() {
       const signedInRole = result.user?.role;
       if (signedInRole) { try { localStorage.setItem('navstar:lastRole', signedInRole); } catch { /* Optional routing preference only. */ } }
       if (!active || !signedInRole || !allowedRoles.includes(signedInRole)) return;
-      const fallback = result.user?.mustChangePassword ? '/change-password' : signedInRole === 'admin' ? '/admin' : signedInRole === 'student' ? '/student-portal' : `/portals/${signedInRole}`;
+      const fallback = result.user?.mustChangePassword ? '/change-password' : signedInRole === 'admin' ? '/admin' : signedInRole === 'student' ? '/student-portal' : `/${signedInRole}`;
       navigate(result.user?.mustChangePassword ? fallback : destination(fallback), { replace: true });
     }).catch(() => undefined);
     return () => { active = false; };
