@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { readApiResponse } from '@/lib/api';
-import { Base44PortalGate } from '@/components/auth/NavstarPortalGate';
+import { NavstarPortalGate } from '@/components/auth/NavstarPortalGate';
 
 const staffRoles = ['admin', 'tutor', 'admissions', 'principal', 'finance'];
 const allowedRoles = ['student', ...staffRoles];
