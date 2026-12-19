@@ -25,10 +25,12 @@ const exploreLinks = [
 ];
 
 const portalLinks = [
-  ['Student Gateway', '/login?role=student'],
-  ['Tutor portal', '/login?role=tutor'],
-  ['Finance portal', '/login?role=finance'],
-  ['Admin portal', '/login?role=admin'],
+  ['Student Portal', 'https://student.navstardigitalhub.co.ke/'],
+  ['Tutor Portal', 'https://tutor.navstardigitalhub.co.ke/'],
+  ['Finance Portal', '/login?role=finance'],
+  ['Admin Portal', 'https://admin.navstardigitalhub.co.ke/'],
+  ['Admissions Portal', '/login?role=admissions'],
+  ['Principal Portal', '/login?role=principal'],
 ];
 
 const footerLinkClass = 'flex min-h-5 items-center rounded-md px-1.5 py-0.5 text-[10px] leading-3.5 text-slate-300 transition-colors hover:bg-white/5 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300';
@@ -59,7 +61,7 @@ export function Footer() {
               <img src="/Navstar_Official_Logo.jpg" alt="Navstar Digital Hub logo" className="h-8 w-11 shrink-0 object-contain" />
               <span className="min-w-0">
                 <strong className="block text-xs font-extrabold tracking-wide">NAVSTAR DIGITAL HUB</strong>
-                <small className="mt-0.5 block text-[9px] font-bold tracking-[.16em] text-amber-300">HOME OF TECHNOCRATS</small>
+                <small className="mt-0.5 block text-[9px] font-bold tracking-[.16em] text-amber-300">Home of Technocrats</small>
               </span>
             </Link>
             <p className="mt-1 max-w-sm text-[10px] leading-3.5 text-slate-300">
@@ -86,7 +88,7 @@ export function Footer() {
             <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-0 sm:grid-cols-2 sm:gap-x-4">
               {exploreLinks.map(([label, path]) => (
                 <li key={label} className="min-w-0">
-                  <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>
+                  {path.startsWith('https://') ? <a className={footerLinkClass} href={path}>{label}</a> : <Link className={footerLinkClass} to={path} onClick={() => window.scrollTo(0, 0)}>{label}</Link>}
                 </li>
               ))}
             </ul>
