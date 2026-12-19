@@ -97,10 +97,10 @@ export function PayPage() {
       <div className="mt-5 grid gap-5 lg:grid-cols-[.82fr_1.18fr]">
         <section className="rounded-3xl border border-white/10 bg-white/[.06] p-6 shadow-xl backdrop-blur">
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-200"><Wallet className="h-6 w-6"/></span>
-          <p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-cyan-300">NAVSTAR DIGITAL HUB</p>
+          <p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-cyan-300">Navstar Digital Hub</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight">Pay for a service</h1>
           <p className="mt-3 text-sm leading-6 text-blue-100">Pay for services, clear an outstanding balance or settle a service deficit using a secure M-Pesa prompt.</p>
-          <span className="mt-5 inline-flex rounded-full border border-amber-300/50 bg-amber-300/10 px-3 py-1.5 text-[10px] font-black tracking-[.2em] text-amber-200">HOME OF TECHNOCRATS</span>
+          <span className="mt-5 inline-flex rounded-full border border-amber-300/50 bg-amber-300/10 px-3 py-1.5 text-[10px] font-black tracking-[.2em] text-amber-200">Home of Technocrats</span>
           <div className="mt-7 rounded-2xl border border-white/10 bg-slate-950/40 p-4"><p className="text-xs text-slate-400">Payment protection</p><p className="mt-1 text-sm leading-6 text-slate-200">Your receipt is issued only after Safaricom confirms payment. Never share your M-Pesa PIN.</p></div>
         </section>
         <section className="min-h-[420px] rounded-3xl bg-white p-6 text-slate-900 shadow-2xl sm:p-7">
