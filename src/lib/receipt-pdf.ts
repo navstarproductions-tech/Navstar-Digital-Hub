@@ -32,7 +32,7 @@ function addLogoWatermark(d:PdfDoc,logo:string|null,C:PdfCtor){
 }
 
 function drawHeader(d:PdfDoc,root:ParentNode,W:number,m:number,logo:string|null,qr:string|null,kind:'donation'|'payment'){
- const brand=txt(el(root,'.brand h1'))||'NAVSTAR DIGITAL HUB',motto=txt(el(root,'.motto'))||'HOME OF TECHNOCRATS';
+ const brand=txt(el(root,'.brand h1'))||'Navstar Digital Hub',motto=txt(el(root,'.motto'))||'Home of Technocrats';
  const title=txt(el(root,'.receipt-label h2'))||(kind==='donation'?'DONATION RECEIPT':'PAYMENT RECEIPT');
  const serial=txt(el(root,'.serial'))||'OFFICIAL RECEIPT';
  const contacts=txt(el(root,'.contacts'))||'0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya';
@@ -87,7 +87,7 @@ async function drawDonation(root:ParentNode,filename:string,C:PdfCtor,logo:strin
  wrap(d,confirmation,m+6,168,inner-12,8,[36,72,91],4.5);
  d.setDrawColor(220,230,240).line(m,196,W-m,196);
  const qrText=txt(el(root,popup?'.qr-copy':'.qr'));
- wrap(d,qrText||'Digital receipt QR code\nScan to read the receipt reference, Safaricom transaction code, amount and confirmed payment status. Keep this receipt for your records.\nNAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS',m,210,inner-42,8,[83,105,128],4.6);
+ wrap(d,qrText||'Digital receipt QR code\nScan to read the receipt reference, Safaricom transaction code, amount and confirmed payment status. Keep this receipt for your records.\nNavstar Digital Hub · Home of Technocrats',m,210,inner-42,8,[83,105,128],4.6);
  if(qr){try{d.addImage(qr,'PNG',W-m-34,204,32,32);}catch{}}
  
  d.setDrawColor(11,67,135).line(m,278,W-m,278);
@@ -98,8 +98,8 @@ async function drawDonation(root:ParentNode,filename:string,C:PdfCtor,logo:strin
  const appreciation=el(root,'.appreciation');
  if(appreciation){
   d.addPage();d.setFillColor(6,27,59).rect(0,0,W,30,'F');d.setFillColor(229,184,75).rect(0,30,W,1.2,'F');
-  d.setFont('helvetica','bold').setFontSize(14).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m,14);
-  d.setFontSize(7).setTextColor(246,215,125).text('HOME OF TECHNOCRATS · LETTER OF APPRECIATION',m,21);
+  d.setFont('helvetica','bold').setFontSize(14).setTextColor(255,255,255).text('Navstar Digital Hub',m,14);
+  d.setFontSize(7).setTextColor(246,215,125).text('Home of Technocrats · LETTER OF APPRECIATION',m,21);
   let y=44;const title=txt(el(appreciation,'h2'))||'Thank you for your generosity';d.setFontSize(15).setTextColor(11,67,135).text(title,m,y);y+=12;
   for(const p of Array.from(appreciation.querySelectorAll('p'))){const text=txt(p);if(text){y=wrap(d,text,m,y,inner,9,[51,75,101],5)+5;if(y>270){d.addPage();y=20;}}}
  }
@@ -140,8 +140,8 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
  const header=()=>{
   d.setFillColor(6,27,59).rect(0,0,W,31,'F');d.setFillColor(229,184,75).rect(0,31,W,1.2,'F');
   addLogo(d,logo,m,4,22,22);
-  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+28,13);
-  d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+28,20);
+  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('Navstar Digital Hub',m+28,13);
+  d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('Home of Technocrats',m+28,20);
   d.setFont('helvetica','normal').setFontSize(6.2).setTextColor(238,246,255).text('P.O. BOX 546-50200 BUNGOMA (K) · 0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com',m+28,26);
   d.setFont('helvetica','bold').setFontSize(11).setTextColor(11,67,135).text(title,W/2,42,{align:'center'});
   addLogoWatermark(d,logo,C);
@@ -150,8 +150,8 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
   d.setFillColor(5,25,57).rect(0,0,W,H,'F');d.setFillColor(11,67,135).rect(0,0,7,H,'F');d.setFillColor(229,184,75).rect(7,0,1.5,H,'F');
   d.setFillColor(229,184,75).rect(18,18,W-36,1.2,'F');d.setFillColor(229,184,75).rect(18,H-19,W-36,1.2,'F');
   addLogo(d,logo,W/2-18,32,36,36);
-  d.setFont('helvetica','bold').setFontSize(17).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',W/2,82,{align:'center'});
-  d.setFont('helvetica','bold').setFontSize(9).setTextColor(255,211,111).text('HOME OF TECHNOCRATS',W/2,90,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(17).setTextColor(255,255,255).text('Navstar Digital Hub',W/2,82,{align:'center'});
+  d.setFont('helvetica','bold').setFontSize(9).setTextColor(255,211,111).text('Home of Technocrats',W/2,90,{align:'center'});
   d.setDrawColor(229,184,75).setLineWidth(0.5).line(W/2-34,99,W/2+34,99);
   d.setFont('helvetica','bold').setFontSize(15).setTextColor(255,255,255).text('OFFICIAL EXAMINATION',W/2,119,{align:'center'});
   d.setFont('helvetica','bold').setFontSize(11).setTextColor(255,211,111).text('QUESTION PAPER',W/2,128,{align:'center'});
@@ -179,7 +179,7 @@ export async function downloadNavstarTextPdf(title:string,contentLines:string[],
   if(y+height>H-17){d.addPage();header();y=54;}
   d.text(wrapped,m,y);y+=height+1.2;
  }
- d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Official document generated by Navstar Digital Hub · HOME OF TECHNOCRATS',m,H-4);
+ d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Official document generated by Navstar Digital Hub · Home of Technocrats',m,H-4);
  await applyNavstarRubberStamp(d as unknown as Parameters<typeof applyNavstarRubberStamp>[0],await fetchStampDesign(office));
  await d.save(filename);
 }
@@ -191,8 +191,8 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
  const drawPageHeader=()=>{
   d.setFillColor(6,27,59).rect(0,0,W,29,'F');d.setFillColor(11,67,135).rect(0,29,W,1,'F');d.setFillColor(229,184,75).rect(0,30,W,1.2,'F');
   addLogo(d,logo,m,4,21,21);
-  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+27,12);
-  d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+27,18);
+  d.setFont('helvetica','bold').setFontSize(13).setTextColor(255,255,255).text('Navstar Digital Hub',m+27,12);
+  d.setFont('helvetica','bold').setFontSize(7).setTextColor(255,221,131).text('Home of Technocrats',m+27,18);
   d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · P.O. Box 546-50200, Bungoma, Kenya',m+27,24);
   d.setFont('helvetica','bold').setFontSize(12).setTextColor(11,67,135).text(title,W/2,39,{align:'center'});
   if(subtitle)d.setFont('helvetica','bold').setFontSize(9).setTextColor(11,67,135).text(d.splitTextToSize(subtitle,W-2*m).slice(0,2),W/2,45,{align:'center'});
@@ -299,7 +299,7 @@ export async function downloadNavstarTablePdf(title: string, headers: string[], 
    d.setFont('helvetica','normal').setFontSize(7).setTextColor(30,48,70).text(wrapped,m+2,y+3);y+=height;
   });
  }
- d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Official document generated by Navstar Digital Hub · HOME OF TECHNOCRATS',m,H-7);
+ d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Official document generated by Navstar Digital Hub · Home of Technocrats',m,H-7);
  await applyNavstarRubberStamp(d as unknown as Parameters<typeof applyNavstarRubberStamp>[0],await fetchStampDesign('general'));
  await d.save(filename);
 }
@@ -383,12 +383,12 @@ export async function downloadNavstarCourseBookletPdf(courses:BookletCourse[],fi
  const C=await getPdf(),d=new C({orientation:'portrait',unit:'mm',format:'a4',compress:true}),W=d.internal.pageSize.getWidth(),H=d.internal.pageSize.getHeight(),m=13,inner=W-2*m;
  const logo=await dataUrl('/Navstar_Official_Logo.jpg'),photos=await Promise.all(courses.map(c=>dataUrl(c.image)));
  const today=new Intl.DateTimeFormat('en-KE',{dateStyle:'long',timeZone:'Africa/Nairobi'}).format(new Date());
- const header=(section:string,page:number)=>{d.setFillColor(5,24,53).rect(0,0,W,27,'F');d.setFillColor(8,123,112).rect(0,27,W,1.1,'F');d.setFillColor(232,187,84).rect(0,28,W,1.1,'F');if(logo){try{d.addImage(logo,'JPEG',m,3.5,20,20);}catch{}}d.setFont('helvetica','bold').setFontSize(12).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+25,11);d.setFont('helvetica','bold').setFontSize(6.7).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+25,17);d.setFont('helvetica','normal').setFontSize(6).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · Bungoma, Kenya',m+25,23);d.setFont('helvetica','bold').setFontSize(8).setTextColor(8,93,91).text(section.toUpperCase(),m,37);d.setFont('helvetica','normal').setFontSize(6).setTextColor(105,119,135).text('PROSPECTUS EDITION · '+today.toUpperCase()+' · PAGE '+page,W-m,37,{align:'right'});};
- const footer=(page:number)=>{d.setDrawColor(218,228,240).line(m,H-12,W-m,H-12);d.setFont('helvetica','normal').setFontSize(6).setTextColor(100,116,139).text('NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS · navstardigitalhub.co.ke',m,H-7);d.setFont('helvetica','bold').setFontSize(6).setTextColor(8,123,95).text('PAGE '+page,W-m,H-7,{align:'right'});};
+ const header=(section:string,page:number)=>{d.setFillColor(5,24,53).rect(0,0,W,27,'F');d.setFillColor(8,123,112).rect(0,27,W,1.1,'F');d.setFillColor(232,187,84).rect(0,28,W,1.1,'F');if(logo){try{d.addImage(logo,'JPEG',m,3.5,20,20);}catch{}}d.setFont('helvetica','bold').setFontSize(12).setTextColor(255,255,255).text('Navstar Digital Hub',m+25,11);d.setFont('helvetica','bold').setFontSize(6.7).setTextColor(255,221,131).text('Home of Technocrats',m+25,17);d.setFont('helvetica','normal').setFontSize(6).setTextColor(238,246,255).text('0797 688 576 · 0706 637 485 · navstardigitalhub@gmail.com · Bungoma, Kenya',m+25,23);d.setFont('helvetica','bold').setFontSize(8).setTextColor(8,93,91).text(section.toUpperCase(),m,37);d.setFont('helvetica','normal').setFontSize(6).setTextColor(105,119,135).text('PROSPECTUS EDITION · '+today.toUpperCase()+' · PAGE '+page,W-m,37,{align:'right'});};
+ const footer=(page:number)=>{d.setDrawColor(218,228,240).line(m,H-12,W-m,H-12);d.setFont('helvetica','normal').setFontSize(6).setTextColor(100,116,139).text('Navstar Digital Hub · Home of Technocrats · navstardigitalhub.co.ke',m,H-7);d.setFont('helvetica','bold').setFontSize(6).setTextColor(8,123,95).text('PAGE '+page,W-m,H-7,{align:'right'});};
  // Premium cover: deliberately clean, no approval stamp or rubber stamp.
  d.setFillColor(5,24,53).rect(0,0,W,H,'F');d.setFillColor(8,123,112).rect(0,H-49,W,49,'F');d.setFillColor(232,187,84).rect(0,0,4,H,'F');d.setFillColor(20,55,91).ellipse(W-17,40,60,60,'F');d.setFillColor(13,89,91).ellipse(W+2,70,48,48,'F');
  if(logo){try{d.addImage(logo,'JPEG',m+4,13,42,42);}catch{}}
- d.setFont('helvetica','bold').setFontSize(17).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+52,29);d.setFont('helvetica','bold').setFontSize(8.5).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+52,37);
+ d.setFont('helvetica','bold').setFontSize(17).setTextColor(255,255,255).text('Navstar Digital Hub',m+52,29);d.setFont('helvetica','bold').setFontSize(8.5).setTextColor(255,221,131).text('Home of Technocrats',m+52,37);
  d.setFont('helvetica','bold').setFontSize(25).setTextColor(255,255,255).text('COURSE',m+9,82);d.setFont('helvetica','bold').setFontSize(25).setTextColor(255,221,131).text('PROSPECTUS',m+9,95);
  bookletWrap(d,'A detailed guide to programmes, learning modules, practical work, expected outcomes, published fees and enrolment.',m+10,107,W-2*m-20,10,[226,239,248],5.2,4);
  const cover=photos.find(Boolean);if(cover){try{d.addImage(cover,cover.startsWith('data:image/png')?'PNG':'JPEG',m+9,133,inner-18,83);}catch{}}else{d.setFillColor(10,66,94).roundedRect(m+9,133,inner-18,83,4,4,'F');}
@@ -427,8 +427,8 @@ export async function downloadNavstarCourseBookletPdf(courses:BookletCourse[],fi
  d.addPage();page++;header('Enrolment & contacts',page);d.setFont('helvetica','bold').setFontSize(19).setTextColor(5,24,53).text('YOUR NEXT STEP STARTS HERE',m,58);bookletWrap(d,'Turn your interest into practical digital skills. Contact Navstar Digital Hub to confirm the next intake, course availability, tutor allocation and the latest fee information.',m,69,inner,9,[55,70,88],4.8,5);
  const steps=[['01','Choose your programme','Review the course overview, duration, published fee and learning pathway in this prospectus.'],['02','Confirm the current details','Ask the Admissions Office to confirm intake dates, entry guidance, tutor allocation, learning mode and any applicable charges.'],['03','Apply through Navstar','Submit your application through the official website or visit the Hub for guided assistance.'],['04','Receive confirmation','Wait for official admission instructions and payment guidance. Keep your payment reference and receipt.']];
  let sy=101;for(const [n,t,desc] of steps){d.setFillColor(235,245,250).roundedRect(m,sy,inner,24,2,2,'F');d.setFont('helvetica','bold').setFontSize(10).setTextColor(8,123,112).text(n,m+5,sy+10);d.setFont('helvetica','bold').setFontSize(8).setTextColor(5,45,80).text(t,m+19,sy+8);bookletWrap(d,desc,m+19,sy+14,inner-24,6.3,[62,78,97],3.4,2);sy+=29;}
- d.setFillColor(5,24,53).roundedRect(m,sy+3,inner,59,3,3,'F');d.setFont('helvetica','bold').setFontSize(11).setTextColor(255,221,131).text('CONTACT NAVSTAR DIGITAL HUB',m+7,sy+14);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('Call / WhatsApp',m+7,sy+24);d.setFont('helvetica','normal').setFontSize(8).setTextColor(235,245,255).text('0797 688 576  |  0706 637 485',m+7,sy+31);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('Email & Website',m+7,sy+41);d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(235,245,255).text('navstardigitalhub@gmail.com  |  navstardigitalhub.co.ke',m+7,sy+48);d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(255,221,131).text('P.O. BOX 546-50200, BUNGOMA (K), KENYA',m+7,sy+56);
- d.setFont('helvetica','bold').setFontSize(8).setTextColor(8,123,95).text('NAVSTAR DIGITAL HUB — HOME OF TECHNOCRATS',W/2,H-19,{align:'center'});d.setFont('helvetica','normal').setFontSize(6).setTextColor(100,116,139).text('This prospectus is an information guide. Confirm current official programme and financial details before enrolment.',W/2,H-13,{align:'center'});footer(page);
+ d.setFillColor(5,24,53).roundedRect(m,sy+3,inner,59,3,3,'F');d.setFont('helvetica','bold').setFontSize(11).setTextColor(255,221,131).text('CONTACT Navstar Digital Hub',m+7,sy+14);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('Call / WhatsApp',m+7,sy+24);d.setFont('helvetica','normal').setFontSize(8).setTextColor(235,245,255).text('0797 688 576  |  0706 637 485',m+7,sy+31);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,255,255).text('Email & Website',m+7,sy+41);d.setFont('helvetica','normal').setFontSize(7.5).setTextColor(235,245,255).text('navstardigitalhub@gmail.com  |  navstardigitalhub.co.ke',m+7,sy+48);d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(255,221,131).text('P.O. BOX 546-50200, BUNGOMA (K), KENYA',m+7,sy+56);
+ d.setFont('helvetica','bold').setFontSize(8).setTextColor(8,123,95).text('Navstar Digital Hub — Home of Technocrats',W/2,H-19,{align:'center'});d.setFont('helvetica','normal').setFontSize(6).setTextColor(100,116,139).text('This prospectus is an information guide. Confirm current official programme and financial details before enrolment.',W/2,H-13,{align:'center'});footer(page);
  // No rubber stamp is applied to any page in this prospectus.
  await d.save(filename);
 }
@@ -443,7 +443,7 @@ export async function downloadNavstarAcademicCalendarPdf(year: number, events: A
  const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  d.setFillColor(5,24,53).rect(0,0,W,H,'F');d.setFillColor(8,123,112).rect(0,H-34,W,34,'F');d.setFillColor(232,187,84).rect(0,0,5,H,'F');
  if(logo){try{d.addImage(logo,'JPEG',m+3,12,32,32);}catch{}}
- d.setFont('helvetica','bold').setFontSize(19).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+42,25);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+42,33);
+ d.setFont('helvetica','bold').setFontSize(19).setTextColor(255,255,255).text('Navstar Digital Hub',m+42,25);d.setFont('helvetica','bold').setFontSize(8).setTextColor(255,221,131).text('Home of Technocrats',m+42,33);
  d.setFont('helvetica','bold').setFontSize(23).setTextColor(255,255,255).text(String(year)+' ACADEMIC CALENDAR',m+5,69);
  d.setFont('helvetica','normal').setFontSize(8).setTextColor(220,235,248).text('Plan your year · Track important dates · Grow your digital skills',m+5,81);
  if(coverPhoto){try{d.addImage(coverPhoto,coverPhoto.startsWith('data:image/png')?'PNG':'JPEG',W-96,44,78,48);}catch{}}
@@ -457,8 +457,8 @@ export async function downloadNavstarAcademicCalendarPdf(year: number, events: A
   d.setFillColor(6,27,59).rect(0,0,W,29,'F');
   d.setFillColor(8,123,131).rect(0,29,W,1,'F');
   if(logo){try{d.addImage(logo,'JPEG',m,4,20,20);}catch{}}
-  d.setFont('helvetica','bold').setFontSize(12).setTextColor(255,255,255).text('NAVSTAR DIGITAL HUB',m+25,12);
-  d.setFont('helvetica','bold').setFontSize(6.5).setTextColor(255,221,131).text('HOME OF TECHNOCRATS',m+25,18);
+  d.setFont('helvetica','bold').setFontSize(12).setTextColor(255,255,255).text('Navstar Digital Hub',m+25,12);
+  d.setFont('helvetica','bold').setFontSize(6.5).setTextColor(255,221,131).text('Home of Technocrats',m+25,18);
   d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(238,246,255).text('OFFICIAL YEAR CALENDAR · EAST AFRICA TIME',W-m,18,{align:'right'});
   const monthName=new Intl.DateTimeFormat('en-KE',{month:'long'}).format(new Date(year,month,1));
   d.setFont('helvetica','bold').setFontSize(21).setTextColor(11,67,135).text(monthName.toUpperCase()+' '+year,m,43);
@@ -481,7 +481,7 @@ export async function downloadNavstarAcademicCalendarPdf(year: number, events: A
   d.setFont('helvetica','normal').setFontSize(6).setTextColor(110,120,135).text('Kenya fixed-date holidays shown. Confirm movable holidays and official notices.',m,footerY+8);
   d.setDrawColor(218,228,240).line(m,H-9,W-m,H-9);
   d.setFont('helvetica','bold').setFontSize(6.5).setTextColor(8,123,95).text('GENERATED BY NAVSTAR SYSTEMS',W-m,H-4,{align:'right'});
-  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Navstar Digital Hub · HOME OF TECHNOCRATS · navstardigitalhub.co.ke',m,H-7);
+  d.setFont('helvetica','normal').setFontSize(6.5).setTextColor(96,120,142).text('Navstar Digital Hub · Home of Technocrats · navstardigitalhub.co.ke',m,H-7);
  }
  await d.save(filename);
 }
