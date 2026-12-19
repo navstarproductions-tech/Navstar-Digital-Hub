@@ -93,7 +93,7 @@ function RouteSeoMetadata() {
   const { pathname } = useLocation();
   useEffect(() => {
     const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke", "finance.navstardigitalhub.co.ke"].includes(window.location.hostname.toLowerCase());
-    const privateRoute = privateHost || pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/portals/") || pathname.startsWith("/payment-receipt/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
+    const privateRoute = privateHost || pathname.startsWith("/admin") || ["/student", "/tutor", "/finance", "/admissions", "/principal"].includes(pathname) || pathname.startsWith("/login") || pathname.startsWith("/portals/") || pathname.startsWith("/payment-receipt/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
     const page = publicSeoPages[pathname] || (pathname.startsWith("/verify-result/") ? { title: "Verify Academic Result | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub academic result." } : pathname.startsWith("/verify-certificate/") ? { title: "Verify Certificate | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub certificate." } : null);
     document.title = page?.title || (privateRoute ? "Secure Portal | Navstar Digital Hub" : "Navstar Digital Hub | Home of Technocrats");
     const setMeta = (selector: string, attribute: string, value: string) => {
@@ -118,14 +118,14 @@ function IdleSessionGuard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const protectedPath = pathname.startsWith('/admin') || pathname.startsWith('/portals/') || pathname === '/student-portal' || pathname === '/my-account' || pathname === '/change-password'
+    const protectedPath = pathname.startsWith('/admin') || ['/student','/tutor','/finance','/admissions','/principal'].includes(pathname) || pathname.startsWith('/portals/') || pathname === '/student-portal' || pathname === '/my-account' || pathname === '/change-password'
     || pathname === '/set-password';
     if (!protectedPath) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timeoutMs = 8 * 60 * 60 * 1000;
-    const portalPathRole = pathname.startsWith('/portals/') ? pathname.split('/')[2] : '';
+    const portalPathRole = pathname.startsWith('/portals/') ? pathname.split('/')[2] : ['student','tutor','finance','admissions','principal'].includes(pathname.slice(1)) ? pathname.slice(1) : '';
     let role = pathname === '/student-portal' ? 'student' : pathname.startsWith('/admin') || portalPathRole === 'admin' ? 'admin' : pathname.startsWith('/portals/') && portalPathRole !== 'notifications' ? portalPathRole : (localStorage.getItem('navstar:lastRole') || '');
-    const returnTo = role === 'admin' ? '/admin' : pathname + search + hash;
+    const returnTo = role === 'admin' ? '/admin' : role === 'student' ? '/student-portal' : role ? '/' + role : pathname + search + hash;
     const loginGate = () => role ? '/login?role=' + encodeURIComponent(role) + '&returnTo=' + encodeURIComponent(returnTo) : '/portals';
     let lastPing = 0;
     let active = true;
@@ -208,6 +208,7 @@ function AppShell() {
   const standalone = pathname.startsWith('/admin')
     || pathname.startsWith('/portals/')
     || pathname === '/student-portal'
+    || ['/student','/tutor','/finance','/admissions','/principal'].includes(pathname)
     || pathname === '/student-recovery'
     || pathname === '/login'
     || pathname === '/setup'
@@ -238,7 +239,12 @@ function AppShell() {
             <Route path="/pay" element={<PayPage />} />
             <Route path="/donations" element={<DonationsPage />} />
             <Route path="/portals" element={<PortalsPage />} />
-            <Route path="/portals/student" element={<Navigate to="/student-portal" replace />} />
+            <Route path="/portals/student" element={<Navigate to="/student" replace />} />
+            <Route path="/student" element={<Navigate to="/student-portal" replace />} />
+            <Route path="/tutor" element={<PortalsPage />} />
+            <Route path="/finance" element={<PortalsPage />} />
+            <Route path="/admissions" element={<PortalsPage />} />
+            <Route path="/principal" element={<PortalsPage />} />
             <Route path="/student-portal" element={<PortalMaintenanceGate role="student"><StudentPortalPage /></PortalMaintenanceGate>} />
             <Route path="/portals/:role" element={<PortalsPage />} />
             <Route path="/portals/notifications" element={<PortalNotificationsPage />} />
