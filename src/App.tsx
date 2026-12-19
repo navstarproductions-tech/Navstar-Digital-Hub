@@ -179,8 +179,8 @@ function AppShell() {
     const hostEntry: Record<string, string> = {
       'admin.navstardigitalhub.co.ke': '/login?role=admin&returnTo=%2Fadmin',
       'student.navstardigitalhub.co.ke': '/login?role=student&returnTo=%2Fstudent-portal',
-      'tutor.navstardigitalhub.co.ke': '/login?role=tutor&returnTo=%2Fportals%2Ftutor',
-      'finance.navstardigitalhub.co.ke': '/login?role=finance&returnTo=%2Fportals%2Ffinance',
+      'tutor.navstardigitalhub.co.ke': '/login?role=tutor&returnTo=%2Ftutor',
+      'finance.navstardigitalhub.co.ke': '/login?role=finance&returnTo=%2Ffinance',
       'portals.navstardigitalhub.co.ke': '/portals',
     };
     const entry = hostEntry[host];
@@ -195,7 +195,7 @@ function AppShell() {
       : host.startsWith('student.') ? 'student'
       : host.startsWith('tutor.') ? 'tutor'
       : host.startsWith('finance.') ? 'finance' : '';
-    const returnTo = role === 'admin' ? '/admin' : role === 'student' ? '/student-portal' : role === 'tutor' ? '/portals/tutor' : role === 'finance' ? '/portals/finance' : '';
+    const returnTo = role === 'admin' ? '/admin' : role === 'student' ? '/student-portal' : role === 'tutor' ? '/tutor' : role === 'finance' ? '/finance' : '';
     if (role && pathname === '/portals/admin' && role === 'admin') {
       navigate('/admin', { replace: true });
       return;
