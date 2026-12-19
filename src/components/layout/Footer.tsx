@@ -14,6 +14,7 @@ const exploreLinks = [
   ['Home', '/'],
   ['About Us', '/about'],
   ['Courses', '/courses'],
+  ['News & Updates', '/news'],
   ['Build your CV', '/cv-builder'],
   ['Services', '/services'],
   ['Navstar Analytics', 'https://erp.navstardigitalhub.co.ke/login'],
