@@ -78,7 +78,7 @@ export function LoginPage() {
       const verifyResponse=await fetch('/api/auth/passkey/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'authenticate',challengeId:optionsData.challengeId,credential:{id:credential.id,rawId:encodePasskeyBytes(credential.rawId),response:{clientDataJSON:encodePasskeyBytes(response.clientDataJSON),authenticatorData:encodePasskeyBytes(response.authenticatorData),signature:encodePasskeyBytes(response.signature),userHandle:response.userHandle?encodePasskeyBytes(response.userHandle):null}}})});
       const result=await verifyResponse.json();if(!verifyResponse.ok||!result.user)throw new Error(result.error||'Passkey could not be verified.');
       try{localStorage.setItem('navstar:lastRole',result.user.role);}catch{/* Optional routing preference only. */}
-      const fallback=result.user.mustChangePassword?'/change-password':result.user.role==='admin'?'/admin':result.user.role==='student'?'/student-portal':`/portals/${result.user.role}`;
+      const fallback=result.user.mustChangePassword?'/change-password':result.user.role==='admin'?'/admin':result.user.role==='student'?'/student-portal':`/${result.user.role}`;
       navigate(result.user.mustChangePassword?fallback:destination(fallback),{replace:true});
     }catch(error){setStatus(error instanceof Error?error.message:'Passkey sign-in failed.');}
     finally{setLoading(false);}
@@ -107,7 +107,7 @@ export function LoginPage() {
       const response = await fetch('/api/auth/staff-login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'verify',role,staffId,nationalId:staffNationalId}) });
       const result = await readApiResponse<{error?:string;user?:{role:string;mustChangePassword:boolean}}>(response);
       if (!response.ok || !result.user) throw new Error(result.error || 'National ID verification could not be completed.');
-      const fallback=result.user.role==='admin'?'/admin':`/portals/${result.user.role}`;
+      const fallback=result.user.role==='admin'?'/admin':`/${result.user.role}`;
       if (result.user.mustChangePassword) { navigate('/change-password',{replace:true}); return; }
       setScanState('found');
       setCelebrating(true);
