@@ -61,6 +61,52 @@ function ScrollToTop() {
   return null;
 }
 
+const publicSeoPages: Record<string, { title: string; description: string }> = {
+  "/": { title: "Navstar Digital Hub | ICT Training, Courses & Digital Services in Kenya", description: "Discover Navstar Digital Hub: practical computer and ICT training, professional courses, digital services, student support and secure online services in Kenya. Home of Technocrats." },
+  "/about": { title: "About Navstar Digital Hub | Home of Technocrats", description: "Learn about Navstar Digital Hub, our mission, digital solutions, ICT training and commitment to practical technology skills in Kenya." },
+  "/courses": { title: "Computer & ICT Courses in Kenya | Navstar Digital Hub", description: "Explore computer programming, web design, graphic design, automation, robotics, video editing and professional ICT courses at Navstar Digital Hub." },
+  "/services": { title: "Digital, Cyber & Professional Services | Navstar Digital Hub", description: "Access digital support, printing, document services, online applications and professional technology services from Navstar Digital Hub." },
+  "/enrollment": { title: "Apply & Enrol | Navstar Digital Hub", description: "Explore enrolment information and apply for practical computer and ICT training at Navstar Digital Hub." },
+  "/portals": { title: "Navstar Digital Hub Portals | Student, Tutor & Staff Access", description: "Find the official Navstar Digital Hub portal gateways for students, tutors, admissions, finance, principals and administrators." },
+  "/cv-builder": { title: "Professional CV Builder | Navstar Digital Hub", description: "Create a professionally designed CV with editable sections, AI writing assistance and PDF or Word export using Navstar CV Studio." },
+  "/ai": { title: "Navstar AI | Digital Learning & AI Tools", description: "Explore AI learning and digital assistance from Navstar Digital Hub." },
+  "/campus-life": { title: "Campus Life | Navstar Digital Hub", description: "Explore student life, learning activities and community at Navstar Digital Hub." },
+  "/gallery": { title: "Photo Gallery | Navstar Digital Hub", description: "View photos and highlights from Navstar Digital Hub." },
+  "/learning": { title: "Learning Resources | Navstar Digital Hub", description: "Access learning information and digital study resources from Navstar Digital Hub." },
+  "/events": { title: "Events & Activities | Navstar Digital Hub", description: "Discover upcoming events and activities at Navstar Digital Hub." },
+  "/news": { title: "News & Updates | Navstar Digital Hub", description: "Read public news, announcements and updates from Navstar Digital Hub." },
+  "/polls": { title: "Navstar Polls | Public Polls, Surveys & Elections", description: "Explore public polls, surveys and election-style voting experiences powered by Navstar Polls." },
+  "/fee-structure": { title: "Fees & Charges | Navstar Digital Hub", description: "View published course fees and fee information for Navstar Digital Hub." },
+  "/resources/course-booklet": { title: "Course Booklet | Navstar Digital Hub", description: "Read the Navstar Digital Hub course booklet and explore available training programmes." },
+  "/resources/calendar": { title: "Academic Calendar | Navstar Digital Hub", description: "View the academic calendar and important dates for Navstar Digital Hub." },
+  "/resources/posters": { title: "Posters & Intake Promotions | Navstar Digital Hub", description: "Explore Navstar Digital Hub course and intake promotion materials." },
+  "/music": { title: "Music | Navstar Digital Hub", description: "Explore the music section of Navstar Digital Hub." },
+  "/donations": { title: "Support Navstar Digital Hub | Donations", description: "Learn how to support Navstar Digital Hub initiatives and digital learning programmes." },
+};
+
+function RouteSeoMetadata() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const privateRoute = pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/portals/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
+    const page = publicSeoPages[pathname] || (pathname.startsWith("/verify-result/") ? { title: "Verify Academic Result | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub academic result." } : pathname.startsWith("/verify-certificate/") ? { title: "Verify Certificate | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub certificate." } : null);
+    document.title = page?.title || (privateRoute ? "Secure Portal | Navstar Digital Hub" : "Navstar Digital Hub | Home of Technocrats");
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      let element = document.head.querySelector(selector) as HTMLMetaElement | null;
+      if (!element) { element = document.createElement("meta"); document.head.appendChild(element); }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', "content", page?.description || "Official Navstar Digital Hub website and secure digital services.");
+    setMeta('meta[name="robots"]', "content", privateRoute ? "noindex, nofollow" : "index, follow");
+    setMeta('meta[property="og:title"]', "content", document.title);
+    setMeta('meta[property="og:description"]', "content", page?.description || "Official Navstar Digital Hub website and secure digital services.");
+    setMeta('meta[property="og:url"]', "content", window.location.origin + pathname);
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.appendChild(canonical); }
+    canonical.href = window.location.origin + pathname;
+  }, [pathname]);
+  return null;
+}
+
 function IdleSessionGuard() {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
@@ -237,7 +283,7 @@ function AppShell() {
 function App() {
   return (
     <Router basename={import.meta.env.BASE_URL}>
-      <ScrollToTop />
+      <ScrollToTop />\n      <RouteSeoMetadata />
       <IdleSessionGuard />
       <AppShell />
     </Router>
