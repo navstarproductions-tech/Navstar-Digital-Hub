@@ -295,7 +295,7 @@ function AppShell() {
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>
-        {!standalone && pathname !== '/ai' && <Footer />}
+        {!standalone && pathname !== '/ai' && pathname !== '/login' && <Footer />}
         {!standalone && <BottomNavigation />}
       </div>
       <Toaster position="top-center" />
