@@ -92,7 +92,7 @@ const publicSeoPages: Record<string, { title: string; description: string }> = {
 function RouteSeoMetadata() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke"].includes(window.location.hostname.toLowerCase());
+    const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke", "finance.navstardigitalhub.co.ke"].includes(window.location.hostname.toLowerCase());
     const privateRoute = privateHost || pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/portals/") || pathname.startsWith("/payment-receipt/") || ["/student-portal", "/student-recovery", "/change-password", "/set-password", "/setup", "/my-account", "/account"].includes(pathname);
     const page = publicSeoPages[pathname] || (pathname.startsWith("/verify-result/") ? { title: "Verify Academic Result | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub academic result." } : pathname.startsWith("/verify-certificate/") ? { title: "Verify Certificate | Navstar Digital Hub", description: "Public verification of a Navstar Digital Hub certificate." } : null);
     document.title = page?.title || (privateRoute ? "Secure Portal | Navstar Digital Hub" : "Navstar Digital Hub | Home of Technocrats");
@@ -179,6 +179,7 @@ function AppShell() {
       'admin.navstardigitalhub.co.ke': '/login?role=admin&returnTo=%2Fadmin',
       'student.navstardigitalhub.co.ke': '/login?role=student&returnTo=%2Fstudent-portal',
       'tutor.navstardigitalhub.co.ke': '/login?role=tutor&returnTo=%2Fportals%2Ftutor',
+      'finance.navstardigitalhub.co.ke': '/login?role=finance&returnTo=%2Fportals%2Ffinance',
       'portals.navstardigitalhub.co.ke': '/portals',
     };
     const entry = hostEntry[host];
