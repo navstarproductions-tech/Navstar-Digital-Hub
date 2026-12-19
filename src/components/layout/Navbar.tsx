@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, X, ShoppingCart, UserRound } from 'lucide-react';
 import { AdmissionsLookupModal } from '@/components/AdmissionsLookupModal';
 import { DonationsPage } from '@/pages/DonationsPage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type NavigationItem = { label: string; to: string; external?: boolean };
@@ -23,6 +23,20 @@ const primaryNavigation: NavigationItem[] = [
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const closeAccountMenu = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountMenuRef.current?.contains(event.target)) setAccountMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setAccountMenuOpen(false); };
+    document.addEventListener('pointerdown', closeAccountMenu);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeAccountMenu);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [accountMenuOpen]);
   useEffect(() => {
     if (!isOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false); };
@@ -95,9 +109,11 @@ export function Navbar() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
-            <div className="relative">
+            <div ref={accountMenuRef} className="relative" onMouseEnter={() => { if (signedInUser) setAccountMenuOpen(true); }} onMouseLeave={() => setAccountMenuOpen(false)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setAccountMenuOpen(false); }}>
               {signedInUser ? <button type="button" onClick={() => setAccountMenuOpen(value => !value)} aria-label="Account menu" aria-expanded={accountMenuOpen} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/80 bg-blue-950/70 text-white shadow-sm hover:bg-blue-900"><UserRound className="h-5 w-5"/></button> : <Link to="/account" aria-label="Account" title="Account" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5"/></Link>}
-              {signedInUser && accountMenuOpen && <div className="absolute right-0 top-full z-[80] mt-2 w-52 rounded-xl border border-slate-200/20 bg-[#071a38] p-2 text-white shadow-xl"><div className="border-b border-white/10 px-3 py-2"><div className="truncate text-sm font-semibold">{signedInUser.name}</div><div className="text-xs text-blue-200">{signedInUser.role || "Account"}</div></div><Link to="/account" onClick={() => setAccountMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">My account</Link><button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-amber-200 hover:bg-white/10">Log out</button></div>}
+              <AnimatePresence>
+                {signedInUser && accountMenuOpen && <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }} className="absolute right-0 top-full z-[80] mt-2 w-52 origin-top-right rounded-xl border border-slate-200/20 bg-[#071a38] p-2 text-white shadow-xl"><div className="border-b border-white/10 px-3 py-2"><div className="truncate text-sm font-semibold">{signedInUser.name}</div><div className="text-xs text-blue-200">{signedInUser.role || "Account"}</div></div><Link to="/account" onClick={() => setAccountMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">My account</Link><button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-amber-200 hover:bg-white/10">Log out</button></motion.div>}
+              </AnimatePresence>
             </div>
             <Link to="/services#service-cart" aria-label="Your orders and cart" title="Your orders and cart" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 hover:text-amber-300">
               <ShoppingCart className="h-6 w-6" />
