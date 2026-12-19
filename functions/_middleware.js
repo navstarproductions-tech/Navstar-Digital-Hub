@@ -111,13 +111,28 @@ function applyPublicSeo(html, pathname, metadata) {
   return html.replace("</head>", schema + "\n</head>");
 }
 
-export async function onRequest({ request, next }) {
+export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
   const isApi = url.pathname.startsWith('/api/');
   const requestId = crypto.randomUUID();
   const siteEntryCookie = (request.headers.get('Cookie') || '').split(';').some(part => part.trim().startsWith('navstar_site_entry='));
   try {
-    const response = await next();
+    let response = await next();
+    // Cloudflare Pages can return a static 404 for client-side React routes.
+    // For explicitly registered public pages, serve the SPA entry document with
+    // HTTP 200 so React can render the real route and crawlers can read its SEO.
+    const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
+    const privateRoute = privateHost || PRIVATE_PATHS.some(pattern => pattern.test(url.pathname));
+    const knownAppRoute = Boolean(PUBLIC_SEO[url.pathname]) || privateRoute;
+    if (!isApi && request.method === "GET" && knownAppRoute && url.pathname !== "/analytics" &&
+        (response.status === 404 || !(response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) &&
+        env?.ASSETS?.fetch) {
+      const appRequest = new Request(new URL("/", url), { method: "GET", headers: request.headers });
+      const appShell = await env.ASSETS.fetch(appRequest);
+      if (appShell.ok && (appShell.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
+        response = new Response(appShell.body, { status: 200, headers: appShell.headers });
+      }
+    }
     if (!isApi) {
       if (request.method === "GET" && (response.headers.get("Content-Type") || "").toLowerCase().includes("text/html")) {
         const privateHost = ["admin.navstardigitalhub.co.ke", "student.navstardigitalhub.co.ke", "tutor.navstardigitalhub.co.ke"].includes(url.hostname.toLowerCase());
