@@ -160,6 +160,9 @@ export async function onRequest({ request, next, env }) {
           const headers = new Headers(response.headers);
           headers.set("Cache-Control", privateRoute ? "private, no-store, no-cache, must-revalidate, max-age=0" : "public, max-age=0, s-maxage=3600, must-revalidate");
           if (privateRoute) {
+            // Explicitly disable browser and Cloudflare edge caching for authenticated portal shells.
+            headers.set("CDN-Cache-Control", "no-store");
+            headers.set("Cloudflare-CDN-Cache-Control", "no-store");
             headers.set("Pragma", "no-cache");
             headers.set("Expires", "0");
           }
