@@ -11,10 +11,7 @@ type NavigationItem = { label: string; to: string; external?: boolean };
 const primaryNavigation: NavigationItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Courses', to: '/courses' },
-  { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
-  { label: 'Pay', to: '/pay' },
-  { label: 'News', to: '/news' },
   { label: 'Campus Life', to: '/campus-life' },
   { label: 'Admission Letters', to: '#admissions' },
   { label: 'Analytics', to: 'https://erp.navstardigitalhub.co.ke/login', external: true },
