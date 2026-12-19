@@ -81,7 +81,7 @@ export function StudentPortalPage(){
   if(results[5].status==='fulfilled'&&results[5].value.ok){const d=await results[5].value.json();setNavstarMeetings(d.meetings||[]);setMeetingCanCreate(Boolean(d.canCreate));}
   setRefreshing(false);
  },[]);
- useEffect(()=>{let alive=true;fetch('/api/auth/me').then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.user){if(alive)navigate('/login?role=student',{replace:true});return;}if(d.user.role!=='student'){if(alive)navigate(d.user.role==='admin'?'/admin':'/portals/'+d.user.role,{replace:true});return;}if(d.user.mustChangePassword){if(alive)navigate('/change-password',{replace:true});return;}if(alive){setUser(d.user);setLoading(false);}void load();}).catch(()=>{}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;}},[navigate,load]);
+ useEffect(()=>{let alive=true;fetch('/api/auth/me').then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.user){if(alive)navigate('/login?role=student',{replace:true});return;}if(d.user.role!=='student'){if(alive)navigate(d.user.role==='admin'?'/admin':'/'+d.user.role,{replace:true});return;}if(d.user.mustChangePassword){if(alive)navigate('/change-password',{replace:true});return;}if(alive){setUser(d.user);setLoading(false);}void load();}).catch(()=>{}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;}},[navigate,load]);
  useEffect(()=>{if(!user)return;const timer=window.setInterval(()=>{void load().catch(()=>undefined);},30000);return()=>window.clearInterval(timer);},[user,load]);
  useEffect(()=>{
     let active=true;
