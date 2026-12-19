@@ -211,7 +211,7 @@ export function LearningPage({section}:{section?:string}) {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <Link to="/portals" className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white"><ArrowLeft className="h-4 w-4" /> Portals</Link>
           <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.24em] text-amber-300">NAVSTAR DIGITAL HUB · HOME OF TECHNOCRATS</p><h1 className="mt-2 flex items-center gap-3 text-3xl font-black sm:text-4xl"><GraduationCap className="h-9 w-9 text-emerald-300" /> Learning Workspace</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Course modules, lessons, learner progress, assignments and feedback in one place.</p></div>
+            <div><p className="text-xs font-extrabold uppercase tracking-[.24em] text-amber-300">Navstar Digital Hub · Home of Technocrats</p><h1 className="mt-2 flex items-center gap-3 text-3xl font-black sm:text-4xl"><GraduationCap className="h-9 w-9 text-emerald-300" /> Learning Workspace</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Course modules, lessons, learner progress, assignments and feedback in one place.</p></div>
             <div className="flex flex-wrap gap-2"><span className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold capitalize">{data?.role || 'portal'}</span><Link to="/courses" className="rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-extrabold text-blue-950 hover:bg-amber-200">Course catalogue</Link></div>
           </div>
         </div>

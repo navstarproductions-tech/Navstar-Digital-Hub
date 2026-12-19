@@ -31,7 +31,7 @@ export function ForumPage(){
   <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#061a36] via-[#0b3970] to-[#087b68] sm:h-64">
    <div className="absolute inset-0 opacity-25" style={{backgroundImage:'radial-gradient(circle at 18% 30%,#f5c451 0,transparent 22%),radial-gradient(circle at 82% 70%,#36d6a0 0,transparent 28%),linear-gradient(125deg,transparent 35%,rgba(255,255,255,.16) 35.3%,transparent 36%,transparent 64%,rgba(255,255,255,.12) 64.3%,transparent 65%)'}}/>
    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent"/>
-   <div className="absolute bottom-5 left-5 text-white sm:left-8"><p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-300">NAVSTAR DIGITAL HUB</p><p className="mt-1 text-2xl font-black tracking-tight sm:text-4xl">Home of Technocrats</p><p className="mt-1 text-xs font-medium text-white/85 sm:text-sm">A place to connect, share ideas and grow together.</p></div>
+   <div className="absolute bottom-5 left-5 text-white sm:left-8"><p className="text-[10px] font-black uppercase tracking-[.28em] text-amber-300">Navstar Digital Hub</p><p className="mt-1 text-2xl font-black tracking-tight sm:text-4xl">Home of Technocrats</p><p className="mt-1 text-xs font-medium text-white/85 sm:text-sm">A place to connect, share ideas and grow together.</p></div>
   </div>
   <div className="px-4 pb-4 sm:px-8">
    <div className="flex flex-wrap items-end justify-between gap-3">
