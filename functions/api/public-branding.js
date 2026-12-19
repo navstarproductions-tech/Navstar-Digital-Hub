@@ -20,6 +20,6 @@ export async function onRequestGet({ env }) {
     settings = {};
   }
   const branding = settings?.branding && typeof settings.branding === 'object' ? settings.branding : {};
-  const safeBranding = Object.fromEntries(BRANDING_KEYS.map(key => [key, typeof branding[key] === 'string' ? branding[key] : '']));
+  const safeBranding = Object.fromEntries(BRANDING_KEYS.map(key => [key, key === 'logoAssetUrl' ? '/Navstar_Official_Logo.jpg' : (typeof branding[key] === 'string' ? branding[key] : '')]));
   return json({ branding: safeBranding }, 200, { 'Cache-Control': 'no-store' });
 }
