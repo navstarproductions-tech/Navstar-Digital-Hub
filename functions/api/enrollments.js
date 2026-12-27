@@ -113,12 +113,14 @@ export async function onRequestPost(context) {
   try { const parsed=typeof body.educationDocumentKeys==='string'?JSON.parse(body.educationDocumentKeys):body.educationDocumentKeys; if(Array.isArray(parsed))educationDocumentKeys=parsed.filter(value=>typeof value==='string').slice(0,10); } catch {}
   const passportPhotoKey=safeString(body.passportPhotoKey,200);
   const documentKeys=[identityDocumentKey,passportPhotoKey,...educationDocumentKeys].filter(Boolean);
-  if (!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(identityDocumentKey) || !env.NAVSTAR_STORAGE) {
-    return error('Upload a valid identity document before submitting your application.', 400);
+  // Supporting uploads are optional. If an applicant attaches files, validate
+  // every supplied key and confirm the object exists before saving the application.
+  if (documentKeys.length && !env.NAVSTAR_STORAGE) {
+    return error('Secure document storage is temporarily unavailable. Remove the optional attachments and submit, or try again later.', 503);
   }
-  for(const key of documentKeys) {
-    if(!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(key) || !(await env.NAVSTAR_STORAGE.head(key))) {
-      return error('One of your uploaded application documents is missing or invalid. Upload it again before submitting.',400);
+  for (const key of documentKeys) {
+    if (!/^applications\/public\/[a-f0-9-]{36}\.(pdf|jpg|png|webp)$/i.test(key) || !(await env.NAVSTAR_STORAGE.head(key))) {
+      return error('One of your uploaded application documents is missing or invalid. Remove it and submit again, or upload it again.', 400);
     }
   }
   const rules = await enrollmentRules(env.DB);
